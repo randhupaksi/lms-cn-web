@@ -1,20 +1,21 @@
 # Citra Negara LMS Web
 
-Frontend application for Citra Negara LMS, built with Next.js App Router.
+The Citra Negara LMS web app is built with the Next.js App Router.
 
-The application implements role-aware authentication and workflows for
-academic administration, examinations, grading and results, monitoring,
-materials, assignments, and role dashboards. Next routes and route-level
-boundaries live under `src/app`; product UI and state are organized by domain
-under `src/features`.
+It supports role-aware sign-in and workflows for academic administration,
+exams, grading and results, monitoring, materials, assignments, and
+role-based dashboards. Routes and route-level boundaries live in
+`src/app`. Each product domain owns its interface and state under
+`src/features`.
 
-Start with the [frontend documentation index](docs/INDEX.md). See
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for dependency rules,
-server/client component boundaries, navigation, and the implemented feature
-structure. See [docs/DESIGN.md](docs/DESIGN.md) for the green design tokens,
-typography, responsive shell, and accessibility rules.
-See [../docs/IMPLEMENTATION_STATUS.md](../docs/IMPLEMENTATION_STATUS.md) for
-scope status and the external gates that still block production certification.
+Start with the [frontend documentation index](docs/INDEX.md). The
+[architecture guide](docs/ARCHITECTURE.md) explains routes, dependencies,
+providers, and session flow. The [design guide](docs/DESIGN.md) covers visual
+tokens, responsive behavior, loading states, and accessibility. The
+[testing guide](docs/TESTING.md) lists local checks, Playwright setup, covered
+journeys, and the limits of automated verification. For current product scope
+and outstanding release gates, see
+[implementation status](../docs/IMPLEMENTATION_STATUS.md).
 
 The application supports six school roles: superadmin, principal, curriculum,
 admin, teacher, and student. The API remains authoritative for every access
@@ -24,7 +25,9 @@ and ownership decision.
 
 Install dependencies with `npm ci`, then run `npm run lint`,
 `npm run typecheck`, and `npm run build`. Install Chromium once with
-`npm run test:e2e:install` before running the browser suite.
+`npm run test:e2e:install` before running the browser suite. Check selection,
+platform requirements, and covered journeys in the
+[testing guide](docs/TESTING.md).
 
 On Windows, keep `npm run dev` running in one terminal and run
 `npm run test:e2e` in another. On CI and other local platforms, Playwright

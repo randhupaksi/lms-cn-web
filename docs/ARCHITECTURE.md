@@ -1,11 +1,11 @@
 # Citra Negara LMS Web Architecture
 
-See the [frontend documentation index](INDEX.md) for design and source
-ownership guides.
+The [frontend documentation index](INDEX.md) links the design and source
+ownership guides. For test coverage and verification limits, see
+[Frontend Testing](TESTING.md).
 
-Citra Negara LMS Web uses Next.js App Router with feature-first domain modules.
-The foundation targets one school and deliberately does not introduce
-multi-tenant or SaaS abstractions.
+The web app uses Next.js App Router and feature-based domain modules. It serves
+one school; the architecture does not add multi-tenant or SaaS abstractions.
 
 ```text
 src/
@@ -67,13 +67,90 @@ the results and exam features where the UI consumes them; the API retains the
 grading domain and all score calculations. See the source directory's
 [feature guide](../src/features/README.md) for ownership rules.
 
+## Route map
+
+`src/app` maps public and protected URLs to feature workspaces. Route groups in
+parentheses organize layouts without changing the browser URL.
+
+| Route family | Main responsibility |
+|---|---|
+| `/` and `/login` | Root redirects to the dashboard; login and its route-level loading state are public. |
+| `/dashboard` | Role-selected dashboard, owned by `features/analytics`. |
+| `/admin/academics`; `/admin/users`, `/principal/users`, `/superadmin/users` | Academic structure and account-access workspaces. |
+| `/teacher/questions`, `/teacher/exams`, `/teacher/exams/[examId]` | Question authoring and exam setup. |
+| `/curriculum/exams`, `/principal/exams`, `/superadmin/exams`; their `calendar`, `quality`, and `reports` routes | School coordination and governance workspaces. Principal and superadmin also have `settings`; principal and superadmin have account workspaces above. |
+| `/student/exams`, `/student/attempts/[attemptId]`, `/student/receipts/[attemptId]` | Exam discovery, focused attempt, and submission receipt. |
+| `/student/materials`, `/teacher/materials`; `/student/assignments`, `/teacher/assignments` | Reading, course materials, submissions, and teacher feedback. |
+| `/student/results`, `/teacher/results` | Student results and staff result review/publication. |
+| `/admin/monitoring`, `/teacher/monitoring`, `/admin/audit` | Exam monitoring and administrative audit history. |
+| `/governance/requests` | Shared schedule-request workflow. |
+
+For the current route and navigation inventory, check the files under
+`src/app/(protected)/` and the role-aware entries in
+`src/components/app-navigation.ts`. A role-scoped URL in the web app does
+not change the API's authority over access.
+
+## Providers and session/data flow
+
+`src/app/layout.tsx` installs `AppProviders`, which creates one TanStack Query
+client and composes tooltip, toast, school-profile, and auth providers. A route
+composes the feature UI; its hook owns query keys and server-state mutations;
+the domain service calls the centralized Axios client; `src/types/` describes
+the shared transport contract.
+
+```text
+App Router page → feature workspace → feature hook → domain service
+                → centralized Axios client → /api/v1 → API
+```
+
+On mount, the auth provider uses the refresh cookie to restore a session. The
+access token stays in memory, where the Axios request interceptor attaches it
+to requests. A shared refresh promise prevents simultaneous unauthorized
+requests from rotating the cookie independently. After a successful refresh,
+the interceptor retries the original request once. If an in-page refresh fails
+temporarily, the already restored user remains in memory, and React Query does
+not retry the original Axios `401` after the transport-level refresh attempt.
+
+An initial restore failure is currently treated as unauthenticated by
+`AuthProvider`. The API refresh handler also clears the refresh cookie on any
+refresh-service error, including a non-401 server error. Recovery after a
+reload is therefore not established for a temporary outage. The API
+[HTTP contract](../../lms-cn-api/docs/API_CONTRACTS.md#refresh-recovery-edge)
+describes this edge.
+Logout clears the access token and query cache. See
+`src/providers/auth-provider.tsx`, `src/lib/auth-session.ts`, and
+`src/services/api/client.ts` for the implementation.
+
+## Loading and navigation transitions
+
+`src/app/login/loading.tsx` renders the full split login-page skeleton. The
+protected layout renders an `AppShellSkeleton` while restoring authentication
+and during detected internal route transitions; that shell includes the
+sidebar, top bar, and a destination-shaped page skeleton. The sidebar skeleton
+uses the saved desktop collapsed preference. The preference is stored in
+`localStorage`; the mobile drawer's open state is temporary and is not carried
+between routes or reloads.
+
+`ProtectedRouteSkeleton` maps distinct workspaces such as dashboards, user
+access, governance, reading, exam setup, and the active exam to dedicated
+patterns. Similar table and collection pages intentionally share a pattern.
+Unmapped protected routes use a collection fallback, so a new route with a
+different page structure needs its own skeleton mapping. Skeleton regions
+announce one loading status and hide their decorative blocks from assistive
+technology. Data fetching that starts after the shell is mounted may show a
+feature-level loading state owned by its query hook.
+
+`src/app/error.tsx` owns the route-level recovery screen. Feature-level API
+errors remain in their feature workspace so users can retry or continue the
+current task without replacing the application shell.
+
 ## Authentication boundary
 
-The browser keeps the access token in memory. The API refresh token stays in an
-HttpOnly cookie and is used to restore a session after refresh. Axios performs a
-single shared refresh request after a 401 and retries the original request. The
-API expires the server-side session 24 hours after login; refresh-token rotation
-does not extend that lifetime.
+The API expires the server-side session 24 hours after login; refresh-token
+rotation does not extend it. The client handles transport retries and session
+invalidation in `src/services/api/client.ts` and
+`src/providers/auth-provider.tsx`. Feature hooks should not implement their own
+refresh flow.
 Frontend role boundaries are presentation safeguards only; every sensitive
 decision remains enforced by the API.
 
@@ -91,11 +168,11 @@ entrypoint. It owns React Query keys and consumes typed `governance.service`
 contracts for command overview, readiness, quality, schedule requests, calendar,
 reports and settings. Protected account management remains in `features/users`.
 Role routes and navigation are composed in the protected application shell.
-Governance workspaces expose distinct `superadmin`, `principal`, and
-`curriculum` capabilities; shared schedule requests have staff and assignment
-scopes. The calendar reads only published exam schedules. These frontend
-checks control presentation only. The API enforces every role, ownership, and
-mutation rule.
+Governance workspaces give `superadmin`, `principal`, and `curriculum`
+different capabilities. Shared schedule requests also distinguish staff and
+assignment scopes. The calendar reads only published exam schedules. These
+frontend checks shape the presentation; the API enforces role, ownership, and
+mutation rules.
 A school-profile provider supplies the public whitelisted branding/support
 contract to the shell and login.
 
@@ -109,6 +186,10 @@ Shared loading, empty, error, and metric presentation live in
 `src/components/`. Domain-specific forms, polling, mutations, and cache keys
 stay in `src/features/<domain>/`. This keeps page files focused on role-facing
 composition while avoiding a generic feature framework.
+
+Use the [design system](DESIGN.md) for visual and interaction guidance. The
+[Frontend Testing](TESTING.md) guide helps choose checks for route, state, and
+interface changes.
 
 ## Application shell and responsive navigation
 

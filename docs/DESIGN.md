@@ -1,11 +1,12 @@
 # Design System — Citra Negara LMS Web
 
-See the [frontend documentation index](INDEX.md) for architecture and source
-ownership links. This document is the canonical owner of visual and
-interaction decisions.
+The [frontend documentation index](INDEX.md) links the architecture and source
+ownership guides. [Frontend Testing](TESTING.md) explains which checks apply
+to interface changes and what they can prove. This guide records the
+application's visual and interaction decisions.
 
-This is the source of truth for the LMS visual language. Read it before
-designing or changing a component, page, layout, or interaction.
+Read this guide before designing or changing a component, page, layout, or
+interaction.
 
 ## 1. Design direction
 
@@ -15,12 +16,12 @@ editorial labels, fine rules, deliberate spacing, and restrained role accents
 give each area character without obscuring tasks or status. Reserve dark green
 surfaces for the dashboard welcome and high-level governance orientation.
 
-The LMS has its own academic identity within the Citra Negara product family.
-Keep the school name and role language visible while letting learning,
-assessment, and school operations shape the page composition. Reference
-qualities: academic registers and editorial publications for hierarchy and
-spacing, Linear for clear work hierarchy, and serious academic portals for
-trust and focus. Adapt their principles without copying their brands or layouts.
+The LMS has an academic identity within the Citra Negara product family. Keep
+the school name and role language visible, and let learning, assessment, and
+school operations guide each page's composition. Draw on academic publications
+for hierarchy and spacing, Linear for clear work hierarchy, and established
+academic portals for trust and focus. Adapt their principles without copying
+their brands or layouts.
 
 ### Role and task compositions
 
@@ -86,9 +87,9 @@ inline values derived from API data; colors and dimensions remain token-based.
 Selection counts in exam configuration describe the current local selection.
 An unavailable collection count is shown as a dash until data arrives.
 
-The interface is a work tool for students, teachers, and administrators. It
-must reduce cognitive load during preparation and examination, not compete for
-attention.
+Students, teachers, and administrators use the interface to get work done.
+During preparation and exams, it should make the next task clear without
+competing for attention.
 
 ## 2. Design tokens are mandatory
 
@@ -133,9 +134,9 @@ controls use the small radius; larger radii are reserved for workspaces.
 Shadows are reserved mainly for overlays. Semantic warning, information, and
 secondary text colors must remain readable on their matching soft surfaces.
 
-If a value is missing, add a named token first and document why. Never place
-raw hex, RGB, arbitrary colors, random spacing, or one-off shadows in product
-components or page JSX.
+If the token set lacks a value, add a named token and explain why it is needed.
+Do not put raw hex or RGB values, arbitrary spacing, or one-off shadows in
+product components or page JSX.
 
 ## 3. Visual rules
 
@@ -186,16 +187,44 @@ status indicators. Keep actions near the data they affect. Use sticky headers,
 consistent pagination, truncation with accessible detail, and right-aligned
 quantitative values.
 
+### Forms, filters, dialogs, and feedback
+
+Text fields and selects use the shared `field-input` style: a quiet blue-gray
+border at rest, a restrained border or background change on hover, and a clear,
+high-contrast keyboard focus ring. Use semantic colors for validation and
+associate each error with its field. `FilterBar` uses an auto-fitting grid
+with consistent gaps. Keep each label beside its own control, and let the
+layout wrap before fields become cramped or labels overlap.
+
+Use `FormDialog` for a focused create or edit task. Include an icon that fits
+the task, a short title and description, a contained scrolling body, and a
+separate footer for cancel and primary actions. Use `ConfirmationDialog` when
+an action changes access or discards work. Match its neutral, success, or
+danger intent to the outcome, and keep it open while the action is pending.
+After a successful save, close the form and show the shared success toast.
+Keep validation messages and recoverable API errors beside the form. The
+top-right toast uses a live region and can be dismissed. These patterns live
+in `src/components/ui/form-dialog.tsx`,
+`confirmation-dialog.tsx`, `filter-bar.tsx`, and
+`src/providers/toast-provider.tsx`.
+
 ### Authentication and public entry points
 
-Use the evergreen academic panel to orient users to the actual material, task,
-and evaluation journey. Keep the sign-in form on a warm paper surface, with
-clear hierarchy, concise copy, visible errors, and one obvious next action. Do
-not make security-critical messages ambiguous or overly decorative.
+Use the evergreen academic panel to show users how materials, tasks, and
+evaluations fit together. Keep the sign-in form on a warm paper surface with a
+clear hierarchy, concise copy, visible errors, and one obvious next action.
+Keep security-critical messages direct and easy to understand.
+
+The login composition places the academic story and learning path beside a
+focused account form on wide screens; on narrow screens the brand context moves
+above the form. Preserve that visual hierarchy when adjusting the right-hand
+form: keep the page title and helper copy compact, labels visually attached to
+their controls, and the primary action unmistakable. Do not add duplicate
+support rows or dividers that compete with the form.
 
 ## 5. Required states
 
-Every data-driven view must design the states relevant to its context:
+For each data-driven view, design the states its users may encounter:
 
 - loading: skeleton that matches the eventual content shape;
 - empty: explanation plus useful next action, not a blank table/card;
@@ -205,7 +234,14 @@ Every data-driven view must design the states relevant to its context:
 - permission/locked: explain why content/action is unavailable without leaking
   sensitive details.
 
-Do not use a centered spinner as the only loading design for a full page.
+Do not rely on a centered spinner to represent a full-page load. While a
+protected route loads, keep the sidebar and top bar visible and shape the
+content skeleton around the destination. The login skeleton mirrors both
+columns of the finished page. Hide decorative skeleton blocks from assistive
+technology and announce loading once with a concise status label. Reuse a
+pattern when sections share the same structure; give different workspaces
+their own pattern. See
+[Architecture](ARCHITECTURE.md) for the loading owner and route mapping.
 
 ## 6. Accessibility and responsive behavior
 
