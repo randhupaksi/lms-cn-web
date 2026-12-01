@@ -1,0 +1,6908 @@
+.page {
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+.container {
+  width: min(100%, var(--content-width));
+  margin-inline: auto;
+  padding-inline: clamp(var(--space-6), 5vw, 4.5rem);
+}
+
+.header {
+  position: fixed;
+  z-index: 70;
+  inset: 0 0 auto;
+  padding-block: var(--space-3);
+  border-bottom: 1px solid transparent;
+  color: hsl(var(--sidebar-text));
+  transition:
+    transform 420ms var(--ease-field),
+    opacity 320ms var(--ease-field),
+    padding 420ms var(--ease-field),
+    background-color 420ms var(--ease-field),
+    border-color 420ms var(--ease-field),
+    color 420ms var(--ease-field),
+    box-shadow 420ms var(--ease-field);
+}
+
+.headerScrolled {
+  padding-block: var(--space-2);
+  border-bottom-color: hsl(var(--border) / 0.72);
+  background: hsl(var(--background) / 0.88);
+  color: hsl(var(--foreground));
+  box-shadow: 0 10px 32px hsl(var(--sidebar-end) / 0.1);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+
+.headerHidden {
+  transform: translateY(calc(-100% - var(--space-2)));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.headerMenuOpen {
+  background: hsl(var(--sidebar-end));
+  color: hsl(var(--sidebar-text));
+}
+
+.headerInner {
+  display: grid;
+  min-height: 3.75rem;
+  grid-template-columns: minmax(12rem, 1fr) auto minmax(12rem, 1fr);
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.brand {
+  display: inline-flex;
+  width: fit-content;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+}
+
+.brandMark {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid hsl(var(--sidebar-text) / 0.22);
+  border-radius: var(--radius-md);
+  background: hsl(var(--sidebar-text) / 0.08);
+  color: hsl(var(--brand-accent));
+  transition:
+    transform var(--motion-normal) var(--ease-field),
+    border-color var(--motion-normal) var(--ease-field),
+    background-color var(--motion-normal) var(--ease-field);
+}
+
+.headerScrolled .brandMark {
+  border-color: hsl(var(--border));
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.page[data-landing-tone="light"] .header:not(.headerScrolled) {
+  color: hsl(var(--foreground));
+}
+
+.page[data-landing-tone="light"] .header:not(.headerScrolled) .navLink {
+  color: hsl(var(--muted));
+}
+
+.page[data-landing-tone="light"] .header:not(.headerScrolled) .navLink::after {
+  background: hsl(var(--primary));
+}
+
+.page[data-landing-tone="light"] .header:not(.headerScrolled) .brandMark {
+  border-color: hsl(var(--border));
+  background: hsl(var(--card) / 0.76);
+  color: hsl(var(--primary));
+}
+
+.page[data-landing-tone="light"] .header:not(.headerScrolled) .headerLogin {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.page[data-landing-tone="light"] .header:not(.headerScrolled) .mobileMenuButton {
+  border-color: hsl(var(--border));
+  background: hsl(var(--card) / 0.76);
+}
+
+.page[data-landing-tone="light"] .header:not(.headerScrolled) .headerLogin:hover {
+  background: hsl(var(--primary-hover));
+}
+
+.brand:hover .brandMark {
+  transform: rotate(-4deg);
+  border-color: hsl(var(--brand-accent) / 0.56);
+  background: hsl(var(--sidebar-text) / 0.14);
+}
+
+.headerScrolled .brand:hover .brandMark {
+  background: hsl(var(--card));
+}
+
+.brandCopy {
+  display: grid;
+  gap: 0.125rem;
+  line-height: 1.25;
+}
+
+.brandCopy strong {
+  font-size: var(--text-body);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brandCopy > span {
+  color: currentColor;
+  font-size: var(--text-small);
+  opacity: 0.74;
+}
+
+.desktopNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(var(--space-4), 3vw, var(--space-8));
+}
+
+.navLink {
+  color: inherit;
+  font-size: var(--text-body);
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    color var(--motion-normal) var(--ease-field),
+    opacity var(--motion-normal) var(--ease-field);
+}
+
+.navLink {
+  position: relative;
+  padding-block: var(--space-2);
+  color: hsl(var(--sidebar-text) / 0.86);
+}
+
+.headerScrolled .navLink {
+  color: hsl(var(--muted));
+}
+
+.navLink::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  transform: scaleX(0);
+  transform-origin: right;
+  background: hsl(var(--brand-accent));
+  content: "";
+  transition: transform 420ms var(--ease-field);
+}
+
+.headerScrolled .navLink::after {
+  background: hsl(var(--primary));
+}
+
+.navLink:hover {
+  color: hsl(var(--brand-accent));
+}
+
+.headerScrolled .navLink:hover {
+  color: hsl(var(--primary));
+}
+
+.navLink:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.navLinkActive {
+  color: hsl(var(--brand-accent));
+}
+
+.headerScrolled .navLinkActive {
+  color: hsl(var(--primary));
+}
+
+.navLinkActive::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.headerLogin,
+.primaryButton,
+.mobileLogin {
+  display: inline-flex;
+  min-height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: hsl(var(--brand-accent));
+  color: hsl(var(--sidebar-end));
+  font-size: var(--text-body);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    transform var(--motion-normal) var(--ease-field),
+    border-color var(--motion-normal) var(--ease-field),
+    background-color var(--motion-normal) var(--ease-field),
+    color var(--motion-normal) var(--ease-field),
+    box-shadow var(--motion-normal) var(--ease-field);
+}
+
+.headerLogin:hover,
+.primaryButton:hover,
+.mobileLogin:hover {
+  transform: translateY(-2px);
+  background: hsl(var(--sidebar-text));
+  box-shadow: 0 8px 20px hsl(var(--sidebar-end) / 0.18);
+}
+
+.headerLogin:active,
+.primaryButton:active,
+.mobileLogin:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.mobileMenuButton {
+  display: none;
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+  border: 1px solid hsl(var(--sidebar-text) / 0.3);
+  border-radius: var(--radius-md);
+  background: hsl(var(--sidebar-text) / 0.08);
+  color: inherit;
+  cursor: pointer;
+  transition:
+    transform var(--motion-normal) var(--ease-field),
+    background-color var(--motion-normal) var(--ease-field),
+    border-color var(--motion-normal) var(--ease-field);
+}
+
+.headerScrolled .mobileMenuButton {
+  border-color: hsl(var(--border));
+  background: hsl(var(--card) / 0.72);
+}
+
+.mobileMenuButton:hover {
+  transform: translateY(-1px);
+  border-color: hsl(var(--brand-accent) / 0.5);
+  background: hsl(var(--sidebar-text) / 0.16);
+}
+
+.headerScrolled .mobileMenuButton:hover {
+  background: hsl(var(--primary-soft));
+}
+
+.mobileMenuChevron {
+  transition: transform var(--motion-normal) var(--ease-field);
+}
+
+.headerMenuOpen .mobileMenuChevron {
+  transform: rotate(180deg);
+}
+
+.mobileNav {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: var(--space-4);
+  display: grid;
+  width: min(22rem, calc(100vw - var(--space-8)));
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid hsl(var(--sidebar-text) / 0.14);
+  border-radius: var(--radius-lg);
+  background: hsl(var(--sidebar-end));
+  box-shadow: var(--shadow-lg);
+  color: hsl(var(--sidebar-text));
+}
+
+.mobileNav[hidden] {
+  display: none;
+}
+
+.mobileNavLink {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  color: inherit;
+  font-size: var(--text-body);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.mobileNavLink:hover {
+  background: hsl(var(--sidebar-text) / 0.08);
+  color: hsl(var(--brand-accent));
+}
+
+.mobileNavLinkActive {
+  background: hsl(var(--sidebar-text) / 0.1);
+  color: hsl(var(--brand-accent));
+}
+
+.mobileLogin {
+  margin-top: var(--space-2);
+}
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 100svh;
+  align-items: center;
+  overflow: hidden;
+  padding-block: calc(var(--topbar-height) + var(--space-8)) var(--space-5);
+  background: hsl(var(--sidebar-end));
+  color: hsl(var(--sidebar-text));
+}
+
+.heroBackdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.heroBackdropGlow {
+  position: absolute;
+  top: -15%;
+  right: -8%;
+  width: min(70vw, 62rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, hsl(var(--primary) / 0.4), transparent 69%);
+}
+
+.heroInner {
+  position: relative;
+  display: grid;
+  min-height: calc(100svh - var(--topbar-height) - var(--space-12));
+  grid-template-columns: minmax(0, 0.94fr) minmax(20rem, 1.06fr);
+  align-content: center;
+  align-items: center;
+  gap: var(--space-6) clamp(var(--space-8), 5.5vw, var(--space-12));
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-4);
+}
+
+.heroCopy {
+  position: relative;
+  z-index: 2;
+  max-width: 42rem;
+  padding-block: var(--space-5);
+}
+
+.heroEyebrow,
+.sectionEyebrow,
+.storyCardLabel,
+.closingEyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: hsl(var(--primary));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.11em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.heroEyebrow {
+  color: hsl(var(--brand-accent));
+}
+
+.heroEyebrowDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: hsl(var(--brand-accent));
+  box-shadow: 0 0 0 0.25rem hsl(var(--brand-accent) / 0.14);
+}
+
+.heroTitle {
+  max-width: 100%;
+  margin: var(--space-5) 0 0;
+  color: hsl(var(--sidebar-text));
+  font-family: var(--font-display);
+  font-size: var(--text-login-title);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.heroTitleLine {
+  display: block;
+  overflow: hidden;
+}
+
+.heroTitleLine > span {
+  display: block;
+}
+
+.heroTitleAccent {
+  color: hsl(var(--brand-accent));
+}
+
+.heroDescription {
+  max-width: 35rem;
+  margin: var(--space-5) 0 0;
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-lead);
+  line-height: 1.7;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  margin-top: var(--space-7);
+}
+
+.primaryButton {
+  min-height: 3rem;
+  padding-inline: var(--space-5);
+  box-shadow: 0 8px 22px hsl(var(--sidebar-end) / 0.24);
+}
+
+.secondaryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: hsl(var(--sidebar-text) / 0.9);
+  font-size: var(--text-body);
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    color var(--motion-normal) var(--ease-field),
+    gap var(--motion-normal) var(--ease-field);
+}
+
+.secondaryLink:hover {
+  gap: var(--space-3);
+  color: hsl(var(--brand-accent));
+}
+
+.heroAccountNote {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-6) 0 0;
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-small);
+}
+
+.heroIllustration {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 29rem;
+  place-items: center;
+  isolation: isolate;
+}
+
+.heroOrbit {
+  position: absolute;
+  z-index: -1;
+  inset: 2%;
+  display: grid;
+  place-items: center;
+  border: 1px solid hsl(var(--sidebar-text) / 0.12);
+  border-radius: 50%;
+  transform: rotate(-18deg) scaleY(0.82);
+}
+
+.heroOrbit::before,
+.heroOrbit::after {
+  position: absolute;
+  inset: 10%;
+  border: 1px solid hsl(var(--brand-accent) / 0.3);
+  border-radius: 50%;
+  content: "";
+}
+
+.heroOrbit::after {
+  inset: 20%;
+  border-color: hsl(var(--sidebar-text) / 0.1);
+}
+
+.heroOrbitSmall {
+  position: absolute;
+  top: 13%;
+  right: 12%;
+  width: 4rem;
+  height: 4rem;
+  border: 1px solid hsl(var(--brand-accent) / 0.4);
+  border-radius: 50%;
+}
+
+.heroOrbitDot {
+  position: absolute;
+  top: 18%;
+  right: 17%;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: hsl(var(--brand-accent));
+  box-shadow: 0 0 0 0.5rem hsl(var(--brand-accent) / 0.1);
+}
+
+.heroArtCross {
+  position: absolute;
+  bottom: 11%;
+  left: 9%;
+  width: 1.5rem;
+  height: 1.5rem;
+  background:
+    linear-gradient(hsl(var(--brand-accent)) 0 0) center / 1px 100% no-repeat,
+    linear-gradient(hsl(var(--brand-accent)) 0 0) center / 100% 1px no-repeat;
+  opacity: 0.72;
+}
+
+.heroArtSeal {
+  position: absolute;
+  top: 4%;
+  left: 8%;
+  display: grid;
+  width: 6rem;
+  height: 6rem;
+  place-items: center;
+  border: 1px solid hsl(var(--sidebar-text) / 0.18);
+  border-radius: 50%;
+  color: hsl(var(--sidebar-text));
+  opacity: 0.42;
+  transform: rotate(-12deg);
+}
+
+.heroBoardShadow {
+  position: absolute;
+  z-index: -1;
+  width: min(82%, 37rem);
+  height: 72%;
+  border: 1px solid hsl(var(--brand-accent) / 0.34);
+  border-radius: var(--radius-xl);
+  background: hsl(var(--primary) / 0.26);
+  transform: rotate(5deg) translate(0.8rem, 0.45rem);
+}
+
+.heroBoard {
+  position: relative;
+  width: min(100%, 39rem);
+  padding: var(--space-4);
+  border: 1px solid hsl(var(--sidebar-text) / 0.5);
+  border-radius: var(--radius-lg);
+  background: hsl(var(--background));
+  box-shadow: 0 28px 80px hsl(var(--sidebar-end) / 0.3);
+  color: hsl(var(--foreground));
+  transform: rotate(-2deg);
+}
+
+.heroBoardHeader,
+.heroBoardWelcome,
+.heroBoardFooter {
+  display: flex;
+  align-items: center;
+}
+
+.heroBoardHeader {
+  min-height: 2.75rem;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-2) var(--space-3);
+  border-bottom: 1px solid hsl(var(--border));
+  color: hsl(var(--primary));
+}
+
+.windowDots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.windowDots i {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: hsl(var(--border-strong));
+}
+
+.windowDots i:first-child {
+  background: hsl(var(--brand-accent));
+}
+
+.heroBoardLabel {
+  color: hsl(var(--muted));
+  font-size: 0.625rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+.heroBoardWelcome {
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: hsl(var(--card-soft));
+}
+
+.heroBoardWelcomeIcon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.heroBoardWelcomeCopy,
+.heroBoardStepCopy {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.heroBoardWelcomeCopy > span {
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+}
+
+.heroBoardWelcomeCopy strong {
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+
+.heroBoardWelcomeMark,
+.heroBoardDone {
+  display: grid;
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: 0 0 auto;
+  place-items: center;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  background: hsl(var(--success-soft));
+  color: hsl(var(--success));
+}
+
+.heroBoardBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, 0.38fr);
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.heroBoardMain,
+.heroBoardAside {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card));
+}
+
+.heroBoardEyebrow,
+.heroBoardAsideLabel {
+  display: block;
+  margin-bottom: var(--space-3);
+  color: hsl(var(--muted-soft));
+  font-size: 0.625rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+.heroBoardPath {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.heroBoardStep {
+  display: grid;
+  min-height: 3.2rem;
+  grid-template-columns: 2.25rem minmax(0, 1fr) 1.25rem;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid hsl(var(--border) / 0.85);
+  border-radius: var(--radius-sm);
+  background: hsl(var(--background));
+}
+
+.heroBoardStepIcon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.heroBoardStepCopy strong {
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.heroBoardStepCopy > span {
+  width: min(100%, 7rem);
+  height: 0.25rem;
+  border-radius: 99px;
+  background: hsl(var(--surface-strong));
+}
+
+.heroBoardConnector {
+  justify-self: center;
+  width: 1px;
+  height: 1rem;
+  margin-block: -0.5rem;
+  background: hsl(var(--brand-accent) / 0.75);
+}
+
+.heroBoardAside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  background: hsl(var(--card-soft));
+}
+
+.heroBoardAsideLabel {
+  margin-bottom: var(--space-2);
+}
+
+.heroBoardAsideShape {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border: 1px solid hsl(var(--primary) / 0.1);
+  border-radius: 50%;
+  background: hsl(var(--card));
+  color: hsl(var(--primary));
+}
+
+.heroBoardAsideLine,
+.heroBoardAsideLineShort {
+  display: block;
+  width: 92%;
+  height: 0.25rem;
+  margin-top: var(--space-3);
+  border-radius: 99px;
+  background: hsl(var(--surface-strong));
+}
+
+.heroBoardAsideLineShort {
+  width: 63%;
+  margin-top: var(--space-2);
+}
+
+.heroBoardAsidePill {
+  margin-top: var(--space-3);
+  padding: 0.3rem 0.5rem;
+  border-radius: 99px;
+  background: hsl(var(--accent-leaf-soft));
+  color: hsl(var(--accent-leaf));
+  font-size: 0.625rem;
+  font-weight: 700;
+}
+
+.heroBoardFooter {
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-2) 0;
+  border-top: 1px solid hsl(var(--border));
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+  font-weight: 650;
+}
+
+.heroBoardFooter > span:nth-child(even) {
+  width: min(18%, 2.75rem);
+  height: 1px;
+  background: hsl(var(--brand-accent));
+}
+
+.heroFloatCard {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid hsl(var(--sidebar-text) / 0.32);
+  border-radius: var(--radius-md);
+  background: hsl(var(--sidebar-end) / 0.84);
+  box-shadow: var(--shadow-md);
+  color: hsl(var(--sidebar-text));
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.heroFloatCardTop {
+  top: 14%;
+  right: 2%;
+}
+
+.heroFloatCardBottom {
+  bottom: 13%;
+  left: 1%;
+}
+
+.heroFloatIcon,
+.heroFloatIconAlt {
+  display: grid;
+  width: 1.875rem;
+  height: 1.875rem;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: hsl(var(--brand-accent) / 0.16);
+  color: hsl(var(--brand-accent));
+}
+
+.heroFloatIconAlt {
+  background: hsl(var(--sidebar-text) / 0.12);
+  color: hsl(var(--sidebar-text));
+}
+
+.heroSequence {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(9rem, 0.4fr) minmax(0, 1.6fr);
+  align-items: center;
+  gap: var(--space-8);
+  padding-top: var(--space-4);
+  border-top: 1px solid hsl(var(--sidebar-text) / 0.2);
+}
+
+.heroSequenceLabel {
+  margin: 0;
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-small);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.heroSequenceItems {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.heroSequenceItem {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: var(--space-3);
+  padding-inline: var(--space-4);
+  border-inline-start: 1px solid hsl(var(--sidebar-text) / 0.2);
+  color: hsl(var(--sidebar-text));
+  text-decoration: none;
+  transition:
+    transform var(--motion-normal) var(--ease-field),
+    color var(--motion-normal) var(--ease-field);
+}
+
+.heroSequenceItem:first-child {
+  border-inline-start: 0;
+}
+
+.heroSequenceItem:hover {
+  transform: translateY(-2px);
+  color: hsl(var(--brand-accent));
+}
+
+.heroSequenceItem > span:first-child {
+  color: hsl(var(--brand-accent));
+  font-size: var(--text-small);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroSequenceItem strong {
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+
+.heroSequenceItem > svg {
+  margin-inline-start: auto;
+  color: hsl(var(--sidebar-muted));
+}
+
+.heroSequenceDivider {
+  width: 1.25rem;
+  height: 1px;
+  margin-inline-start: auto;
+  background: hsl(var(--sidebar-muted) / 0.55);
+}
+
+.storySection {
+  padding-block: clamp(var(--space-10), 12vh, 9rem);
+  overflow: clip;
+  background: hsl(var(--background));
+}
+
+.storyHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.storyHeadingMark {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card));
+  color: hsl(var(--primary));
+}
+
+.storyScene {
+  position: relative;
+  display: grid;
+  min-height: clamp(28rem, 58vw, 42rem);
+  place-items: center;
+  isolation: isolate;
+}
+
+.storyScene::before {
+  position: absolute;
+  z-index: -2;
+  inset: 8% 2%;
+  border: 1px solid hsl(var(--border) / 0.68);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(circle at 50% 45%, hsl(var(--primary-soft)), transparent 55%),
+    hsl(var(--card-soft));
+  content: "";
+}
+
+.storyWindows {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.storyWindow {
+  display: flex;
+  min-height: 15rem;
+  flex-direction: column;
+  padding: var(--space-4);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-lg);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-md);
+}
+
+.storyWindowLeft {
+  transform: translateY(2rem) rotate(-5deg);
+}
+
+.storyWindowRight {
+  transform: translateY(-2.25rem) rotate(4deg);
+}
+
+.storyWindowBottom {
+  transform: translateY(2.75rem) rotate(-2deg);
+}
+
+.storyWindowTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.storyWindowIcon,
+.storyWindowIconAlt,
+.storyWindowIconGreen {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.storyWindowIconAlt {
+  background: hsl(var(--warning-soft));
+  color: hsl(var(--warning));
+}
+
+.storyWindowIconGreen {
+  background: hsl(var(--accent-leaf-soft));
+  color: hsl(var(--accent-leaf));
+}
+
+.storyWindowLine {
+  width: 40%;
+  height: 0.375rem;
+  border-radius: 99px;
+  background: hsl(var(--surface-strong));
+}
+
+.storyWindowTitle {
+  margin-bottom: var(--space-3);
+  color: hsl(var(--foreground));
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+
+.storyWindowText,
+.storyWindowTextShort {
+  display: block;
+  width: 94%;
+  height: var(--space-2);
+  margin-top: var(--space-2);
+  border-radius: 99px;
+  background: hsl(var(--surface-strong));
+}
+
+.storyWindowTextShort {
+  width: 68%;
+}
+
+.storyWindowTask {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.storyWindowTask i {
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid hsl(var(--border-strong));
+  border-radius: 0.25rem;
+  background: hsl(var(--primary-soft));
+}
+
+.storyWindowTask span {
+  width: 72%;
+  height: var(--space-2);
+  border-radius: 99px;
+  background: hsl(var(--surface-strong));
+}
+
+.storyWindowChips {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.storyWindowChips i {
+  width: 3.5rem;
+  height: 1.5rem;
+  border-radius: 99px;
+  background: hsl(var(--accent-leaf-soft));
+}
+
+.storyCard {
+  position: relative;
+  z-index: 1;
+  width: min(44rem, 77%);
+  padding: clamp(var(--space-6), 5vw, var(--space-10));
+  border: 1px solid hsl(var(--sidebar-text) / 0.14);
+  border-inline-start: 0.25rem solid hsl(var(--brand-accent));
+  border-radius: var(--radius-lg);
+  background: hsl(var(--sidebar-end));
+  box-shadow: var(--shadow-lg);
+  color: hsl(var(--sidebar-text));
+}
+
+.storyCardLabel {
+  color: hsl(var(--brand-accent));
+}
+
+.storyCard h2 {
+  max-width: 18ch;
+  margin: var(--space-4) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-page);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+}
+
+.storyCard > p:not(.storyCardLabel) {
+  max-width: 38rem;
+  margin: var(--space-4) 0 0;
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-lead);
+  line-height: 1.7;
+}
+
+.storyLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+  color: hsl(var(--brand-accent));
+  font-size: var(--text-body);
+  font-weight: 700;
+  text-decoration: none;
+  transition: gap var(--motion-normal) var(--ease-field);
+}
+
+.storyLink:hover {
+  gap: var(--space-3);
+}
+
+.journeySection {
+  padding-block: clamp(var(--space-12), 15vh, 10rem);
+  border-block: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  scroll-margin-top: calc(var(--topbar-height) + var(--space-5));
+}
+
+.journeyGrid {
+  display: grid;
+  grid-template-columns: minmax(15rem, 0.74fr) minmax(0, 1.26fr);
+  align-items: start;
+  gap: clamp(var(--space-8), 8vw, 8rem);
+}
+
+.journeyIntro {
+  position: sticky;
+  top: calc(var(--topbar-height) + var(--space-8));
+  max-width: 35rem;
+}
+
+.sectionEyebrow {
+  margin-bottom: var(--space-4);
+  color: hsl(var(--accent-leaf));
+}
+
+.sectionTitle {
+  max-width: 16ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-page);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+}
+
+.sectionDescription {
+  max-width: 34rem;
+  margin: var(--space-4) 0 0;
+  color: hsl(var(--muted));
+  font-size: var(--text-lead);
+  line-height: 1.7;
+}
+
+.journeyProgress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 18rem;
+  margin-top: var(--space-6);
+}
+
+.journeyProgressNumber,
+.journeyProgressTotal {
+  color: hsl(var(--primary));
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-body);
+  font-weight: 750;
+}
+
+.journeyProgressTotal {
+  color: hsl(var(--muted-soft));
+  font-size: var(--text-small);
+}
+
+.journeyProgressTrack {
+  position: relative;
+  display: block;
+  height: 2px;
+  flex: 1;
+  overflow: hidden;
+  background: hsl(var(--border));
+}
+
+.journeyProgressTrack > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  transform: scaleX(0.333);
+  transform-origin: left center;
+  background: hsl(var(--brand-accent));
+  transition: transform 500ms var(--ease-field);
+}
+
+.journeyLogin {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid hsl(var(--primary) / 0.35);
+  color: hsl(var(--primary));
+  font-size: var(--text-body);
+  font-weight: 700;
+  text-decoration: none;
+  transition: gap var(--motion-normal) var(--ease-field);
+}
+
+.journeyLogin:hover {
+  gap: var(--space-3);
+}
+
+.journeyExperience {
+  display: grid;
+  grid-template-columns: minmax(13rem, 0.84fr) minmax(17rem, 1.16fr);
+  align-items: start;
+  gap: clamp(var(--space-5), 3vw, var(--space-8));
+}
+
+.journeyList {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journeyList::before {
+  position: absolute;
+  top: 2.25rem;
+  bottom: 2.25rem;
+  left: 1.375rem;
+  width: 1px;
+  background: hsl(var(--border));
+  content: "";
+}
+
+.journeyItem {
+  position: relative;
+  opacity: 0.55;
+  transition:
+    opacity 420ms var(--ease-field),
+    transform 420ms var(--ease-field);
+  scroll-margin-top: calc(var(--topbar-height) + var(--space-8));
+}
+
+.journeyItemActive {
+  opacity: 1;
+  transform: translateX(var(--space-2));
+}
+
+.journeyStepButton {
+  display: grid;
+  width: 100%;
+  min-height: 6.75rem;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 1.125rem;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color var(--motion-normal) var(--ease-field),
+    background-color var(--motion-normal) var(--ease-field),
+    box-shadow var(--motion-normal) var(--ease-field);
+}
+
+.journeyItemActive .journeyStepButton {
+  border-color: hsl(var(--border));
+  background: hsl(var(--background));
+  box-shadow: var(--shadow-sm);
+}
+
+.journeyStepButton:hover {
+  border-color: hsl(var(--primary) / 0.22);
+}
+
+.journeyStepIcon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid hsl(var(--border));
+  border-radius: 50%;
+  background: hsl(var(--card));
+  color: hsl(var(--muted));
+  transition:
+    transform var(--motion-normal) var(--ease-field),
+    border-color var(--motion-normal) var(--ease-field),
+    background-color var(--motion-normal) var(--ease-field),
+    color var(--motion-normal) var(--ease-field);
+}
+
+.journeyItemActive .journeyStepIcon {
+  transform: scale(1.06);
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.journeyStepCopy {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.journeyStepNumber {
+  color: hsl(var(--accent-leaf));
+  font-size: var(--text-small);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.journeyStepTitle {
+  color: hsl(var(--foreground));
+  font-size: var(--text-body);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.journeyStepDescription {
+  max-width: 23rem;
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+  line-height: 1.6;
+}
+
+.journeyStepArrow {
+  align-self: center;
+  color: hsl(var(--muted-soft));
+  transition:
+    transform var(--motion-normal) var(--ease-field),
+    color var(--motion-normal) var(--ease-field);
+}
+
+.journeyItemActive .journeyStepArrow {
+  transform: translateX(2px);
+  color: hsl(var(--primary));
+}
+
+.journeyPreview {
+  position: sticky;
+  top: calc(var(--topbar-height) + var(--space-8));
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-lg);
+  background: hsl(var(--background));
+  box-shadow: var(--shadow-md);
+}
+
+.previewCanvas {
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card));
+}
+
+.previewWindowBar {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  border-bottom: 1px solid hsl(var(--border));
+  color: hsl(var(--primary));
+}
+
+.previewWindowDots {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.previewWindowDots i {
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: hsl(var(--border-strong));
+}
+
+.previewWindowDots i:first-child {
+  background: hsl(var(--brand-accent));
+}
+
+.previewWindowLabel {
+  color: hsl(var(--muted-soft));
+  font-size: 0.55rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+}
+
+.previewWindowMark {
+  display: grid;
+  width: 1.375rem;
+  height: 1.375rem;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+  font-size: 0.5rem;
+  font-weight: 800;
+}
+
+.previewBody {
+  display: grid;
+  min-height: 19rem;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+}
+
+.previewAside {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-inline-end: 1px solid hsl(var(--border));
+  background: hsl(var(--card-soft));
+}
+
+.previewAsideMark,
+.previewAside > span:not(.previewAsideMark) {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 0.25rem;
+  background: hsl(var(--surface-strong));
+}
+
+.previewAsideMark {
+  background: hsl(var(--primary));
+}
+
+.previewContent {
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+.previewTopline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: hsl(var(--muted-soft));
+  font-size: 0.55rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+.previewStepNumber {
+  color: hsl(var(--primary));
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.previewFocus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-sm);
+  background: hsl(var(--card-soft));
+}
+
+.previewFocusIcon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.previewFocusCopy {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+}
+
+.previewFocusTitle {
+  color: hsl(var(--foreground));
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.previewFocusLine {
+  width: min(9rem, 70%);
+  height: 0.25rem;
+  border-radius: 99px;
+  background: hsl(var(--surface-strong));
+}
+
+.previewRows {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.previewRow {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid hsl(var(--border) / 0.8);
+  border-radius: var(--radius-sm);
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+}
+
+.previewRowIcon {
+  display: grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.25rem;
+  color: hsl(var(--success));
+}
+
+.previewRow:first-child .previewRowIcon {
+  border-color: hsl(var(--success) / 0.18);
+  background: hsl(var(--success-soft));
+}
+
+.previewRowText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.previewRowAction {
+  width: 1.25rem;
+  height: 0.25rem;
+  margin-inline-start: auto;
+  border-radius: 99px;
+  background: hsl(var(--surface-strong));
+}
+
+.previewBottomLine {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.previewBottomLine span {
+  width: 38%;
+  height: 0.3rem;
+  border-radius: 99px;
+  background: hsl(var(--surface));
+}
+
+.journeyPreviewCaption {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-1) 0;
+}
+
+.journeyPreviewIcon {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid hsl(var(--primary) / 0.15);
+  border-radius: var(--radius-sm);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.journeyPreviewCaption > span:last-child {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: 0.1rem;
+}
+
+.journeyPreviewCaption strong {
+  color: hsl(var(--foreground));
+  font-size: var(--text-body);
+}
+
+.journeyPreviewCaption > span:last-child > span {
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+  line-height: 1.55;
+}
+
+.rolesSection {
+  position: relative;
+  padding-block: clamp(var(--space-12), 14vh, 10rem);
+  overflow: hidden;
+  background: hsl(var(--background));
+}
+
+.rolesGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: clamp(var(--space-8), 8vw, 8rem);
+}
+
+.rolesIntro {
+  position: sticky;
+  top: calc(var(--topbar-height) + var(--space-8));
+  min-height: 22rem;
+}
+
+.rolesWatermark {
+  display: grid;
+  width: 7.5rem;
+  height: 7.5rem;
+  place-items: center;
+  margin-top: var(--space-8);
+  border: 1px solid hsl(var(--border));
+  border-radius: 50%;
+  background: hsl(var(--card));
+  color: hsl(var(--primary));
+  opacity: 0.64;
+  transform: rotate(-9deg);
+}
+
+.roleCards {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.roleCard {
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card));
+  transition:
+    border-color var(--motion-normal) var(--ease-field),
+    background-color var(--motion-normal) var(--ease-field),
+    box-shadow var(--motion-normal) var(--ease-field);
+}
+
+.roleCard[open] {
+  border-color: hsl(var(--primary) / 0.28);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-sm);
+}
+
+.roleCard > summary,
+.roleCardSummary {
+  display: grid;
+  min-height: 6rem;
+  grid-template-columns: 2rem 2.75rem minmax(0, 1fr) 1.5rem;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.roleCard > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.roleCard > summary::-webkit-details-marker {
+  display: none;
+}
+
+.roleCard > summary:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid hsl(var(--focus));
+  outline-offset: 3px;
+}
+
+.roleCardNumber {
+  color: hsl(var(--muted-soft));
+  font-size: var(--text-small);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.roleCardIcon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-sm);
+  background: hsl(var(--card-soft));
+  color: hsl(var(--muted));
+  transition:
+    border-color var(--motion-normal) var(--ease-field),
+    background-color var(--motion-normal) var(--ease-field),
+    color var(--motion-normal) var(--ease-field);
+}
+
+.roleCard[open] .roleCardIcon,
+.roleCard > summary:hover .roleCardIcon {
+  border-color: hsl(var(--primary) / 0.2);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.roleCardCopy {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.roleCardCopy strong {
+  color: hsl(var(--foreground));
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+
+.roleCardCopy > span {
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+  line-height: 1.55;
+}
+
+.roleCardChevron {
+  color: hsl(var(--muted));
+  transition:
+    transform var(--motion-normal) var(--ease-field),
+    color var(--motion-normal) var(--ease-field);
+}
+
+.roleCard[open] .roleCardChevron {
+  transform: rotate(180deg);
+  color: hsl(var(--primary));
+}
+
+.roleTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 2rem + var(--space-3) + 2.75rem + var(--space-3));
+  list-style: none;
+}
+
+.roleTags li {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid hsl(var(--border));
+  border-radius: 99px;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-size: var(--text-small);
+  font-weight: 650;
+}
+
+.helpSection {
+  padding-block: clamp(var(--space-12), 13vh, 9rem);
+  border-top: 1px solid hsl(var(--border));
+  background: hsl(var(--card-soft));
+}
+
+.helpHeading {
+  max-width: 46rem;
+  margin-bottom: clamp(var(--space-6), 5vw, var(--space-10));
+}
+
+.helpGrid {
+  display: grid;
+  grid-template-columns: minmax(17rem, 0.78fr) minmax(0, 1.22fr);
+  align-items: start;
+  gap: clamp(var(--space-6), 5vw, 5rem);
+}
+
+.helpCard {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 25rem;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  padding: clamp(var(--space-5), 4vw, var(--space-8));
+  border: 1px solid hsl(var(--sidebar-text) / 0.14);
+  border-radius: var(--radius-lg);
+  background: hsl(var(--sidebar-end));
+  box-shadow: var(--shadow-md);
+  color: hsl(var(--sidebar-text));
+}
+
+.helpCardArtwork {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.helpCardOrbit {
+  position: absolute;
+  top: -8rem;
+  right: -8rem;
+  width: 24rem;
+  aspect-ratio: 1;
+  border: 1px solid hsl(var(--brand-accent) / 0.2);
+  border-radius: 50%;
+}
+
+.helpCardOrbit > span {
+  position: absolute;
+  inset: 12%;
+  border: 1px solid hsl(var(--sidebar-text) / 0.12);
+  border-radius: 50%;
+}
+
+.helpCardOrbit > span:nth-child(2) {
+  inset: 29%;
+  border-color: hsl(var(--brand-accent) / 0.18);
+}
+
+.helpCardOrbit > i {
+  position: absolute;
+  top: 14%;
+  right: 20%;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: hsl(var(--brand-accent));
+  box-shadow: 0 0 0 0.45rem hsl(var(--brand-accent) / 0.1);
+}
+
+.helpCardMark {
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  margin-bottom: var(--space-6);
+  border: 1px solid hsl(var(--brand-accent) / 0.45);
+  border-radius: var(--radius-md);
+  background: hsl(var(--sidebar-text) / 0.08);
+  color: hsl(var(--brand-accent));
+}
+
+.helpCardEyebrow {
+  margin-bottom: var(--space-2);
+  color: hsl(var(--brand-accent));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.helpCard h3 {
+  max-width: 16ch;
+  margin: 0;
+  color: hsl(var(--sidebar-text));
+  font-family: var(--font-display);
+  font-size: var(--text-card-heading);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+}
+
+.helpCardDescription {
+  max-width: 31rem;
+  margin: var(--space-3) 0 0;
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-body);
+  line-height: 1.7;
+}
+
+.helpCardButton {
+  display: inline-flex;
+  min-height: 2.875rem;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-md);
+  background: hsl(var(--brand-accent));
+  color: hsl(var(--sidebar-end));
+  font-size: var(--text-body);
+  font-weight: 750;
+  text-decoration: none;
+  transition:
+    transform var(--motion-normal) var(--ease-field),
+    background-color var(--motion-normal) var(--ease-field),
+    box-shadow var(--motion-normal) var(--ease-field);
+}
+
+.helpCardButton:hover {
+  transform: translateY(-2px);
+  background: hsl(var(--sidebar-text));
+  box-shadow: 0 8px 22px hsl(var(--sidebar-end) / 0.22);
+}
+
+.helpCardButton:active {
+  transform: scale(0.985);
+}
+
+.helpCardNote {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-5);
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-small);
+}
+
+.faqList {
+  border-top: 1px solid hsl(var(--border));
+}
+
+.faqItem {
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.faqItem > summary,
+.faqSummary {
+  display: grid;
+  min-height: 5.5rem;
+  grid-template-columns: 2rem minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+
+.faqItem > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.faqItem > summary::-webkit-details-marker {
+  display: none;
+}
+
+.faqItem > summary:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid hsl(var(--focus));
+  outline-offset: 3px;
+}
+
+.faqNumber {
+  color: hsl(var(--accent-leaf));
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+
+.faqQuestion {
+  color: hsl(var(--foreground));
+  font-size: var(--text-card-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+}
+
+.faqToggle {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  padding: var(--space-2);
+  border: 1px solid hsl(var(--border));
+  border-radius: 50%;
+  color: hsl(var(--muted));
+  transition:
+    transform var(--motion-normal) var(--ease-field),
+    border-color var(--motion-normal) var(--ease-field),
+    background-color var(--motion-normal) var(--ease-field),
+    color var(--motion-normal) var(--ease-field);
+}
+
+.faqItem[open] .faqToggle,
+.faqItem > summary:hover .faqToggle {
+  transform: rotate(45deg);
+  border-color: hsl(var(--primary) / 0.25);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.faqAnswer {
+  padding: 0 calc(2.5rem + var(--space-3)) var(--space-5) calc(2rem + var(--space-3));
+  animation: faqAnswerReveal 240ms var(--ease-field) both;
+}
+
+.faqAnswer p {
+  max-width: 44rem;
+  margin: 0;
+  color: hsl(var(--muted));
+  font-size: var(--text-body);
+  line-height: 1.75;
+}
+
+@keyframes faqAnswerReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.closingSection {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 90svh;
+  place-items: center;
+  overflow: hidden;
+  padding-block: calc(var(--space-12) + var(--space-8));
+  background: hsl(var(--sidebar-end));
+  color: hsl(var(--sidebar-text));
+}
+
+.closingArtwork {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.closingOrbit {
+  position: relative;
+  display: grid;
+  width: min(80vw, 56rem);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid hsl(var(--sidebar-text) / 0.1);
+  border-radius: 50%;
+}
+
+.closingOrbit > span {
+  position: absolute;
+  inset: 10%;
+  border: 1px solid hsl(var(--brand-accent) / 0.24);
+  border-radius: 50%;
+}
+
+.closingOrbit > span:nth-child(2) {
+  inset: 22%;
+  border-color: hsl(var(--sidebar-text) / 0.12);
+}
+
+.closingOrbit > span:nth-child(3) {
+  inset: 35%;
+  border-color: hsl(var(--brand-accent) / 0.18);
+}
+
+.closingOrbit > i {
+  position: absolute;
+  top: 12%;
+  right: 20%;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: hsl(var(--brand-accent));
+  box-shadow: 0 0 0 0.55rem hsl(var(--brand-accent) / 0.12);
+}
+
+.closingInner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.closingMark {
+  display: grid;
+  width: 4.25rem;
+  height: 4.25rem;
+  place-items: center;
+  margin-bottom: var(--space-5);
+  border: 1px solid hsl(var(--sidebar-text) / 0.22);
+  border-radius: var(--radius-lg);
+  background: hsl(var(--sidebar-text) / 0.08);
+  color: hsl(var(--brand-accent));
+}
+
+.closingEyebrow {
+  justify-content: center;
+  color: hsl(var(--brand-accent));
+}
+
+.closingInner h2 {
+  max-width: 18ch;
+  margin: var(--space-4) 0 0;
+  color: hsl(var(--sidebar-text));
+  font-family: var(--font-display);
+  font-size: var(--text-login-title);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.closingDescription {
+  max-width: 36rem;
+  margin: var(--space-4) 0 0;
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-lead);
+  line-height: 1.7;
+}
+
+.closingActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  margin-top: var(--space-7);
+}
+
+.closingButton {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-md);
+  background: hsl(var(--brand-accent));
+  box-shadow: 0 12px 28px hsl(var(--sidebar-end) / 0.22);
+  color: hsl(var(--sidebar-end));
+  font-size: var(--text-body);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    transform var(--motion-normal) var(--ease-field),
+    background-color var(--motion-normal) var(--ease-field),
+    box-shadow var(--motion-normal) var(--ease-field);
+}
+
+.closingButton:hover {
+  transform: translateY(-2px);
+  background: hsl(var(--sidebar-text));
+}
+
+.closingButton:active {
+  transform: scale(0.985);
+}
+
+.closingSecondary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: hsl(var(--sidebar-text));
+  font-size: var(--text-body);
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    color var(--motion-normal) var(--ease-field),
+    gap var(--motion-normal) var(--ease-field);
+}
+
+.closingSecondary:hover {
+  gap: var(--space-3);
+  color: hsl(var(--brand-accent));
+}
+
+.closingNote {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-6) 0 0;
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-small);
+}
+
+.footer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: clamp(2.5rem, 5vw, 4.75rem) var(--space-5);
+  padding-inline: clamp(1rem, 3vw, 3rem);
+  background: hsl(var(--sidebar-end));
+  color: hsl(var(--sidebar-text));
+}
+
+.footer::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(circle at 15% 12%, hsl(var(--brand-accent) / 0.08), transparent 34%),
+    radial-gradient(circle at 90% 80%, hsl(var(--primary) / 0.22), transparent 35%);
+  content: "";
+}
+
+.footerPanel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(15rem, 0.95fr) minmax(15rem, 0.95fr);
+  gap: clamp(var(--space-7), 4vw, var(--space-12));
+  padding: clamp(var(--space-6), 4vw, var(--space-10));
+  border: 1px solid hsl(var(--sidebar-text) / 0.14);
+  border-radius: clamp(1.5rem, 3vw, 2.5rem);
+  background: hsl(var(--sidebar-text) / 0.035);
+  box-shadow: 0 1.5rem 4rem hsl(var(--sidebar-end) / 0.2);
+}
+
+.footerIdentity,
+.footerColumn {
+  min-width: 0;
+}
+
+.footerBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: inherit;
+  text-decoration: none;
+}
+
+.footerBrandMark {
+  display: grid;
+  width: 4rem;
+  height: 4rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid hsl(var(--brand-accent) / 0.26);
+  border-radius: 1.25rem;
+  background: hsl(var(--brand-accent) / 0.1);
+  color: hsl(var(--brand-accent));
+  transition:
+    transform var(--motion-normal) var(--ease-field),
+    background-color var(--motion-normal) var(--ease-field),
+    border-color var(--motion-normal) var(--ease-field);
+}
+
+.footerBrand:hover .footerBrandMark {
+  transform: rotate(-4deg);
+  border-color: hsl(var(--brand-accent) / 0.52);
+  background: hsl(var(--brand-accent) / 0.16);
+}
+
+.footerBrandCopy {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.footerEyebrow,
+.footerHeading {
+  margin: 0;
+  color: hsl(var(--brand-accent));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.17em;
+  line-height: 1.4;
+}
+
+.footerBrandCopy strong {
+  color: hsl(var(--sidebar-text));
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 2vw, var(--text-card-heading));
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.footerDescription {
+  max-width: 32rem;
+  margin: var(--space-6) 0 0;
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-body);
+  line-height: 1.8;
+}
+
+.footerHeading {
+  margin-bottom: var(--space-5);
+  letter-spacing: 0.18em;
+}
+
+.footerFeatureList {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footerFeatureItem {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-body);
+  line-height: 1.55;
+}
+
+.footerFeatureCheck {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 50%;
+  background: hsl(var(--brand-accent) / 0.12);
+  color: hsl(var(--brand-accent));
+}
+
+.footerQuickLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.footerQuickLink {
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  border: 1px solid hsl(var(--sidebar-text) / 0.14);
+  border-radius: 50%;
+  background: hsl(var(--sidebar-text) / 0.045);
+  color: hsl(var(--brand-accent));
+  text-decoration: none;
+  transition:
+    transform var(--motion-normal) var(--ease-field),
+    border-color var(--motion-normal) var(--ease-field),
+    background-color var(--motion-normal) var(--ease-field),
+    color var(--motion-normal) var(--ease-field);
+}
+
+.footerQuickLink:hover {
+  transform: translateY(-2px);
+  border-color: hsl(var(--brand-accent) / 0.48);
+  background: hsl(var(--brand-accent) / 0.12);
+  color: hsl(var(--sidebar-text));
+}
+
+.footerQuickLink:focus-visible,
+.footerAction:focus-visible {
+  outline: 2px solid hsl(var(--brand-accent));
+  outline-offset: 3px;
+}
+
+.footerHelpCopy {
+  max-width: 23rem;
+  margin: var(--space-5) 0 var(--space-4);
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-small);
+  line-height: 1.7;
+}
+
+.footerAction {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid hsl(var(--brand-accent) / 0.24);
+  border-radius: 999px;
+  background: hsl(var(--brand-accent) / 0.08);
+  color: hsl(var(--brand-accent));
+  font-size: var(--text-small);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    border-color var(--motion-normal) var(--ease-field),
+    background-color var(--motion-normal) var(--ease-field),
+    color var(--motion-normal) var(--ease-field);
+}
+
+.footerAction:hover {
+  border-color: hsl(var(--brand-accent) / 0.5);
+  background: hsl(var(--brand-accent));
+  color: hsl(var(--sidebar-end));
+}
+
+.footerBottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid hsl(var(--sidebar-text) / 0.12);
+}
+
+.footerCopyright {
+  margin: 0;
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+.footer .skeleton {
+  background: hsl(var(--sidebar-text) / 0.12);
+}
+
+@media (max-width: 960px) {
+  .footerPanel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .footerIdentity {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 620px) {
+  .footerPanel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-7);
+    padding: var(--space-5);
+    border-radius: var(--radius-xl);
+  }
+
+  .footerIdentity {
+    grid-column: auto;
+  }
+
+  .footerBrandMark {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .footerDescription {
+    margin-top: var(--space-4);
+  }
+
+  .footerBottom {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+}
+
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: hsl(var(--surface-strong) / 0.72);
+}
+
+.headerSkeleton {
+  position: absolute;
+  color: transparent;
+}
+
+.skeletonBrand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.skeletonHeaderActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.skeletonBrandMark {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  border-radius: var(--radius-md);
+  background: hsl(var(--sidebar-text) / 0.14);
+}
+
+.skeletonBrandName,
+.skeletonBrandCaption,
+.skeletonNavItem,
+.skeletonNavItemShort,
+.skeletonHeaderAction,
+.skeletonEyebrow,
+.skeletonTitleLine,
+.skeletonTitleLineShort,
+.skeletonLead,
+.skeletonLeadShort,
+.skeletonButton,
+.skeletonTextLink,
+.skeletonAccountNote,
+.skeletonBoardLabel,
+.skeletonBrandMarkSmall,
+.skeletonBoardIcon,
+.skeletonBoardLine,
+.skeletonBoardLineShort,
+.skeletonBoardCheck,
+.skeletonBoardConnector,
+.skeletonStepIcon,
+.skeletonStepTitle,
+.skeletonAsideMark,
+.skeletonAsideLine,
+.skeletonAsideLineShort,
+.skeletonAsidePill,
+.skeletonFooterStep,
+.skeletonFloatCard,
+.skeletonSequenceLabel,
+.skeletonSequenceItem,
+.skeletonStoryHeadingMark,
+.skeletonStoryLabel,
+.skeletonStoryTitle,
+.skeletonStoryTitleShort,
+.skeletonStoryLink,
+.skeletonSectionEyebrow,
+.skeletonSectionTitle,
+.skeletonSectionText,
+.skeletonSectionTextShort,
+.skeletonProgress,
+.skeletonJourneyTitle,
+.skeletonPreviewAside,
+.skeletonPreviewFocus,
+.skeletonPreviewRow,
+.skeletonPreviewCaption,
+.skeletonRoleIcon,
+.skeletonRoleNumber,
+.skeletonRole,
+.skeletonStepChevron,
+.skeletonHelpEyebrow,
+.skeletonHelpTitle,
+.skeletonHelpText,
+.skeletonHelpTextShort,
+.skeletonHelpButton,
+.skeletonHelpNote,
+.skeletonClosingMark,
+.skeletonClosingEyebrow,
+.skeletonClosingTitle,
+.skeletonClosingText,
+.skeletonClosingButton,
+.skeletonFaqNumber,
+.skeletonFaqQuestion,
+.skeletonFaqToggle,
+.skeletonFaqAnswer,
+.skeletonFaqAnswerShort,
+.skeletonRoleCopy {
+  background: hsl(var(--surface-strong) / 0.78);
+}
+
+.skeletonBrandName {
+  width: 7rem;
+  height: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.skeletonBrandCaption {
+  width: 5.5rem;
+  height: var(--space-2);
+}
+
+.skeletonNav {
+  display: flex;
+  gap: var(--space-5);
+}
+
+.skeletonNavItem,
+.skeletonNavItemShort {
+  width: 5rem;
+  height: var(--space-3);
+}
+
+.skeletonNavItemShort {
+  width: 7rem;
+}
+
+.skeletonHeaderAction {
+  width: 5.75rem;
+  height: var(--control-height);
+  border-radius: var(--radius-md);
+}
+
+.skeletonMenuButton {
+  display: none;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-radius: var(--radius-md);
+  background: hsl(var(--sidebar-text) / 0.14);
+}
+
+.skeletonHeroCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding-block: var(--space-5);
+}
+
+.skeletonEyebrow {
+  width: min(90%, 17rem);
+  height: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.skeletonTitleLine,
+.skeletonTitleLineShort {
+  width: min(100%, 28rem);
+  height: calc(var(--text-login-title) * 1.15);
+  border-radius: var(--radius-md);
+}
+
+.skeletonTitleLineShort {
+  width: min(75%, 22rem);
+}
+
+.skeletonLead {
+  width: min(95%, 31rem);
+  height: 1rem;
+  margin-top: var(--space-2);
+}
+
+.skeletonLeadShort {
+  width: min(70%, 22rem);
+  height: 1rem;
+  margin-top: calc(-1 * var(--space-3));
+}
+
+.skeletonActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  margin-top: var(--space-3);
+}
+
+.skeletonButton {
+  width: 10rem;
+  height: 3rem;
+  border-radius: var(--radius-md);
+  background: hsl(var(--brand-accent) / 0.78);
+}
+
+.skeletonTextLink {
+  width: 9rem;
+  height: var(--space-3);
+  background: hsl(var(--sidebar-text) / 0.24);
+}
+
+.skeletonAccountNote {
+  width: min(16rem, 90%);
+  height: var(--space-3);
+  margin-top: var(--space-2);
+  border-radius: 99px;
+  background: hsl(var(--sidebar-text) / 0.18);
+}
+
+.heroIllustration .skeleton,
+.journeyPreview .skeleton,
+.storyWindow .skeleton {
+  background: hsl(var(--surface-strong) / 0.78);
+}
+
+.skeletonArtSeal {
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 50%;
+  background: hsl(var(--sidebar-text) / 0.12);
+}
+
+.skeletonWindowDots {
+  width: 2rem;
+  height: 0.5rem;
+  border-radius: 99px;
+}
+
+.skeletonBoardLabel {
+  width: 7rem;
+  height: var(--space-2);
+}
+
+.skeletonBrandMarkSmall {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-sm);
+}
+
+.skeletonBoardIcon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-sm);
+}
+
+.skeletonBoardWelcomeCopy,
+.skeletonJourneyCopy,
+.skeletonRoleCopy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: var(--space-2);
+}
+
+.skeletonBoardLine {
+  width: min(100%, 10rem);
+  height: var(--space-3);
+}
+
+.skeletonBoardLineShort {
+  width: min(66%, 7rem);
+  height: var(--space-2);
+}
+
+.skeletonBoardCheck {
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+}
+
+.skeletonStepIcon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+}
+
+.skeletonStepTitle {
+  width: min(100%, 4rem);
+  height: var(--space-3);
+}
+
+.skeletonBoardConnector {
+  width: 1px;
+  height: 1rem;
+  justify-self: center;
+}
+
+.skeletonAsideMark {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+}
+
+.skeletonAsideLine,
+.skeletonAsideLineShort {
+  width: 90%;
+  height: var(--space-2);
+  margin-top: var(--space-2);
+  border-radius: 99px;
+}
+
+.skeletonAsideLineShort {
+  width: 62%;
+}
+
+.skeletonAsidePill {
+  width: 6rem;
+  height: 1.25rem;
+  margin-top: var(--space-3);
+  border-radius: 99px;
+}
+
+.skeletonFooterStep {
+  width: 20%;
+  height: var(--space-3);
+}
+
+.skeletonFloatCard {
+  position: absolute;
+  width: 6.5rem;
+  height: 2.75rem;
+  border: 1px solid hsl(var(--sidebar-text) / 0.24);
+  border-radius: var(--radius-md);
+  background: hsl(var(--sidebar-end));
+}
+
+.skeletonFloatTop {
+  top: 14%;
+  right: 2%;
+}
+
+.skeletonFloatBottom {
+  bottom: 13%;
+  left: 1%;
+}
+
+.skeletonSequenceLabel {
+  width: 10rem;
+  height: var(--space-3);
+}
+
+.skeletonSequenceItem {
+  width: 90%;
+  height: var(--space-4);
+  background: hsl(var(--sidebar-text) / 0.18);
+}
+
+.skeletonStoryHeadingMark {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-md);
+}
+
+.skeletonStoryLabel {
+  width: 11rem;
+  height: var(--space-3);
+  margin-bottom: var(--space-4);
+  background: hsl(var(--sidebar-text) / 0.18);
+}
+
+.skeletonStoryTitle,
+.skeletonStoryTitleShort {
+  width: min(100%, 32rem);
+  height: calc(var(--text-page) * 1.12);
+  margin-bottom: var(--space-2);
+  background: hsl(var(--sidebar-text) / 0.18);
+}
+
+.skeletonStoryTitleShort {
+  width: min(75%, 24rem);
+}
+
+.skeletonSectionEyebrow {
+  width: 9rem;
+  height: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.skeletonSectionTitle {
+  width: min(100%, 25rem);
+  height: calc(var(--text-page) * 1.12);
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-md);
+}
+
+.skeletonSectionText,
+.skeletonSectionTextShort {
+  width: min(100%, 31rem);
+  height: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.skeletonSectionTextShort {
+  width: min(72%, 22rem);
+}
+
+.skeletonStoryLink {
+  width: 11rem;
+  height: var(--space-4);
+  margin-top: var(--space-6);
+  background: hsl(var(--brand-accent) / 0.7);
+}
+
+.skeletonProgress {
+  width: min(100%, 16rem);
+  height: 0.4rem;
+  margin-top: var(--space-6);
+}
+
+.skeletonJourneyTitle {
+  width: min(100%, 8rem);
+  height: var(--space-4);
+}
+
+.skeletonPreviewAside {
+  width: 2.5rem;
+  height: 100%;
+  grid-row: 1 / -1;
+}
+
+.skeletonPreviewFocus {
+  width: 100%;
+  height: 3.5rem;
+  margin-block: var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.skeletonPreviewRow {
+  width: 100%;
+  height: 2.25rem;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.skeletonPreviewCaption {
+  width: min(100%, 18rem);
+  height: var(--space-4);
+  margin: var(--space-4) 0 var(--space-1);
+}
+
+.skeletonRoleIcon {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-sm);
+}
+
+.skeletonRoleNumber {
+  width: 1.5rem;
+  height: var(--space-3);
+}
+
+.skeletonRoles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-4) 6.25rem;
+}
+
+.skeletonRole {
+  width: 5.5rem;
+  height: 1.875rem;
+  border-radius: 99px;
+}
+
+.skeletonStepChevron {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+}
+
+.helpCard .skeleton {
+  background: hsl(var(--sidebar-text) / 0.14);
+}
+
+.skeletonHelpMark {
+  width: 3.25rem;
+  height: 3.25rem;
+  margin-bottom: var(--space-6);
+  border-radius: var(--radius-md);
+}
+
+.skeletonHelpEyebrow {
+  width: 7.5rem;
+  height: var(--space-3);
+  margin-bottom: var(--space-2);
+  background: hsl(var(--brand-accent) / 0.48);
+}
+
+.helpCard .skeletonHelpEyebrow {
+  background: hsl(var(--brand-accent) / 0.48);
+}
+
+.skeletonHelpTitle {
+  width: min(100%, 17rem);
+  height: calc(var(--text-card-heading) * 2.6);
+  margin-bottom: var(--space-2);
+  background: hsl(var(--sidebar-text) / 0.18);
+}
+
+.helpCard .skeletonHelpTitle {
+  background: hsl(var(--sidebar-text) / 0.18);
+}
+
+.skeletonHelpText {
+  width: min(100%, 24rem);
+  height: 2.5rem;
+}
+
+.skeletonHelpTextShort {
+  width: min(84%, 20rem);
+  height: var(--space-3);
+}
+
+.skeletonHelpButton {
+  width: 9rem;
+  height: 2.875rem;
+  margin-top: var(--space-5);
+  border-radius: var(--radius-md);
+  background: hsl(var(--brand-accent) / 0.68);
+}
+
+.helpCard .skeletonHelpButton {
+  background: hsl(var(--brand-accent) / 0.68);
+}
+
+.skeletonHelpNote {
+  width: 13rem;
+  height: var(--space-3);
+  margin-top: auto;
+}
+
+.skeletonFaqNumber {
+  width: 1.5rem;
+  height: var(--space-3);
+}
+
+.skeletonFaqQuestion {
+  width: min(100%, 24rem);
+  height: var(--text-card-heading);
+}
+
+.skeletonFaqToggle {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+}
+
+.skeletonFaqAnswer {
+  width: min(100%, 38rem);
+  height: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.skeletonFaqAnswerShort {
+  width: min(78%, 30rem);
+  height: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.skeletonFooterBrandMark {
+  width: 4rem;
+  height: 4rem;
+  flex: 0 0 auto;
+  border-radius: 1.25rem;
+}
+
+.skeletonFooterEyebrow {
+  width: 9rem;
+  height: var(--space-2);
+}
+
+.skeletonFooterBrandName {
+  width: 14rem;
+  height: 1.5rem;
+}
+
+.skeletonFooterDescription {
+  width: min(100%, 27rem);
+  height: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.skeletonFooterDescriptionShort {
+  width: min(76%, 20rem);
+  height: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.skeletonFooterHeading {
+  width: 10rem;
+  height: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.skeletonFooterCheck {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.skeletonFooterFeature {
+  width: min(100%, 15rem);
+  height: var(--space-3);
+  margin-top: 0.25rem;
+}
+
+.skeletonFooterIconLink {
+  width: 3.25rem;
+  height: 3.25rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.skeletonFooterNote {
+  width: min(100%, 22rem);
+  height: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.skeletonFooterNoteShort {
+  width: min(76%, 16rem);
+  height: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.skeletonFooterAction {
+  width: 9rem;
+  height: 2.75rem;
+  border-radius: 999px;
+}
+
+.skeletonFooterCopyright {
+  width: 16rem;
+  height: var(--space-3);
+}
+
+
+@media (max-width: 1050px) {
+  .headerInner {
+    grid-template-columns: minmax(11rem, 1fr) auto minmax(9rem, 1fr);
+    gap: var(--space-3);
+  }
+
+  .desktopNav {
+    gap: var(--space-4);
+  }
+
+  .navLink {
+    font-size: var(--text-small);
+  }
+
+  .journeyGrid,
+  .rolesGrid {
+    gap: var(--space-8);
+  }
+
+  .journeyExperience {
+    grid-template-columns: minmax(12rem, 0.9fr) minmax(15rem, 1.1fr);
+    gap: var(--space-3);
+  }
+
+  .journeyStepButton {
+    grid-template-columns: 2.5rem minmax(0, 1fr) 1rem;
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .journeyStepIcon {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .helpGrid {
+    gap: var(--space-6);
+  }
+}
+
+@media (max-width: 980px) {
+  .headerInner {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .desktopNav,
+  .skeletonNav {
+    display: none;
+  }
+
+  .mobileMenuButton,
+  .skeletonMenuButton {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 820px) {
+  .headerInner {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .desktopNav {
+    display: none;
+  }
+
+  .mobileMenuButton {
+    display: inline-flex;
+  }
+
+  .hero {
+    min-height: auto;
+    padding-top: calc(var(--topbar-height) + var(--space-8));
+  }
+
+  .heroInner {
+    min-height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    padding-top: var(--space-7);
+  }
+
+  .heroCopy {
+    max-width: 42rem;
+    padding-block: var(--space-3);
+  }
+
+  .heroIllustration {
+    width: min(100%, 42rem);
+    min-height: 29rem;
+    justify-self: center;
+  }
+
+  .heroSequence {
+    margin-top: var(--space-2);
+  }
+
+  .storyScene {
+    min-height: 36rem;
+  }
+
+  .storyCard {
+    width: min(40rem, 82%);
+  }
+
+  .journeyGrid,
+  .rolesGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .journeyIntro,
+  .rolesIntro {
+    position: static;
+    max-width: 45rem;
+    min-height: 0;
+  }
+
+  .rolesWatermark {
+    display: none;
+  }
+
+  .journeyExperience {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  .journeyList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .journeyList::before {
+    top: 1.375rem;
+    right: 10%;
+    bottom: auto;
+    left: 10%;
+    width: auto;
+    height: 1px;
+  }
+
+  .journeyStepButton {
+    min-height: 10.5rem;
+    grid-template-columns: minmax(0, 1fr) 1rem;
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+
+  .journeyStepIcon {
+    grid-column: 1 / -1;
+  }
+
+  .journeyStepArrow {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .journeyStepCopy {
+    grid-column: 1 / -1;
+  }
+
+  .journeyPreview {
+    position: static;
+    max-width: 38rem;
+  }
+
+  .helpGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .helpCard {
+    min-height: 21rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding-inline: clamp(1.125rem, 5vw, var(--space-6));
+  }
+
+  .header {
+    padding-block: var(--space-2);
+  }
+
+  .headerInner {
+    min-height: 3.25rem;
+    gap: var(--space-2);
+  }
+
+  .brand {
+    gap: var(--space-2);
+  }
+
+  .brandMark {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .brandCopy > span {
+    display: none;
+  }
+
+  .headerLogin {
+    min-height: 2.5rem;
+    padding-inline: var(--space-3);
+  }
+
+  .mobileMenuButton {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
+
+  .hero {
+    padding-top: calc(var(--topbar-height) + var(--space-5));
+  }
+
+  .heroInner {
+    gap: var(--space-2);
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
+  }
+
+  .heroCopy {
+    padding-block: var(--space-2);
+  }
+
+  .heroTitle {
+    margin-top: var(--space-4);
+  }
+
+  .heroDescription {
+    margin-top: var(--space-4);
+  }
+
+  .heroActions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+  }
+
+  .heroAccountNote {
+    margin-top: var(--space-4);
+  }
+
+  .heroIllustration {
+    width: min(100%, 31rem);
+    min-height: 23rem;
+  }
+
+  .heroBoard {
+    width: 96%;
+    padding: var(--space-2);
+    border-radius: var(--radius-md);
+    transform: rotate(-1deg);
+  }
+
+  .heroBoardHeader {
+    min-height: 2.25rem;
+    padding-bottom: var(--space-2);
+  }
+
+  .heroBoardLabel {
+    font-size: 0.55rem;
+  }
+
+  .heroBoardWelcome {
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .heroBoardWelcomeIcon {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .heroBoardWelcomeCopy strong {
+    font-size: var(--text-small);
+  }
+
+  .heroBoardBody {
+    grid-template-columns: minmax(0, 1fr) 6.5rem;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  .heroBoardMain,
+  .heroBoardAside {
+    padding: var(--space-2);
+  }
+
+  .heroBoardEyebrow,
+  .heroBoardAsideLabel {
+    margin-bottom: var(--space-2);
+    font-size: 0.55rem;
+  }
+
+  .heroBoardPath {
+    gap: var(--space-1);
+  }
+
+  .heroBoardStep {
+    min-height: 2.75rem;
+    grid-template-columns: 1.875rem minmax(0, 1fr) 1rem;
+    gap: var(--space-2);
+    padding: var(--space-1);
+  }
+
+  .heroBoardStepIcon {
+    width: 1.875rem;
+    height: 1.875rem;
+  }
+
+  .heroBoardStepCopy strong {
+    font-size: 0.7rem;
+  }
+
+  .heroBoardAsideShape {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .heroBoardAsideShape :global(svg) {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .heroBoardAsidePill {
+    padding: 0.25rem 0.35rem;
+    font-size: 0.55rem;
+  }
+
+  .heroBoardFooter {
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    font-size: 0.65rem;
+  }
+
+  .heroArtSeal {
+    top: 0;
+    left: 2%;
+    width: 4.25rem;
+    height: 4.25rem;
+  }
+
+  .heroArtSeal :global(svg) {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .heroOrbitSmall {
+    top: 7%;
+    right: 5%;
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .heroOrbitDot {
+    top: 11%;
+    right: 11%;
+    width: 0.5rem;
+    height: 0.5rem;
+  }
+
+  .heroFloatCard {
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    font-size: 0.65rem;
+  }
+
+  .heroFloatCardTop {
+    top: 12%;
+    right: 0;
+  }
+
+  .heroFloatCardBottom {
+    bottom: 10%;
+    left: 0;
+  }
+
+  .heroFloatIcon,
+  .heroFloatIconAlt {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .heroSequence {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding-top: var(--space-3);
+  }
+
+  .heroSequenceItems {
+    margin-inline: calc(-1 * var(--space-2));
+  }
+
+  .heroSequenceItem {
+    min-height: 2.5rem;
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+  }
+
+  .heroSequenceItem strong {
+    font-size: var(--text-small);
+  }
+
+  .heroSequenceDivider {
+    width: 0.6rem;
+  }
+
+  .storySection,
+  .journeySection,
+  .rolesSection,
+  .helpSection {
+    padding-block: var(--space-10);
+  }
+
+  .storyHeading {
+    margin-bottom: var(--space-3);
+  }
+
+  .storyScene {
+    min-height: 32rem;
+  }
+
+  .storyScene::before {
+    inset: 6% 0;
+    border-radius: var(--radius-lg);
+  }
+
+  .storyWindows {
+    inset: 0 -2rem;
+    gap: var(--space-2);
+  }
+
+  .storyWindow {
+    min-height: 11rem;
+    padding: var(--space-2);
+    border-radius: var(--radius-md);
+  }
+
+  .storyWindowLeft {
+    transform: translateY(1rem) rotate(-4deg);
+  }
+
+  .storyWindowRight {
+    transform: translateY(-1rem) rotate(4deg);
+  }
+
+  .storyWindowBottom {
+    transform: translateY(1.5rem) rotate(-2deg);
+  }
+
+  .storyWindowTop {
+    gap: var(--space-1);
+    margin-bottom: var(--space-3);
+    padding-bottom: var(--space-2);
+  }
+
+  .storyWindowIcon,
+  .storyWindowIconAlt,
+  .storyWindowIconGreen {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .storyWindowTitle {
+    font-size: var(--text-small);
+  }
+
+  .storyCard {
+    width: 91%;
+    padding: var(--space-5);
+    border-radius: var(--radius-md);
+  }
+
+  .storyCard h2 {
+    max-width: 18ch;
+  }
+
+  .storyCard > p:not(.storyCardLabel) {
+    font-size: var(--text-body);
+  }
+
+  .journeyGrid,
+  .rolesGrid {
+    gap: var(--space-6);
+  }
+
+  .journeyExperience {
+    gap: var(--space-4);
+  }
+
+  .journeyList {
+    gap: var(--space-2);
+  }
+
+  .journeyStepButton {
+    min-height: 9.5rem;
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .journeyStepIcon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .journeyStepNumber {
+    font-size: 0.65rem;
+  }
+
+  .journeyStepTitle {
+    font-size: var(--text-small);
+  }
+
+  .journeyStepDescription {
+    font-size: 0.7rem;
+    line-height: 1.45;
+  }
+
+  .journeyPreview {
+    padding: var(--space-2);
+  }
+
+  .previewBody {
+    min-height: 17rem;
+    grid-template-columns: 2.1rem minmax(0, 1fr);
+  }
+
+  .previewContent {
+    padding: var(--space-3);
+  }
+
+  .previewFocus {
+    padding: var(--space-2);
+  }
+
+  .previewRow {
+    min-height: 2.25rem;
+    font-size: 0.7rem;
+  }
+
+  .roleCard > summary,
+  .roleCardSummary {
+    min-height: 5.5rem;
+    grid-template-columns: 1.5rem 2.5rem minmax(0, 1fr) 1.25rem;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .roleCardIcon {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .roleCardCopy > span {
+    font-size: 0.7rem;
+  }
+
+  .roleTags {
+    padding-inline-start: calc(var(--space-3) + 1.5rem + var(--space-2) + 2.5rem + var(--space-2));
+  }
+
+  .helpCard {
+    min-height: 0;
+    padding: var(--space-5);
+  }
+
+  .helpCardNote {
+    margin-top: var(--space-5);
+  }
+
+  .faqItem > summary,
+  .faqSummary {
+    min-height: 4.75rem;
+    grid-template-columns: 1.5rem minmax(0, 1fr) 2.25rem;
+    gap: var(--space-2);
+  }
+
+  .faqQuestion {
+    font-size: var(--text-body);
+  }
+
+  .faqToggle {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .faqAnswer {
+    padding: 0 calc(2.25rem + var(--space-2)) var(--space-4) calc(1.5rem + var(--space-2));
+  }
+
+  .skeletonBrandCaption {
+    display: none;
+  }
+
+  .skeletonActions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .skeletonRoles {
+    padding-inline-start: var(--space-6);
+  }
+}
+
+@media (max-width: 380px) {
+  .headerLogin {
+    padding-inline: var(--space-2);
+  }
+
+  .headerLogin svg {
+    display: none;
+  }
+
+  .skeletonBrandMark {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .skeletonBrandName {
+    width: 5.5rem;
+  }
+
+  .skeletonHeaderAction {
+    width: 4.75rem;
+  }
+
+  .heroSequenceItem {
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+  }
+
+  .heroSequenceItem strong {
+    font-size: 0.7rem;
+  }
+
+  .heroBoardBody {
+    grid-template-columns: minmax(0, 1fr) 5.5rem;
+  }
+
+  .heroBoardAsideShape {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+
+  .heroBoardAsideShape :global(svg) {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .journeyStepDescription {
+    font-size: 0.65rem;
+  }
+}
+
+/* Each public destination has its own hero art direction. */
+.destinationHero[data-destination-kind="about"] {
+  background: hsl(var(--sidebar-end));
+}
+
+.destinationHero[data-destination-kind="learning"] {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+.destinationHero[data-destination-kind="learning"] .destinationHeroCopy {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.destinationHero[data-destination-kind="learning"] .destinationArtwork {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.destinationHero[data-destination-kind="learning"] .heroBackdropGlow {
+  opacity: 0.42;
+  background: radial-gradient(circle, hsl(var(--primary-soft) / 0.92), transparent 69%);
+}
+
+.destinationHero[data-destination-kind="learning"] .heroEyebrow,
+.destinationHero[data-destination-kind="roles"] .heroEyebrow {
+  color: hsl(var(--accent-leaf));
+}
+
+.destinationHero[data-destination-kind="learning"] .heroEyebrowDot,
+.destinationHero[data-destination-kind="roles"] .heroEyebrowDot {
+  background: hsl(var(--accent-leaf));
+  box-shadow: 0 0 0 0.25rem hsl(var(--accent-leaf-soft));
+}
+
+.destinationHero[data-destination-kind="learning"] .destinationHeroTitle,
+.destinationHero[data-destination-kind="roles"] .destinationHeroTitle {
+  color: hsl(var(--foreground));
+}
+
+.destinationHero[data-destination-kind="learning"] .heroTitleAccent,
+.destinationHero[data-destination-kind="roles"] .heroTitleAccent {
+  color: hsl(var(--primary));
+}
+
+.destinationHero[data-destination-kind="learning"] .destinationHeroDescription,
+.destinationHero[data-destination-kind="roles"] .destinationHeroDescription {
+  color: hsl(var(--muted));
+}
+
+.destinationHero[data-destination-kind="learning"] .secondaryLink,
+.destinationHero[data-destination-kind="roles"] .secondaryLink {
+  color: hsl(var(--primary));
+}
+
+.destinationHero[data-destination-kind="learning"] .destinationHeroTrail,
+.destinationHero[data-destination-kind="roles"] .destinationHeroTrail {
+  color: hsl(var(--muted));
+}
+
+.destinationHero[data-destination-kind="roles"] {
+  background: hsl(var(--primary-soft));
+}
+
+.destinationHero[data-destination-kind="roles"] .destinationHeroInner {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.destinationHero[data-destination-kind="roles"] .destinationHeroCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.destinationHero[data-destination-kind="roles"] .destinationHeroTitle {
+  max-width: 17ch;
+}
+
+.destinationHero[data-destination-kind="roles"] .destinationHeroDescription {
+  max-width: 43rem;
+}
+
+.destinationHero[data-destination-kind="roles"] .destinationHeroActions,
+.destinationHero[data-destination-kind="roles"] .destinationHeroTrail {
+  justify-content: center;
+}
+
+.destinationArtworkFrame {
+  width: 100%;
+  min-width: 0;
+}
+
+.destinationHero[data-destination-kind="roles"] .destinationArtworkFrame {
+  display: grid;
+  place-items: center;
+}
+
+.destinationHero[data-destination-kind="roles"] .destinationArtwork {
+  width: 100%;
+  max-width: 56rem;
+  min-height: 30rem;
+}
+
+.destinationHero[data-destination-kind="roles"] .heroBackdropGlow {
+  opacity: 0.28;
+  background: radial-gradient(circle, hsl(var(--card) / 0.9), transparent 69%);
+}
+
+.destinationHero[data-destination-kind="help"] {
+  background: hsl(var(--sidebar-deep));
+}
+
+.destinationAboutVisual,
+.destinationRolesVisual {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  width: min(100%, 36rem);
+  min-height: 31rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: var(--space-6);
+  border: 1px solid hsl(var(--sidebar-text) / 0.16);
+  border-radius: 48% 48% var(--radius-xl) var(--radius-xl);
+  background: hsl(var(--primary));
+  box-shadow: var(--shadow-lg);
+  color: hsl(var(--sidebar-text));
+  transform-style: preserve-3d;
+}
+
+.destinationAboutVisual::before,
+.destinationRolesVisual::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(circle at 50% 38%, hsl(var(--brand-accent) / 0.18), transparent 54%);
+  content: "";
+}
+
+.destinationAboutOrbit,
+.destinationRolesOrbit {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(85%, 26rem);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 1px solid hsl(var(--sidebar-text) / 0.2);
+  border-radius: 50%;
+}
+
+.destinationAboutOrbit::before,
+.destinationAboutOrbit::after,
+.destinationRolesOrbit::before,
+.destinationRolesOrbit::after {
+  position: absolute;
+  inset: 13%;
+  border: 1px solid hsl(var(--brand-accent) / 0.28);
+  border-radius: 50%;
+  content: "";
+}
+
+.destinationAboutOrbit::after,
+.destinationRolesOrbit::after {
+  inset: 31%;
+  border-color: hsl(var(--sidebar-text) / 0.13);
+}
+
+.destinationAboutOrbit > i,
+.destinationRolesOrbit > i {
+  position: absolute;
+  top: 13%;
+  right: 21%;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: hsl(var(--brand-accent));
+  box-shadow: 0 0 0 0.5rem hsl(var(--brand-accent) / 0.14);
+}
+
+.destinationAboutOrbit > i:nth-child(2) {
+  top: auto;
+  right: auto;
+  bottom: 21%;
+  left: 9%;
+  width: 0.45rem;
+  height: 0.45rem;
+  background: hsl(var(--sidebar-text));
+  box-shadow: 0 0 0 0.35rem hsl(var(--sidebar-text) / 0.1);
+}
+
+.destinationAboutStamp {
+  display: grid;
+  width: 7rem;
+  height: 7rem;
+  place-items: center;
+  border: 1px solid hsl(var(--sidebar-text) / 0.26);
+  border-radius: 2rem;
+  background: hsl(var(--sidebar-text) / 0.08);
+  color: hsl(var(--brand-accent));
+}
+
+.destinationAboutEyebrow {
+  margin-top: var(--space-5);
+  color: hsl(var(--brand-accent));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.16em;
+}
+
+.destinationAboutTitle {
+  max-width: 17ch;
+  margin-top: var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-card-heading);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.destinationAboutRibbon {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid hsl(var(--sidebar-text) / 0.16);
+  border-radius: 99px;
+  background: hsl(var(--sidebar-end) / 0.48);
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-small);
+}
+
+.destinationAboutRibbon i {
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: 50%;
+  background: hsl(var(--brand-accent));
+}
+
+.destinationAboutNote {
+  position: absolute;
+  right: 2%;
+  bottom: 17%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid hsl(var(--sidebar-text) / 0.2);
+  border-radius: var(--radius-md);
+  background: hsl(var(--sidebar-end));
+  color: hsl(var(--sidebar-text));
+  font-size: var(--text-small);
+  font-weight: 650;
+}
+
+.destinationLearningMap {
+  position: relative;
+  display: flex;
+  width: min(100%, 37rem);
+  min-height: 28rem;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: var(--space-5);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-xl) var(--radius-xl) 5rem var(--radius-xl);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-md);
+  color: hsl(var(--foreground));
+}
+
+.destinationLearningMap::before {
+  position: absolute;
+  right: -4rem;
+  bottom: -6rem;
+  width: 17rem;
+  aspect-ratio: 1;
+  border: 1px solid hsl(var(--primary) / 0.13);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2.5rem hsl(var(--primary) / 0.03), 0 0 0 5rem hsl(var(--primary) / 0.02);
+  content: "";
+  pointer-events: none;
+}
+
+.destinationLearningMapHeading {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: hsl(var(--accent-leaf));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.13em;
+}
+
+.destinationLearningMapHeading > span:last-child {
+  color: hsl(var(--muted-soft));
+  letter-spacing: 0.08em;
+}
+
+.destinationLearningMapNodes {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-6) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.destinationLearningMapRoute {
+  position: absolute;
+  top: 48%;
+  right: 13%;
+  left: 13%;
+  height: 4rem;
+  transform: rotate(-7deg);
+  border-top: 2px solid hsl(var(--primary) / 0.3);
+  border-radius: 50%;
+}
+
+.destinationLearningMapRoute i {
+  position: absolute;
+  top: -0.375rem;
+  left: 2%;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid hsl(var(--card));
+  border-radius: 50%;
+  background: hsl(var(--primary));
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.4);
+}
+
+.destinationLearningMapRoute i:nth-child(2) {
+  left: calc(50% - 0.375rem);
+  background: hsl(var(--accent-leaf));
+}
+
+.destinationLearningMapRoute i:nth-child(3) {
+  right: 2%;
+  left: auto;
+}
+
+.destinationLearningMapNode {
+  display: flex;
+  min-height: 15rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-lg);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+}
+
+.destinationLearningMapNode:nth-child(2) {
+  transform: translateY(var(--space-6));
+}
+
+.destinationLearningMapNumber {
+  color: hsl(var(--accent-leaf));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+.destinationLearningMapIcon {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.destinationLearningMapNode strong {
+  color: hsl(var(--foreground));
+  font-size: var(--text-body);
+}
+
+.destinationLearningMapNode > span:last-child {
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+}
+
+.destinationLearningMapFoot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+}
+
+.destinationLearningMapFoot > span {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: hsl(var(--brand-accent));
+}
+
+.destinationRolesVisual {
+  width: 100%;
+  max-width: 52rem;
+  min-height: 30rem;
+  justify-self: center;
+  border-radius: var(--radius-xl) 5rem var(--radius-xl) var(--radius-xl);
+  background: hsl(var(--sidebar-end));
+}
+
+.destinationRolesOrbit {
+  top: 40%;
+  width: min(78%, 24rem);
+}
+
+.destinationRolesCore {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: var(--space-2);
+  color: hsl(var(--sidebar-text));
+}
+
+.destinationRolesCoreMark {
+  display: grid;
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: var(--space-2);
+  place-items: center;
+  color: hsl(var(--brand-accent));
+}
+
+.destinationRolesCoreMark svg {
+  width: 4rem;
+  height: 4rem;
+}
+
+.destinationRolesCore > span {
+  color: hsl(var(--brand-accent));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.14em;
+}
+
+.destinationRolesCore strong {
+  margin-top: var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-card-heading);
+}
+
+.destinationRolesCloud {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+
+.destinationRoleToken {
+  position: absolute;
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  border: 1px solid hsl(var(--sidebar-text) / 0.2);
+  border-radius: 50%;
+  background: hsl(var(--sidebar-text) / 0.08);
+  color: hsl(var(--sidebar-text));
+  box-shadow: var(--shadow-sm);
+}
+
+.destinationRoleToken:nth-child(1) {
+  top: 19%;
+  left: 23%;
+}
+
+.destinationRoleToken:nth-child(2) {
+  top: 18%;
+  right: 22%;
+}
+
+.destinationRoleToken:nth-child(3) {
+  top: 48%;
+  right: 8%;
+}
+
+.destinationRoleToken:nth-child(4) {
+  right: 23%;
+  bottom: 15%;
+}
+
+.destinationRoleToken:nth-child(5) {
+  bottom: 15%;
+  left: 23%;
+}
+
+.destinationRoleToken:nth-child(6) {
+  top: 48%;
+  left: 8%;
+}
+
+.destinationRoleToken svg {
+  flex: 0 0 auto;
+  color: hsl(var(--brand-accent));
+}
+
+.destinationHelpVisual {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 35rem);
+  padding: var(--space-5);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-xl) var(--radius-xl) 5rem var(--radius-xl);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-lg);
+  color: hsl(var(--foreground));
+  transform-style: preserve-3d;
+}
+
+.destinationHelpHalo {
+  position: absolute;
+  z-index: -1;
+  top: -4rem;
+  right: -4rem;
+  width: 14rem;
+  aspect-ratio: 1;
+  border: 1px solid hsl(var(--primary) / 0.2);
+  border-radius: 50%;
+}
+
+.destinationHelpHalo::before,
+.destinationHelpHalo::after {
+  position: absolute;
+  inset: 14%;
+  border: 1px solid hsl(var(--brand-accent) / 0.25);
+  border-radius: 50%;
+  content: "";
+}
+
+.destinationHelpHalo::after {
+  inset: 32%;
+  border-color: hsl(var(--primary) / 0.14);
+}
+
+.destinationHelpHalo > i {
+  position: absolute;
+  top: 16%;
+  right: 22%;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: hsl(var(--brand-accent));
+}
+
+.destinationHelpVisualHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.destinationHelpVisualHeading > span:last-child {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.destinationHelpVisualHeading > span:last-child > span {
+  color: hsl(var(--primary));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.12em;
+}
+
+.destinationHelpVisualHeading strong {
+  font-family: var(--font-display);
+  font-size: var(--text-card-heading);
+}
+
+.destinationHelpIcon {
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.destinationHelpTopics {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.destinationHelpTopic {
+  display: grid;
+  min-height: 4rem;
+  grid-template-columns: 1.5rem 2rem minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card-soft));
+  color: hsl(var(--primary));
+  transition:
+    transform 300ms var(--ease-field),
+    border-color 300ms var(--ease-field),
+    background-color 300ms var(--ease-field);
+}
+
+.destinationHelpTopic:hover {
+  transform: translateX(var(--space-1));
+  border-color: hsl(var(--primary) / 0.3);
+  background: hsl(var(--primary-soft));
+}
+
+.destinationHelpTopic > span:first-child {
+  color: hsl(var(--muted-soft));
+  font-size: var(--text-small);
+  font-weight: 750;
+}
+
+.destinationHelpTopic strong {
+  color: hsl(var(--foreground));
+  font-size: var(--text-body);
+}
+
+.destinationHelpVisualNote {
+  display: block;
+  margin-top: var(--space-4);
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+}
+
+.destinationScope {
+  padding-block: var(--space-12);
+  background: hsl(var(--card-soft));
+}
+
+.destinationScopeHeading {
+  max-width: 45rem;
+  margin-bottom: var(--space-6);
+}
+
+.destinationScopeHeading h2,
+.destinationLearningDetailsIntro h2 {
+  max-width: 19ch;
+  margin: var(--space-3) 0 0;
+  color: hsl(var(--foreground));
+  font-family: var(--font-display);
+  font-size: var(--text-page);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.16;
+}
+
+.destinationScopeList {
+  border-top: 1px solid hsl(var(--border-strong));
+}
+
+.destinationScopeItem {
+  display: grid;
+  min-height: 7.25rem;
+  grid-template-columns: 2rem 3rem minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.destinationScopeLetter {
+  color: hsl(var(--accent-leaf));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+.destinationScopeIcon {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card));
+  color: hsl(var(--primary));
+}
+
+.destinationScopeItem h3 {
+  margin: 0;
+  color: hsl(var(--foreground));
+  font-size: var(--text-card-heading);
+}
+
+.destinationScopeItem p {
+  max-width: 48rem;
+  margin: var(--space-1) 0 0;
+  color: hsl(var(--muted));
+  font-size: var(--text-body);
+  line-height: 1.65;
+}
+
+.destinationScopeItem > svg {
+  color: hsl(var(--primary));
+}
+
+.destinationLearningDetails {
+  padding-block: var(--space-12);
+  background: hsl(var(--card-soft));
+}
+
+.destinationLearningDetailsIntro {
+  max-width: 41rem;
+  margin-bottom: var(--space-7);
+}
+
+.destinationLearningDetailsIntro > p:last-child {
+  margin: var(--space-3) 0 0;
+  color: hsl(var(--muted));
+  font-size: var(--text-lead);
+  line-height: 1.65;
+}
+
+.destinationLearningTrack {
+  position: relative;
+  display: grid;
+  max-width: 57rem;
+  gap: 0;
+  padding-left: var(--space-6);
+}
+
+.destinationLearningTrack::before {
+  position: absolute;
+  top: var(--space-5);
+  bottom: var(--space-5);
+  left: 0.7rem;
+  width: 1px;
+  background: hsl(var(--primary) / 0.28);
+  content: "";
+}
+
+.destinationLearningChapter {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-5);
+  border-bottom: 1px solid hsl(var(--border));
+  transition:
+    transform 320ms var(--ease-field);
+}
+
+.destinationLearningChapter:hover {
+  transform: translateX(var(--space-1));
+}
+
+.destinationLearningChapter::before {
+  position: absolute;
+  top: calc(var(--space-5) + 0.4rem);
+  left: calc(-1 * var(--space-6) + 0.35rem);
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid hsl(var(--card-soft));
+  border-radius: 50%;
+  background: hsl(var(--primary));
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.36);
+  content: "";
+}
+
+.destinationLearningChapterNumber {
+  display: grid;
+  width: fit-content;
+  height: fit-content;
+  padding-top: var(--space-2);
+  color: hsl(var(--accent-leaf));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+.destinationLearningChapterContent {
+  min-width: 0;
+}
+
+.destinationLearningChapterSummary {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.destinationLearningChapterIcon {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.destinationLearningChapterTitle {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.destinationLearningChapterTitle > span {
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+}
+
+.destinationLearningChapterTitle strong {
+  color: hsl(var(--foreground));
+  font-size: var(--text-card-heading);
+}
+
+.destinationLearningChapterBody {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0 calc(3rem + var(--space-3));
+}
+
+.destinationLearningChapterBody p {
+  max-width: 44rem;
+  margin: 0;
+  color: hsl(var(--muted));
+  font-size: var(--text-body);
+  line-height: 1.7;
+}
+
+.destinationLearningChapterBody > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: hsl(var(--primary));
+  font-size: var(--text-small);
+  font-weight: 650;
+}
+
+.destinationLearningChapterBody > span svg {
+  flex: 0 0 auto;
+}
+
+.destinationAboutVisual .skeleton,
+.destinationRolesVisual .skeleton,
+.destinationHelpVisual .skeleton {
+  background: hsl(var(--surface-strong) / 0.78);
+}
+
+.destinationAboutVisual .skeletonDestinationAboutStamp,
+.destinationRolesVisual .skeletonDestinationRoleCoreMark {
+  background: hsl(var(--sidebar-text) / 0.16);
+}
+
+.skeletonDestinationAboutStamp,
+.skeletonDestinationAboutLabel,
+.skeletonDestinationAboutTitle,
+.skeletonDestinationAboutRibbon,
+.skeletonDestinationAboutNote,
+.skeletonDestinationMapLabel,
+.skeletonDestinationMapNumber,
+.skeletonDestinationMapIcon,
+.skeletonDestinationMapTitle,
+.skeletonDestinationMapText,
+.skeletonDestinationMapFoot,
+.skeletonDestinationRoleCoreMark,
+.skeletonDestinationRoleCoreLabel,
+.skeletonDestinationRoleCoreTitle,
+.skeletonDestinationRoleToken,
+.skeletonDestinationHelpIcon,
+.skeletonDestinationHelpTitle,
+.skeletonDestinationHelpNumber,
+.skeletonDestinationHelpTopic,
+.skeletonDestinationHelpArrow,
+.skeletonDestinationScopeLetter,
+.skeletonDestinationChapterNumber,
+.skeletonDestinationChapterNote {
+  display: block;
+  background: hsl(var(--surface-strong) / 0.78);
+}
+
+.skeletonDestinationAboutStamp {
+  width: 7rem;
+  height: 7rem;
+  border-radius: 2rem;
+}
+
+.skeletonDestinationAboutLabel {
+  width: 9rem;
+  height: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.skeletonDestinationAboutTitle {
+  width: min(88%, 19rem);
+  height: calc(var(--text-card-heading) * 1.25);
+  margin-top: var(--space-3);
+}
+
+.skeletonDestinationAboutRibbon {
+  width: min(84%, 19rem);
+  height: 2.25rem;
+  margin-top: var(--space-5);
+  border-radius: 99px;
+}
+
+.skeletonDestinationAboutNote {
+  position: absolute;
+  right: 2%;
+  bottom: 17%;
+  width: 8rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  background: hsl(var(--sidebar-text) / 0.16);
+}
+
+.skeletonDestinationMapLabel {
+  width: 8rem;
+  height: var(--space-3);
+}
+
+.skeletonDestinationMapNumber {
+  width: 3rem;
+  height: var(--space-3);
+}
+
+.skeletonDestinationMapIcon {
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-md);
+}
+
+.skeletonDestinationMapTitle {
+  width: min(100%, 5rem);
+  height: var(--space-4);
+}
+
+.skeletonDestinationMapText {
+  width: min(100%, 6rem);
+  height: var(--space-3);
+}
+
+.skeletonDestinationMapFoot {
+  width: min(80%, 18rem);
+  height: var(--space-3);
+}
+
+.skeletonDestinationRoleCoreMark {
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-md);
+}
+
+.skeletonDestinationRoleCoreLabel {
+  width: 6.5rem;
+  height: var(--space-3);
+}
+
+.skeletonDestinationRoleCoreTitle {
+  width: 8rem;
+  height: var(--space-4);
+}
+
+.skeletonDestinationRoleToken {
+  position: absolute;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 50%;
+  background: hsl(var(--sidebar-text) / 0.16);
+}
+
+.skeletonDestinationRoleToken:nth-child(1) {
+  top: 19%;
+  left: 23%;
+}
+
+.skeletonDestinationRoleToken:nth-child(2) {
+  top: 18%;
+  right: 22%;
+}
+
+.skeletonDestinationRoleToken:nth-child(3) {
+  top: 48%;
+  right: 8%;
+}
+
+.skeletonDestinationRoleToken:nth-child(4) {
+  right: 23%;
+  bottom: 15%;
+}
+
+.skeletonDestinationRoleToken:nth-child(5) {
+  bottom: 15%;
+  left: 23%;
+}
+
+.skeletonDestinationRoleToken:nth-child(6) {
+  top: 48%;
+  left: 8%;
+}
+
+.skeletonDestinationHelpIcon {
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: var(--radius-md);
+}
+
+.skeletonDestinationHelpTitle {
+  width: min(100%, 9rem);
+  height: var(--space-4);
+  margin-top: var(--space-1);
+}
+
+.skeletonDestinationHelpNumber {
+  width: 1.25rem;
+  height: var(--space-3);
+}
+
+.skeletonDestinationHelpTopic {
+  width: min(100%, 10rem);
+  height: var(--space-4);
+}
+
+.skeletonDestinationHelpArrow {
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: 50%;
+}
+
+.skeletonDestinationScopeLetter {
+  width: var(--space-4);
+  height: var(--space-3);
+}
+
+.destinationScopeItem .skeletonRoleCopy {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.skeletonDestinationChapterNumber {
+  width: 2rem;
+  height: var(--space-3);
+}
+
+.skeletonDestinationChapterNote {
+  width: min(70%, 24rem);
+  height: var(--space-3);
+}
+
+@media (max-width: 820px) {
+  .destinationHero[data-destination-kind="learning"] .destinationHeroCopy,
+  .destinationHero[data-destination-kind="learning"] .destinationArtwork {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .destinationHero[data-destination-kind="roles"] .destinationArtwork {
+    min-height: 29rem;
+  }
+
+  .destinationAboutVisual,
+  .destinationRolesVisual {
+    min-height: 28rem;
+  }
+
+  .destinationRolesCore {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .destinationHero[data-destination-kind="roles"] .destinationArtwork {
+    min-height: 25rem;
+  }
+
+  .destinationAboutVisual,
+  .destinationRolesVisual {
+    min-height: 24rem;
+    padding: var(--space-4);
+    border-radius: 42% 42% var(--radius-lg) var(--radius-lg);
+  }
+
+  .destinationAboutStamp {
+    width: 5.5rem;
+    height: 5.5rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .destinationAboutStamp :global(svg) {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .destinationAboutNote {
+    right: 0;
+    bottom: 11%;
+  }
+
+  .destinationLearningMap {
+    min-height: 23rem;
+    padding: var(--space-3);
+    border-bottom-left-radius: 3rem;
+  }
+
+  .destinationLearningMapNodes {
+    gap: var(--space-1);
+  }
+
+  .destinationLearningMapNode {
+    min-height: 12.5rem;
+    gap: var(--space-1);
+    padding: var(--space-2);
+  }
+
+  .destinationLearningMapNode:nth-child(2) {
+    transform: translateY(var(--space-4));
+  }
+
+  .destinationLearningMapIcon {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .destinationLearningMapNode strong {
+    font-size: var(--text-small);
+  }
+
+  .destinationLearningMapNode > span:last-child {
+    font-size: 0.625rem;
+  }
+
+  .destinationRolesVisual {
+    min-height: 26rem;
+    border-top-right-radius: 3rem;
+  }
+
+  .destinationRolesCloud {
+    inset: 0;
+  }
+
+  .destinationRoleToken {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .destinationRoleToken svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .destinationRoleToken:nth-child(1) {
+    top: 17%;
+    left: 18%;
+  }
+
+  .destinationRoleToken:nth-child(2) {
+    top: 17%;
+    right: 18%;
+  }
+
+  .destinationRoleToken:nth-child(3) {
+    top: 49%;
+    right: 4%;
+  }
+
+  .destinationRoleToken:nth-child(4) {
+    right: 18%;
+    bottom: 13%;
+  }
+
+  .destinationRoleToken:nth-child(5) {
+    bottom: 13%;
+    left: 18%;
+  }
+
+  .destinationRoleToken:nth-child(6) {
+    top: 49%;
+    left: 4%;
+  }
+
+  .skeletonDestinationRoleToken {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .skeletonDestinationRoleToken:nth-child(1) {
+    top: 17%;
+    left: 18%;
+  }
+
+  .skeletonDestinationRoleToken:nth-child(2) {
+    top: 17%;
+    right: 18%;
+  }
+
+  .skeletonDestinationRoleToken:nth-child(3) {
+    top: 49%;
+    right: 4%;
+  }
+
+  .skeletonDestinationRoleToken:nth-child(4) {
+    right: 18%;
+    bottom: 13%;
+  }
+
+  .skeletonDestinationRoleToken:nth-child(5) {
+    bottom: 13%;
+    left: 18%;
+  }
+
+  .skeletonDestinationRoleToken:nth-child(6) {
+    top: 49%;
+    left: 4%;
+  }
+
+  .destinationHelpVisual {
+    padding: var(--space-3);
+    border-bottom-right-radius: 3rem;
+  }
+
+  .destinationHelpTopic {
+    min-height: 3.5rem;
+    grid-template-columns: 1.25rem 1.5rem minmax(0, 1fr) 0.9rem;
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+  }
+
+  .destinationHelpTopic svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .destinationHelpTopic strong {
+    font-size: var(--text-small);
+  }
+
+  .destinationScope,
+  .destinationLearningDetails {
+    padding-block: var(--space-10);
+  }
+
+  .destinationScopeItem {
+    min-height: 6.5rem;
+    grid-template-columns: 1.25rem 2.5rem minmax(0, 1fr) 0.9rem;
+    gap: var(--space-2);
+  }
+
+  .destinationScopeIcon {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .destinationScopeItem h3 {
+    font-size: var(--text-body);
+  }
+
+  .destinationScopeItem p {
+    font-size: var(--text-small);
+  }
+
+  .destinationLearningTrack {
+    padding-left: var(--space-5);
+  }
+
+  .destinationLearningTrack::before {
+    left: 0.55rem;
+  }
+
+  .destinationLearningChapter {
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    gap: var(--space-2);
+    padding-block: var(--space-4);
+  }
+
+  .destinationLearningChapterSummary {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .destinationLearningChapter::before {
+    top: calc(var(--space-4) + 0.4rem);
+    left: calc(-1 * var(--space-5) + 0.2rem);
+  }
+
+  .destinationLearningChapterBody {
+    margin-left: calc(2.5rem + var(--space-2));
+  }
+
+  .destinationLearningChapterIcon {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .destinationLearningChapterTitle strong {
+    font-size: var(--text-body);
+  }
+
+  .destinationLearningChapterBody {
+    padding: 0 var(--space-3) var(--space-3) calc(var(--space-3) + 4rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html) {
+    scroll-behavior: auto;
+  }
+
+  .page *,
+  .page *::before,
+  .page *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Public destinations share Home's visual language while keeping their own page composition. */
+.destinationHero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: min(48rem, 100svh);
+  align-items: center;
+  overflow: hidden;
+  padding-block: calc(var(--topbar-height) + var(--space-12)) var(--space-10);
+  background: hsl(var(--sidebar-end));
+  color: hsl(var(--sidebar-text));
+}
+
+.destinationHeroInner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(21rem, 1.1fr);
+  align-items: center;
+  gap: clamp(var(--space-7), 5vw, var(--space-12));
+}
+
+.destinationHeroCopy {
+  position: relative;
+  z-index: 2;
+  max-width: 39rem;
+  padding-block: var(--space-5);
+}
+
+.destinationHeroTitle {
+  max-width: 11ch;
+  margin: var(--space-5) 0 0;
+  color: hsl(var(--sidebar-text));
+  font-family: var(--font-display);
+  font-size: var(--text-login-title);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+
+.destinationHeroDescription {
+  max-width: 34rem;
+  margin: var(--space-5) 0 0;
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-lead);
+  line-height: 1.75;
+}
+
+.destinationHeroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  margin-top: var(--space-7);
+}
+
+.destinationHeroActions > .secondaryLink {
+  min-height: 3rem;
+}
+
+.destinationHeroTrail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-8);
+  color: hsl(var(--sidebar-muted) / 0.84);
+  font-size: var(--text-small);
+  letter-spacing: 0.04em;
+}
+
+.destinationHeroTrail span:first-child {
+  color: hsl(var(--brand-accent));
+  font-weight: 750;
+}
+
+.destinationHeroTrail i {
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: 50%;
+  background: hsl(var(--brand-accent) / 0.75);
+}
+
+.destinationHeroTrailHelp {
+  width: fit-content;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid hsl(var(--sidebar-text) / 0.16);
+  border-radius: 99px;
+  background: hsl(var(--sidebar-text) / 0.06);
+  color: hsl(var(--sidebar-text));
+}
+
+.destinationHeroTrailHelp svg {
+  color: hsl(var(--brand-accent));
+}
+
+.destinationArtwork {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 34rem;
+  place-items: center;
+  perspective: 64rem;
+  transform-style: preserve-3d;
+}
+
+.destinationOrbit,
+.destinationOrbitInner {
+  position: absolute;
+  display: block;
+  width: min(95%, 37rem);
+  aspect-ratio: 1;
+  border: 1px solid hsl(var(--sidebar-text) / 0.12);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.destinationOrbit::before,
+.destinationOrbit::after,
+.destinationOrbitInner::before,
+.destinationOrbitInner::after {
+  position: absolute;
+  inset: 12%;
+  border: 1px solid hsl(var(--brand-accent) / 0.22);
+  border-radius: 50%;
+  content: "";
+}
+
+.destinationOrbit::after {
+  inset: 28%;
+  border-color: hsl(var(--sidebar-text) / 0.12);
+}
+
+.destinationOrbitInner {
+  width: min(69%, 25rem);
+  border-color: hsl(var(--sidebar-text) / 0.08);
+}
+
+.destinationOrbitInner::before {
+  inset: 18%;
+  border-color: hsl(var(--brand-accent) / 0.15);
+  border-top-color: hsl(var(--brand-accent) / 0.58);
+}
+
+.destinationOrbitInner::after {
+  inset: 37%;
+  border-color: hsl(var(--sidebar-text) / 0.1);
+  border-right-color: hsl(var(--sidebar-text) / 0.32);
+}
+
+.destinationOrbit > i {
+  position: absolute;
+  top: 15%;
+  right: 20%;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: hsl(var(--brand-accent));
+  box-shadow: 0 0 0 0.5rem hsl(var(--brand-accent) / 0.12);
+}
+
+.destinationOrbit > i:nth-child(2) {
+  top: auto;
+  right: auto;
+  bottom: 24%;
+  left: 7%;
+  width: 0.45rem;
+  height: 0.45rem;
+  background: hsl(var(--sidebar-text));
+  box-shadow: 0 0 0 0.35rem hsl(var(--sidebar-text) / 0.1);
+}
+
+.destinationNumber {
+  position: absolute;
+  z-index: 2;
+  top: 8%;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid hsl(var(--sidebar-text) / 0.18);
+  border-radius: 99px;
+  background: hsl(var(--sidebar-end) / 0.7);
+  color: hsl(var(--sidebar-text));
+  font-size: var(--text-small);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.destinationNumber span:first-child {
+  color: hsl(var(--brand-accent));
+}
+
+.destinationNumber i {
+  width: 2.5rem;
+  height: 1px;
+  background: hsl(var(--sidebar-text) / 0.3);
+}
+
+.destinationBoard {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 34rem);
+  padding: var(--space-4);
+  transform: rotate(-2.2deg);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-lg);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-lg);
+  color: hsl(var(--foreground));
+  transform-style: preserve-3d;
+  transition:
+    box-shadow 420ms var(--ease-field),
+    border-color 420ms var(--ease-field);
+}
+
+.destinationBoardTop {
+  display: flex;
+  min-height: 2.25rem;
+  align-items: center;
+  gap: var(--space-3);
+  border-bottom: 1px solid hsl(var(--border));
+  color: hsl(var(--muted));
+  font-size: 0.625rem;
+  font-weight: 750;
+  letter-spacing: 0.11em;
+}
+
+.destinationBoardTop > :last-child {
+  margin-left: auto;
+  color: hsl(var(--primary));
+}
+
+.destinationWindowDots {
+  display: inline-flex;
+  gap: 0.22rem;
+}
+
+.destinationWindowDots i {
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: hsl(var(--border-strong));
+}
+
+.destinationWindowDots i:first-child {
+  background: hsl(var(--brand-accent));
+}
+
+.destinationBoardHeading {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 1.75rem;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card-soft));
+}
+
+.destinationBoardIcon,
+.destinationBoardCheck {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.destinationBoardHeading > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.destinationBoardHeading > span:nth-child(2) > span {
+  color: hsl(var(--muted));
+  font-size: 0.625rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+.destinationBoardHeading strong {
+  overflow: hidden;
+  color: hsl(var(--foreground));
+  font-size: var(--text-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.destinationBoardCheck {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: hsl(var(--success-soft));
+  color: hsl(var(--success));
+}
+
+.destinationBoardBody {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-3);
+  min-height: 12rem;
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+}
+
+.destinationBoardRail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: hsl(var(--card-soft));
+}
+
+.destinationBoardRail i {
+  width: 100%;
+  height: 1.5rem;
+  border-radius: var(--radius-sm);
+  background: hsl(var(--surface));
+}
+
+.destinationBoardRail i:first-child {
+  background: hsl(var(--primary-soft));
+}
+
+.destinationBoardRows {
+  display: grid;
+  align-content: center;
+  gap: var(--space-2);
+}
+
+.destinationBoardRow {
+  display: grid;
+  min-height: 2.75rem;
+  grid-template-columns: 2rem minmax(0, 1fr) 1.5rem;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-sm);
+  background: hsl(var(--card));
+}
+
+.destinationBoardRow > span {
+  color: hsl(var(--primary));
+  font-size: var(--text-small);
+  font-weight: 750;
+}
+
+.destinationBoardRow strong {
+  overflow: hidden;
+  color: hsl(var(--foreground));
+  font-size: var(--text-small);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.destinationBoardRow > i {
+  width: 1.25rem;
+  height: 0.4rem;
+  border-radius: 99px;
+  background: hsl(var(--primary-soft));
+}
+
+.destinationBoardBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-2) 0;
+  border-top: 1px solid hsl(var(--border));
+}
+
+.destinationBoardBottom > span {
+  width: 28%;
+  height: 0.45rem;
+  border-radius: 99px;
+  background: hsl(var(--surface));
+}
+
+.destinationBoardBottom > span:first-child {
+  background: hsl(var(--brand-accent) / 0.72);
+}
+
+.destinationFloatCard {
+  position: absolute;
+  z-index: 2;
+  top: 20%;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-md);
+  color: hsl(var(--foreground));
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.destinationFloatCardAlt {
+  top: auto;
+  right: auto;
+  bottom: 15%;
+  left: 0;
+  background: hsl(var(--primary-soft));
+}
+
+.destinationFloatIcon,
+.destinationFloatIconAlt {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.destinationFloatIconAlt {
+  background: hsl(var(--card));
+  color: hsl(var(--accent-leaf));
+}
+
+.destinationFoundation,
+.destinationRoles,
+.destinationFlowSection,
+.destinationLearningSupport {
+  padding-block: clamp(var(--space-10), 8vw, var(--space-12));
+}
+
+.destinationFoundation,
+.destinationRoles {
+  background: hsl(var(--background));
+}
+
+.destinationSectionHeading {
+  max-width: 43rem;
+  margin-bottom: var(--space-8);
+}
+
+.destinationSectionHeading .sectionTitle,
+.destinationRolesHeading .sectionTitle {
+  max-width: 18ch;
+  margin: var(--space-3) 0 0;
+  color: hsl(var(--foreground));
+  font-family: var(--font-display);
+  font-size: var(--text-page);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.16;
+}
+
+.destinationSectionHeading .sectionDescription,
+.destinationRolesHeading .sectionDescription {
+  max-width: 39rem;
+  margin: var(--space-3) 0 0;
+  color: hsl(var(--muted));
+  font-size: var(--text-lead);
+  line-height: 1.7;
+}
+
+.destinationManifest {
+  display: grid;
+  grid-template-columns: minmax(17rem, 0.82fr) minmax(0, 1.18fr);
+  align-items: stretch;
+  gap: var(--space-5);
+}
+
+.destinationManifestVisual {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 28rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: hsl(var(--sidebar-end));
+  color: hsl(var(--sidebar-text));
+  transform-style: preserve-3d;
+}
+
+.destinationManifestVisual::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(circle at 50% 42%, hsl(var(--primary) / 0.7), transparent 58%);
+  content: "";
+}
+
+.destinationManifestOrb {
+  position: absolute;
+  width: 22rem;
+  aspect-ratio: 1;
+  border: 1px solid hsl(var(--sidebar-text) / 0.16);
+  border-radius: 50%;
+}
+
+.destinationManifestOrb::before,
+.destinationManifestOrb::after {
+  position: absolute;
+  inset: 13%;
+  border: 1px solid hsl(var(--brand-accent) / 0.3);
+  border-radius: 50%;
+  content: "";
+}
+
+.destinationManifestOrb::after {
+  inset: 31%;
+  border-color: hsl(var(--sidebar-text) / 0.12);
+}
+
+.destinationManifestOrb > i {
+  position: absolute;
+  top: 14%;
+  right: 22%;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: hsl(var(--brand-accent));
+  box-shadow: 0 0 0 0.5rem hsl(var(--brand-accent) / 0.12);
+}
+
+.destinationManifestMark {
+  display: grid;
+  width: 8rem;
+  height: 8rem;
+  place-items: center;
+  border: 1px solid hsl(var(--sidebar-text) / 0.22);
+  border-radius: 2rem;
+  background: hsl(var(--sidebar-text) / 0.08);
+  color: hsl(var(--brand-accent));
+}
+
+.destinationManifestLabel {
+  margin-top: var(--space-5);
+  color: hsl(var(--brand-accent));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.14em;
+}
+
+.destinationManifestCaption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  color: hsl(var(--sidebar-muted));
+  font-size: var(--text-small);
+}
+
+.destinationManifestCaption i {
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: 50%;
+  background: hsl(var(--brand-accent));
+}
+
+.destinationPrinciples {
+  display: grid;
+  align-content: center;
+  gap: var(--space-3);
+}
+
+.destinationPrinciple {
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card));
+  transition:
+    border-color 360ms var(--ease-field),
+    background-color 360ms var(--ease-field),
+    box-shadow 360ms var(--ease-field),
+    transform 360ms var(--ease-field);
+}
+
+.destinationPrinciple:hover,
+.destinationPrinciple[open] {
+  transform: translateY(-2px);
+  border-color: hsl(var(--primary) / 0.3);
+  background: hsl(var(--card-soft));
+  box-shadow: var(--shadow-sm);
+}
+
+.destinationPrinciple > summary {
+  display: grid;
+  min-height: 7.25rem;
+  grid-template-columns: 2rem 3rem minmax(0, 1fr) 1.5rem;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  cursor: pointer;
+  list-style: none;
+}
+
+.destinationPrinciple > summary::-webkit-details-marker {
+  display: none;
+}
+
+.destinationPrinciple > summary:focus-visible,
+.destinationRoleCard > summary:focus-visible {
+  outline: 2px solid hsl(var(--focus));
+  outline-offset: -3px;
+}
+
+.destinationPrincipleNumber {
+  color: hsl(var(--accent-leaf));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+.destinationPrincipleIcon {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.destinationPrincipleCopy {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.destinationPrincipleCopy strong {
+  color: hsl(var(--foreground));
+  font-size: var(--text-card-heading);
+  font-weight: 700;
+}
+
+.destinationPrincipleCopy > span {
+  color: hsl(var(--muted));
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+.destinationPrincipleArrow {
+  color: hsl(var(--muted));
+  transition:
+    transform 300ms var(--ease-field),
+    color 300ms var(--ease-field);
+}
+
+.destinationPrinciple[open] .destinationPrincipleArrow {
+  transform: rotate(90deg);
+  color: hsl(var(--primary));
+}
+
+.destinationPrinciple > p {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 5rem);
+  color: hsl(var(--muted));
+  font-size: var(--text-body);
+  line-height: 1.7;
+  animation: faqAnswerReveal 220ms var(--ease-field) both;
+}
+
+.destinationFlowSection {
+  overflow: hidden;
+  background: hsl(var(--card-soft));
+}
+
+.destinationFlow {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.destinationFlow .sectionTitle {
+  max-width: 19ch;
+  margin: var(--space-3) 0 0;
+  color: hsl(var(--foreground));
+  font-family: var(--font-display);
+  font-size: var(--text-page);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.16;
+}
+
+.destinationFlowRail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.destinationFlowStep {
+  position: relative;
+  min-height: 14rem;
+  padding: var(--space-5);
+  border-top: 1px solid hsl(var(--border-strong));
+  background: hsl(var(--card) / 0.7);
+}
+
+.destinationFlowNumber {
+  position: absolute;
+  top: var(--space-5);
+  right: var(--space-5);
+  color: hsl(var(--border-strong));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+.destinationFlowIcon {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.destinationFlowStep h3 {
+  margin: var(--space-4) 0 0;
+  color: hsl(var(--foreground));
+  font-size: var(--text-card-heading);
+}
+
+.destinationFlowStep p {
+  max-width: 25rem;
+  margin: var(--space-2) 0 0;
+  color: hsl(var(--muted));
+  font-size: var(--text-body);
+  line-height: 1.65;
+}
+
+.destinationFlowConnector {
+  position: absolute;
+  top: calc(var(--space-5) + 1.5rem);
+  right: calc(-1 * var(--space-4));
+  width: var(--space-8);
+  height: 1px;
+  background: hsl(var(--primary) / 0.36);
+}
+
+.destinationTextLink {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: var(--space-2);
+  color: hsl(var(--primary));
+  font-size: var(--text-body);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    gap 300ms var(--ease-field),
+    color 300ms var(--ease-field);
+}
+
+.destinationTextLink:hover {
+  gap: var(--space-3);
+  color: hsl(var(--primary-hover));
+}
+
+.destinationLearningSupport {
+  overflow: hidden;
+  background: hsl(var(--background));
+}
+
+.destinationLearningSupportInner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.8fr);
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.destinationLearningNote {
+  max-width: 37rem;
+}
+
+.destinationLearningNote h2,
+.destinationAccessNote h2 {
+  margin: var(--space-3) 0 0;
+  color: hsl(var(--foreground));
+  font-family: var(--font-display);
+  font-size: var(--text-page);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.16;
+}
+
+.destinationLearningNote > p:not(.sectionEyebrow) {
+  margin: var(--space-3) 0 0;
+  color: hsl(var(--muted));
+  font-size: var(--text-lead);
+  line-height: 1.7;
+}
+
+.destinationLearningNote .destinationTextLink {
+  margin-top: var(--space-5);
+}
+
+.destinationLearningNoteIcon {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  margin-bottom: var(--space-5);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.destinationLearningStack {
+  position: relative;
+  display: grid;
+  min-height: 22rem;
+  place-items: center;
+  perspective: 54rem;
+}
+
+.destinationLearningStack::before {
+  position: absolute;
+  width: 19rem;
+  aspect-ratio: 1;
+  border: 1px solid hsl(var(--border));
+  border-radius: 50%;
+  content: "";
+}
+
+.destinationLearningCard {
+  position: absolute;
+  display: grid;
+  width: min(90%, 22rem);
+  min-height: 13rem;
+  align-content: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  transform: rotate(-5deg) translate(-0.75rem, -0.75rem);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-md);
+  color: hsl(var(--foreground));
+}
+
+.destinationLearningCard > span:first-child {
+  color: hsl(var(--primary));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+.destinationLearningCard strong {
+  font-size: var(--text-card-heading);
+}
+
+.destinationLearningCard > i {
+  width: 76%;
+  height: 0.5rem;
+  border-radius: 99px;
+  background: hsl(var(--surface));
+}
+
+.destinationLearningCard > i:last-child {
+  width: 48%;
+  background: hsl(var(--primary-soft));
+}
+
+.destinationLearningCardBack {
+  transform: rotate(4deg) translate(1rem, 2.25rem);
+  border-color: hsl(var(--primary) / 0.24);
+  background: hsl(var(--primary-soft));
+}
+
+.destinationLearningCardBack > span:first-child {
+  color: hsl(var(--accent-leaf));
+}
+
+.destinationLearningCardMark {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 50%;
+  background: hsl(var(--card));
+  color: hsl(var(--success));
+}
+
+.destinationRolesHeading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-7);
+  margin-bottom: var(--space-8);
+}
+
+.destinationRolesHeading .sectionDescription {
+  max-width: 28rem;
+  margin-bottom: var(--space-1);
+}
+
+.destinationRoleGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.destinationRoleCard {
+  min-width: 0;
+  overflow: hidden;
+  padding: var(--space-4);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card));
+  transform-style: preserve-3d;
+  transition:
+    transform 360ms var(--ease-field),
+    border-color 360ms var(--ease-field),
+    background-color 360ms var(--ease-field),
+    box-shadow 360ms var(--ease-field);
+}
+
+.destinationRoleCard:hover {
+  border-color: hsl(var(--primary) / 0.3);
+  background: hsl(var(--card-soft));
+  box-shadow: var(--shadow-sm);
+}
+
+.destinationRoleCardTop {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.destinationRoleNumber {
+  color: hsl(var(--accent-leaf));
+  font-size: var(--text-small);
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+.destinationRoleIcon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  margin-left: var(--space-1);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--primary-soft));
+  color: hsl(var(--primary));
+}
+
+.destinationRoleArea {
+  margin-left: auto;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 99px;
+  background: hsl(var(--surface));
+  color: hsl(var(--muted));
+  font-size: 0.625rem;
+  font-weight: 650;
+  text-align: right;
+}
+
+.destinationRoleCard > strong {
+  display: block;
+  margin-top: var(--space-5);
+  color: hsl(var(--foreground));
+  font-family: var(--font-display);
+  font-size: var(--text-card-heading);
+  font-weight: 700;
+}
+
+.destinationRoleSummary {
+  display: block;
+  min-height: 4.4rem;
+  margin-top: var(--space-2);
+  color: hsl(var(--muted));
+  font-size: var(--text-body);
+  line-height: 1.65;
+}
+
+.destinationAccessNote {
+  padding-block: var(--space-8);
+  background: hsl(var(--primary-soft));
+}
+
+.destinationAccessNoteInner {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.destinationAccessIcon {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border: 1px solid hsl(var(--primary) / 0.2);
+  border-radius: var(--radius-md);
+  background: hsl(var(--card));
+  color: hsl(var(--primary));
+}
+
+.destinationAccessNote .sectionEyebrow {
+  color: hsl(var(--primary));
+}
+
+.destinationAccessNote h2 {
+  font-size: var(--text-card-heading);
+}
+
+.destinationAccessNoteInner > div > p:last-child {
+  margin: var(--space-2) 0 0;
+  color: hsl(var(--muted));
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+.destinationAccessNote .closingButton {
+  white-space: nowrap;
+}
+
+.destinationHelpFootnote {
+  padding-block: var(--space-5);
+  border-top: 1px solid hsl(var(--border));
+  background: hsl(var(--card-soft));
+}
+
+.destinationHelpFootnoteInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.destinationHelpFootnoteInner > p {
+  flex: 1 1 24rem;
+  margin: 0;
+  color: hsl(var(--muted));
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+.destinationHelpLock {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: hsl(var(--card));
+  color: hsl(var(--primary));
+}
+
+.destinationNext {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: var(--space-8);
+  background: hsl(var(--sidebar-end));
+  color: hsl(var(--sidebar-text));
+}
+
+.destinationNext::after {
+  position: absolute;
+  z-index: -1;
+  top: -10rem;
+  right: 5%;
+  width: 25rem;
+  aspect-ratio: 1;
+  border: 1px solid hsl(var(--brand-accent) / 0.2);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3rem hsl(var(--sidebar-text) / 0.025),
+    0 0 0 7rem hsl(var(--sidebar-text) / 0.02);
+  content: "";
+  pointer-events: none;
+}
+
+.destinationNextInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.destinationNext .sectionEyebrow {
+  color: hsl(var(--brand-accent));
+}
+
+.destinationNextLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: hsl(var(--sidebar-text));
+  font-family: var(--font-display);
+  font-size: var(--text-card-heading);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    gap 300ms var(--ease-field),
+    color 300ms var(--ease-field);
+}
+
+.destinationNextLink svg {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: var(--space-3);
+  border: 1px solid hsl(var(--sidebar-text) / 0.2);
+  border-radius: 50%;
+  color: hsl(var(--brand-accent));
+  transition:
+    transform 300ms var(--ease-field),
+    border-color 300ms var(--ease-field),
+    background-color 300ms var(--ease-field);
+}
+
+.destinationNextLink:hover {
+  gap: var(--space-6);
+  color: hsl(var(--brand-accent));
+}
+
+.destinationNextLink:hover svg {
+  transform: rotate(-35deg);
+  border-color: hsl(var(--brand-accent) / 0.5);
+  background: hsl(var(--sidebar-text) / 0.08);
+}
+
+.skeletonClosingMark,
+.skeletonClosingEyebrow,
+.skeletonClosingTitle,
+.skeletonClosingText,
+.skeletonClosingButton,
+.skeletonDestinationTitle,
+.skeletonDestinationTitleShort,
+.skeletonDestinationText,
+.skeletonDestinationTextShort,
+.skeletonDestinationTrail,
+.skeletonDestinationNumber,
+.skeletonDestinationBoardCopy > span,
+.skeletonDestinationRail,
+.skeletonDestinationRowNumber,
+.skeletonDestinationRowText,
+.skeletonDestinationFloat,
+.skeletonDestinationManifest,
+.skeletonDestinationLearningStack,
+.skeletonRoleArea,
+.skeletonDestinationNext {
+  background: hsl(var(--surface-strong) / 0.78);
+}
+
+.skeletonClosingMark {
+  width: 4.25rem;
+  height: 4.25rem;
+  margin-bottom: var(--space-5);
+  border-radius: var(--radius-lg);
+}
+
+.skeletonClosingEyebrow {
+  width: 15rem;
+  height: var(--space-3);
+}
+
+.skeletonClosingTitle {
+  width: min(100%, 27rem);
+  height: calc(var(--text-login-title) * 1.15);
+  margin-top: var(--space-4);
+}
+
+.skeletonClosingText {
+  width: min(90%, 25rem);
+  height: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.skeletonClosingButton {
+  width: 11rem;
+  height: 3.25rem;
+  margin-top: var(--space-7);
+  border-radius: var(--radius-md);
+}
+
+.skeletonDestinationTitle,
+.skeletonDestinationTitleShort {
+  width: min(100%, 31rem);
+  height: calc(var(--text-login-title) * 1.15);
+  margin-top: var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.skeletonDestinationTitleShort {
+  width: min(78%, 25rem);
+  margin-top: 0;
+}
+
+.skeletonDestinationText,
+.skeletonDestinationTextShort {
+  width: min(100%, 31rem);
+  height: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.skeletonDestinationTextShort {
+  width: min(75%, 23rem);
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.skeletonDestinationActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  margin-top: var(--space-3);
+}
+
+.skeletonDestinationTrail {
+  width: min(80%, 20rem);
+  height: var(--space-3);
+  margin-top: var(--space-8);
+}
+
+.skeletonDestinationNumber {
+  position: absolute;
+  top: 8%;
+  left: 0;
+  width: 6rem;
+  height: 2rem;
+  border-radius: 99px;
+  background: hsl(var(--sidebar-text) / 0.18);
+}
+
+.destinationBoard .skeleton {
+  background: hsl(var(--surface-strong) / 0.78);
+}
+
+.skeletonDestinationBoardCopy {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.skeletonDestinationBoardCopy .skeletonSectionEyebrow {
+  width: 7rem;
+  height: var(--space-2);
+  margin: 0;
+}
+
+.skeletonDestinationBoardCopy .skeletonJourneyTitle {
+  width: min(100%, 13rem);
+  height: var(--space-4);
+}
+
+.skeletonDestinationRail {
+  width: 2.5rem;
+  height: 100%;
+  min-height: 7rem;
+  border-radius: var(--radius-sm);
+}
+
+.skeletonDestinationRowNumber {
+  width: 1.25rem;
+  height: var(--space-3);
+}
+
+.skeletonDestinationRowText {
+  width: min(100%, 12rem);
+  height: var(--space-3);
+}
+
+.skeletonDestinationFloat {
+  position: absolute;
+  top: 20%;
+  right: 0;
+  width: 9rem;
+  height: 3rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-sm);
+}
+
+.skeletonDestinationFloatAlt {
+  top: auto;
+  right: auto;
+  bottom: 15%;
+  left: 0;
+  width: 12rem;
+  background: hsl(var(--primary-soft));
+}
+
+.skeletonDestinationManifest {
+  min-height: 28rem;
+  border-radius: var(--radius-lg);
+  background: hsl(var(--sidebar-end));
+}
+
+.destinationPrincipleSummary {
+  display: grid;
+  min-height: 7.25rem;
+  grid-template-columns: 2rem 3rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.skeletonDestinationLearningStack {
+  min-height: 22rem;
+  border-radius: var(--radius-lg);
+}
+
+.skeletonRoleArea {
+  width: 7rem;
+  height: var(--space-4);
+  margin-left: auto;
+  border-radius: 99px;
+}
+
+.faqSummary {
+  display: grid;
+  min-height: 5.25rem;
+  grid-template-columns: 2rem minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.skeletonFaqAnswer,
+.skeletonFaqAnswerShort {
+  display: block;
+  width: min(100%, 40rem);
+  height: var(--space-4);
+  margin-bottom: var(--space-3);
+  border-radius: 99px;
+}
+
+.skeletonFaqAnswerShort {
+  width: min(68%, 29rem);
+}
+
+.skeletonDestinationNext {
+  width: min(70%, 22rem);
+  height: 2.75rem;
+}
+
+.destinationHero,
+.destinationFoundation,
+.destinationFlowSection,
+.destinationLearningSupport,
+.destinationRoles,
+.destinationAccessNote,
+.destinationHelpFootnote,
+.destinationNext {
+  scroll-margin-top: calc(var(--topbar-height) + var(--space-4));
+}
+
+@media (max-width: 1050px) {
+  .destinationHeroInner {
+    grid-template-columns: minmax(0, 1fr) minmax(19rem, 0.95fr);
+    gap: var(--space-6);
+  }
+
+  .destinationRoleGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .destinationHero {
+    min-height: auto;
+    padding-top: calc(var(--topbar-height) + var(--space-8));
+  }
+
+  .closingSection {
+    min-height: 80svh;
+    padding-block: var(--space-12);
+  }
+
+  .closingOrbit {
+    width: 112vw;
+    max-width: none;
+  }
+
+  .closingActions {
+    width: min(100%, 20rem);
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .closingButton {
+    width: 100%;
+  }
+
+  .closingNote {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .destinationHeroInner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .destinationHeroCopy {
+    max-width: 43rem;
+  }
+
+  .destinationArtwork {
+    width: min(100%, 43rem);
+    justify-self: center;
+  }
+
+  .destinationManifest {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .destinationManifestVisual {
+    min-height: 23rem;
+  }
+
+  .destinationLearningSupportInner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .destinationLearningStack {
+    min-height: 20rem;
+  }
+
+  .destinationRolesHeading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .destinationRolesHeading .sectionDescription {
+    max-width: 40rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .destinationHero {
+    padding-block: calc(var(--topbar-height) + var(--space-5)) var(--space-7);
+  }
+
+  .destinationHeroInner {
+    gap: var(--space-2);
+  }
+
+  .destinationHeroCopy {
+    padding-block: var(--space-2);
+  }
+
+  .destinationHeroTitle {
+    max-width: 12ch;
+    margin-top: var(--space-4);
+    font-size: clamp(2.25rem, 9vw, 3.25rem);
+  }
+
+  .destinationHeroDescription {
+    margin-top: var(--space-4);
+  }
+
+  .destinationHeroActions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+  }
+
+  .destinationHeroActions > .secondaryLink {
+    min-height: 0;
+  }
+
+  .destinationHeroTrail {
+    margin-top: var(--space-5);
+    font-size: 0.65rem;
+  }
+
+  .destinationArtwork {
+    min-height: 25rem;
+  }
+
+  .destinationBoard {
+    width: 96%;
+    padding: var(--space-2);
+    border-radius: var(--radius-md);
+  }
+
+  .destinationBoardTop {
+    min-height: 2rem;
+    gap: var(--space-2);
+    font-size: 0.5rem;
+  }
+
+  .destinationBoardHeading {
+    grid-template-columns: 2.25rem minmax(0, 1fr) 1.5rem;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .destinationBoardIcon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .destinationBoardHeading strong {
+    font-size: var(--text-small);
+  }
+
+  .destinationBoardBody {
+    min-height: 10rem;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .destinationBoardRail {
+    gap: var(--space-2);
+    padding: var(--space-1);
+  }
+
+  .destinationBoardRail i {
+    height: 1.25rem;
+  }
+
+  .destinationBoardRows {
+    gap: var(--space-1);
+  }
+
+  .destinationBoardRow {
+    min-height: 2.25rem;
+    grid-template-columns: 1.5rem minmax(0, 1fr) 1rem;
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+  }
+
+  .destinationBoardRow strong {
+    font-size: 0.65rem;
+  }
+
+  .destinationBoardRow > i {
+    width: 0.85rem;
+  }
+
+  .destinationBoardBottom {
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+  }
+
+  .destinationFloatCard {
+    top: 11%;
+    right: 0;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    font-size: 0.6rem;
+  }
+
+  .destinationFloatCardAlt {
+    top: auto;
+    right: auto;
+    bottom: 8%;
+    left: 0;
+  }
+
+  .destinationFloatIcon,
+  .destinationFloatIconAlt {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .destinationNumber {
+    top: 4%;
+    left: 1%;
+    padding: var(--space-1) var(--space-2);
+    font-size: 0.625rem;
+  }
+
+  .destinationNumber i {
+    width: var(--space-5);
+  }
+
+  .destinationFoundation,
+  .destinationRoles,
+  .destinationFlowSection,
+  .destinationLearningSupport {
+    padding-block: var(--space-10);
+  }
+
+  .destinationSectionHeading {
+    margin-bottom: var(--space-6);
+  }
+
+  .destinationManifestVisual {
+    min-height: 19rem;
+  }
+
+  .destinationManifestOrb {
+    width: 17rem;
+  }
+
+  .destinationManifestMark {
+    width: 6rem;
+    height: 6rem;
+    border-radius: var(--radius-lg);
+  }
+
+  .destinationManifestMark :global(svg) {
+    width: 3.75rem;
+    height: 3.75rem;
+  }
+
+  .destinationPrinciple > summary {
+    min-height: 6.5rem;
+    grid-template-columns: 1.5rem 2.5rem minmax(0, 1fr) 1rem;
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+
+  .destinationPrincipleIcon {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .destinationPrincipleCopy strong {
+    font-size: var(--text-body);
+  }
+
+  .destinationPrincipleCopy > span {
+    font-size: var(--text-small);
+  }
+
+  .destinationPrinciple > p {
+    padding: 0 var(--space-3) var(--space-3) calc(var(--space-3) + 4rem);
+    font-size: var(--text-small);
+  }
+
+  .destinationFlow {
+    gap: var(--space-5);
+  }
+
+  .destinationFlowRail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .destinationFlowStep {
+    min-height: 0;
+    padding: var(--space-4);
+  }
+
+  .destinationFlowConnector {
+    top: auto;
+    right: auto;
+    bottom: calc(-1 * var(--space-3));
+    left: calc(var(--space-4) + 1.5rem);
+    width: 1px;
+    height: var(--space-4);
+  }
+
+  .destinationLearningStack {
+    min-height: 18rem;
+  }
+
+  .destinationLearningStack::before {
+    width: 15rem;
+  }
+
+  .destinationLearningCard {
+    width: 90%;
+    min-height: 11rem;
+    padding: var(--space-4);
+  }
+
+  .destinationRoleGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .destinationRoleCard {
+    padding: var(--space-3);
+  }
+
+  .destinationRoleSummary {
+    min-height: 0;
+  }
+
+  .destinationRoleArea {
+    max-width: 10rem;
+    font-size: 0.575rem;
+  }
+
+  .destinationAccessNoteInner {
+    grid-template-columns: 3rem minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .destinationAccessIcon {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .destinationAccessNote .closingButton {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .destinationHelpFootnoteInner {
+    align-items: flex-start;
+  }
+
+  .destinationNextInner {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .destinationNextLink {
+    justify-content: space-between;
+    width: 100%;
+    font-size: var(--text-body);
+  }
+
+  .skeletonDestinationActions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .skeletonDestinationManifest {
+    min-height: 19rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .destinationBoard {
+    width: 100%;
+  }
+
+  .destinationBoardBody {
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+  }
+
+  .destinationBoardRail {
+    padding-inline: 0.125rem;
+  }
+
+  .destinationBoardRow {
+    grid-template-columns: 1.25rem minmax(0, 1fr) 0.75rem;
+  }
+
+  .destinationBoardRow strong {
+    font-size: 0.6rem;
+  }
+
+  .destinationFloatCard {
+    right: -0.15rem;
+  }
+
+  .destinationFloatCardAlt {
+    right: auto;
+    left: -0.15rem;
+  }
+}
