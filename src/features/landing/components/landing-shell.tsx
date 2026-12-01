@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import type { Route } from "next";
 import {
   ArrowRight,
   BookOpen,
@@ -97,7 +98,7 @@ function LandingFooter({ english }: { english: boolean }) {
                 aria-label={label}
                 className={styles.footerQuickLink}
                 data-reveal-detail="fade"
-                href={href}
+                href={href as Route}
                 key={href}
                 title={label}
               >

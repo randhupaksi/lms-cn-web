@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
@@ -117,7 +118,7 @@ export function LandingNavigation({ english = false }: { english?: boolean }) {
             <Link
               aria-current={activeRoute === link.id ? "page" : undefined}
               className={`${styles.navLink} ${activeRoute === link.id ? styles.navLinkActive : ""}`}
-              href={link.href}
+              href={link.href as Route}
               key={link.id}
               data-hero-brand-detail
               onClick={closeMenu}
@@ -162,7 +163,7 @@ export function LandingNavigation({ english = false }: { english?: boolean }) {
             aria-current={activeRoute === link.id ? "page" : undefined}
             className={`${styles.mobileNavLink} ${activeRoute === link.id ? styles.mobileNavLinkActive : ""}`}
             data-hero-brand-detail
-            href={link.href}
+            href={link.href as Route}
             key={link.id}
             onClick={closeMenu}
           >
