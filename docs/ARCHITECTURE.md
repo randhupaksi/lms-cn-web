@@ -74,7 +74,7 @@ parentheses organize layouts without changing the browser URL.
 
 | Route family | Main responsibility |
 |---|---|
-| `/` and `/login` | Root redirects to the dashboard; login and its route-level loading state are public. |
+| `/` and `/login` | The public landing page introduces the learning flow at `/`; login and its route-level loading state are public at `/login`. |
 | `/dashboard` | Role-selected dashboard, owned by `features/analytics`. |
 | `/admin/academics`; `/admin/users`, `/principal/users`, `/superadmin/users` | Academic structure and account-access workspaces. |
 | `/teacher/questions`, `/teacher/exams`, `/teacher/exams/[examId]` | Question authoring and exam setup. |

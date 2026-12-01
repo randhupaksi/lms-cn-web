@@ -13,8 +13,9 @@ interaction.
 The LMS combines a dependable enterprise workspace with an expressive academic
 identity. Warm paper surfaces and evergreen structure carry the everyday work;
 editorial labels, fine rules, deliberate spacing, and restrained role accents
-give each area character without obscuring tasks or status. Reserve dark green
-surfaces for the dashboard welcome and high-level governance orientation.
+give each area character without obscuring tasks or status. Public landing pages
+may use deeper evergreen story panels as a branded introduction; keep their
+information sections readable on warm paper and soft school-green surfaces.
 
 The LMS has an academic identity within the Citra Negara product family. Keep
 the school name and role language visible, and let learning, assessment, and
@@ -169,7 +170,9 @@ product components or page JSX.
   and show progress without changing their accessible purpose.
 - Motion is short and functional: color, opacity, border, or small transforms.
   Form controls use a gentle 260ms focus/hover transition. All motion respects
-  `prefers-reduced-motion`.
+  `prefers-reduced-motion`. Public landing-page reveals use GSAP ScrollTrigger,
+  animate nested content, and reverse when scrolling back above an item. Avoid
+  pointer-driven GSAP motion and infinite loops on rendered landing content.
 
 ## 4. Product areas
 
@@ -209,6 +212,27 @@ in `src/components/ui/form-dialog.tsx`,
 `src/providers/toast-provider.tsx`.
 
 ### Authentication and public entry points
+
+The `/` route is the public LMS landing page. Its story follows the learning
+path from materials to assignments and evaluation, explains role-based access,
+and leads to `/login`. Keep every feature statement tied to an implemented
+workflow; do not add invented activity totals or outcomes. Use Citra Negara's
+own learning mark and tokens for the illustration, keep navigation and the
+learning steps keyboard-accessible, and let the page fall back to a simple
+vertical flow on narrow screens.
+
+Keep its five navigation destinations real and useful: Beranda (`/`), Tentang
+LMS (`/about`), Alur belajar (`/alur-belajar`), Akses peran (`/akses-peran`),
+and Bantuan (`/bantuan`). Each destination has its own route, page hierarchy,
+and matching loading skeleton; the header and footer link to the same routes.
+The Beranda page keeps its original story: opening hero, connected learning
+story, interactive learning journey, role overview, and closing sign-in action.
+Help answers cover the school-issued sign-in identity, course access, assignment
+submission, and published evaluation results.
+The public footer closes that journey with a three-column evergreen panel for
+the LMS identity, real learning workflows, and accessible route shortcuts. Keep
+support guidance tied to school-issued accounts and do not invent social or
+contact destinations.
 
 Use the evergreen academic panel to show users how materials, tasks, and
 evaluations fit together. Keep the sign-in form on a warm paper surface with a
