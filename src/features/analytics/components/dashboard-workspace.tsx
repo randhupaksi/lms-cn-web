@@ -37,6 +37,8 @@ const dashboardMetricIcons = {
   available_exams: GraduationCap,
   published_results: ChartNoAxesCombined,
   completed_materials: CheckCircle2,
+  pending_assignments: ClipboardList,
+  available_practice_quizzes: BookOpenCheck,
 };
 
 type Action = {
@@ -51,41 +53,61 @@ const actionByRole: Record<
 > = {
   student: [
     {
-      href: "/student/assignments",
-      label: "Lihat tugas",
-      description: "Periksa instruksi, deadline, dan status pengumpulan.",
-    },
-    {
-      href: "/student/exams",
-      label: "Buka ujian",
-      description: "Periksa jadwal ujian dan lanjutkan pengerjaan.",
-    },
-    {
       href: "/student/materials",
       label: "Lanjutkan materi",
-      description: "Akses materi yang tersedia di course Anda.",
+      description: "Baca materi course dan tandai progres belajar Anda.",
+    },
+    {
+      href: "/student/assignments",
+      label: "Selesaikan tugas",
+      description: "Lihat instruksi, tenggat, dan feedback guru.",
+    },
+    {
+      href: "/student/practice" as Route,
+      label: "Coba kuis latihan",
+      description: "Cek pemahaman tanpa mengubah nilai ujian resmi.",
+    },
+    {
+      href: "/student/calendar" as Route,
+      label: "Buka agenda belajar",
+      description: "Satukan tenggat, ujian, dan pengumuman course.",
+    },
+    {
+      href: "/student/announcements" as Route,
+      label: "Baca kabar guru",
+      description: "Temukan arahan kelas dan informasi dari course Anda.",
     },
     {
       href: "/student/results",
-      label: "Lihat hasil belajar",
-      description: "Periksa nilai dan hasil ujian yang sudah dipublikasikan.",
+      label: "Lihat hasil ujian",
+      description: "Tinjau hasil resmi yang sudah dipublikasikan.",
     },
   ],
   teacher: [
     {
+      href: "/teacher/materials",
+      label: "Susun materi",
+      description: "Bangun bacaan multimedia dengan editor terstruktur.",
+    },
+    {
       href: "/teacher/assignments",
       label: "Kelola tugas",
-      description: "Buat, publikasikan, dan nilai pengumpulan siswa.",
+      description: "Buat tugas, gunakan rubrik, dan tinjau pekerjaan siswa.",
     },
     {
-      href: "/teacher/exams",
-      label: "Kelola ujian",
-      description: "Siapkan jadwal, soal, dan peserta ujian.",
+      href: "/teacher/practice" as Route,
+      label: "Buat kuis latihan",
+      description: "Cek pemahaman formatif setelah materi dipelajari.",
     },
     {
-      href: "/teacher/results",
-      label: "Tinjau hasil",
-      description: "Periksa nilai dan publikasikan hasil yang siap dibagikan.",
+      href: "/teacher/announcements" as Route,
+      label: "Kirim pengumuman",
+      description: "Bagikan arahan dan jadwalkan pengingat course.",
+    },
+    {
+      href: "/teacher/learning-insights" as Route,
+      label: "Pantau progres course",
+      description: "Lihat ringkasan keterlibatan belajar tanpa identitas siswa.",
     },
   ],
   admin: [
@@ -133,6 +155,7 @@ const taskConfig: Record<
     label: "Tugas",
     icon: ClipboardList,
   },
+  practice: { href: "/student/practice" as Route, label: "Kuis latihan", icon: BookOpenCheck },
   exam: { href: "/student/exams", label: "Ujian", icon: GraduationCap },
   grading: {
     href: "/teacher/assignments",
@@ -165,6 +188,7 @@ const statusConfig: Record<
 };
 
 function taskTimeLabel(task: DashboardTask) {
+  if (task.kind === "practice") return null;
   if (!task.attention_at) return null;
   const prefix =
     task.status === "upcoming"
@@ -206,7 +230,9 @@ function PriorityQueue({
                 : "Antrean operasional"}
           </h2>
           <p className="section-description">
-            Diurutkan berdasarkan waktu dan pekerjaan yang memerlukan perhatian.
+            {role === "student"
+              ? "Tugas, materi, dan latihan yang bisa Anda lanjutkan dari sini."
+              : "Diurutkan berdasarkan waktu dan pekerjaan yang memerlukan perhatian."}
           </p>
         </div>
         <span className="count-label shrink-0">

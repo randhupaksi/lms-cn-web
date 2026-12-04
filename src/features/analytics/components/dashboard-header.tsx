@@ -45,7 +45,7 @@ const headerByRole: Record<
     eyebrow: "Ruang belajar Citra Negara",
     greeting: "Selamat belajar",
     description:
-      "Lanjutkan materi, selesaikan tugas, dan ikuti perkembangan belajar Anda.",
+      "Lanjutkan materi, selesaikan tugas, dan coba latihan mandiri dari course Anda.",
     action: "Lanjutkan belajar",
     href: "/student/materials",
     icon: BookOpenText,

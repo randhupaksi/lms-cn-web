@@ -21,3 +21,7 @@ export function useDashboardInsights() {
     queryFn: service.getDashboardInsights,
   });
 }
+
+export function useCourseLearningSummary(courseId: string) {
+  return useQuery({ queryKey: ["course-learning-summary", courseId], queryFn: () => service.getCourseLearningSummary(courseId), enabled: Boolean(courseId) });
+}

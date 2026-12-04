@@ -3,6 +3,7 @@
 import { DataTable } from "@/components/ui/data-table";
 import { useRef, useState } from "react";
 import Link from "next/link";
+import type { Route } from "next";
 import { Tooltip } from "@base-ui/react/tooltip";
 import {
   ArrowUpRight,
@@ -302,40 +303,31 @@ function Distribution({ data }: { data: DashboardInsights }) {
 
 function StudentLearning({ data }: { data: DashboardInsights }) {
   const progress = data.learning_progress;
-  const percent =
-    progress && progress.total
-      ? Math.round((progress.completed / progress.total) * 100)
-      : null;
+  const items = progress ? [
+    { label: "Materi dipelajari", completed: progress.completed, total: progress.total, href: "/student/materials" as Route },
+    { label: "Tugas dikumpulkan", completed: progress.assignments_completed ?? 0, total: progress.assignments_total ?? 0, href: "/student/assignments" as Route },
+    { label: "Kuis latihan dicoba", completed: progress.quizzes_completed ?? 0, total: progress.quizzes_total ?? 0, href: "/student/practice" as Route },
+  ] : [];
   return (
     <section className="insight-surface learning-progress-surface">
       <ChartHeading
-        eyebrow="Langkah demi langkah"
-        title="Progres materi"
-        description="Materi yang dipublikasikan pada course yang Anda ikuti."
+        eyebrow="Belajar · tugas · latihan"
+        title="Progres belajar"
+        description="Kemajuan Anda pada materi, tugas harian, dan kuis formatif."
       />
       {progress ? (
         <>
-          <Donut
-            items={[
-              { key: "graded", label: "Selesai", value: progress.completed },
-              {
-                key: "draft",
-                label: "Belum selesai",
-                value: Math.max(0, progress.total - progress.completed),
-              },
-            ]}
-            label="Progres materi"
-            center={percent === null ? "—" : `${percent}%`}
-          />
-          <p className="text-center text-sm text-muted">
-            <strong className="text-foreground">
-              {number(progress.completed)}
-            </strong>{" "}
-            dari {number(progress.total)} materi selesai
-          </p>
-          <Link href="/student/materials" className="learning-progress-link">
-            Buka ruang baca <ArrowUpRight size={16} aria-hidden="true" />
-          </Link>
+          <div className="learning-progress-list">
+            {items.map((item) => {
+              const percent = item.total ? Math.round((item.completed / item.total) * 100) : 0;
+              return <Link href={item.href} className="learning-progress-item" key={item.label}>
+                <span className="learning-progress-item-heading"><strong>{item.label}</strong><span>{number(item.completed)} / {number(item.total)}</span></span>
+                <span className="learning-progress-track" role="progressbar" aria-label={item.label} aria-valuemin={0} aria-valuemax={item.total || 1} aria-valuenow={item.completed}>
+                  <span style={{ width: `${percent}%` }} />
+                </span>
+              </Link>;
+            })}
+          </div>
         </>
       ) : (
         <p className="chart-footnote">Progres belum tersedia.</p>
