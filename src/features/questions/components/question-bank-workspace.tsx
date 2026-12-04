@@ -3,7 +3,10 @@ import { ActionButton } from "@/components/ui/action-button";
 
 import { useState, type FormEvent } from "react";
 import { RoleBoundary } from "@/components/role-boundary";
-import { useAllCourses } from "@/features/academics";
+import {
+  courseSelectEmptyState,
+  useAllCourses,
+} from "@/features/academics";
 import {
   useArchiveQuestion,
   useQuestions,
@@ -25,6 +28,7 @@ import {
 import { FormDialog } from "@/components/ui/form-dialog";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { useToast } from "@/providers/toast-provider";
+import { useAuth } from "@/providers/auth-provider";
 
 const emptyOptions = () =>
   Array.from({ length: 4 }, (_, index) => ({
@@ -35,6 +39,7 @@ const PAGE_SIZE = 20;
 
 export function QuestionBankWorkspace() {
   const { success: notifySuccess } = useToast();
+  const { user } = useAuth();
   const courses = useAllCourses();
   const [editorOpen, setEditorOpen] = useState(false);
   const [courseFilter, setCourseFilter] = useState("all");
@@ -185,14 +190,24 @@ export function QuestionBankWorkspace() {
                   <RadixSelectField
                     value={targetCourseId}
                     onValueChange={setTargetCourseId}
-                    placeholder="Pilih course"
+                    placeholder="Pilih course untuk bank soal"
                     options={courseOptions}
+                    disabled={
+                      courseOptions.length === 0 &&
+                      (courses.isLoading || courses.isError)
+                    }
+                    emptyState={
+                      courseOptions.length === 0 &&
+                      (courses.isLoading || courses.isError)
+                        ? null
+                        : courseSelectEmptyState(user?.role, "bank soal")
+                    }
                   />
                 </label>
                 <label className="field-label">
                   Pertanyaan
                   <textarea
-                    className="field-input min-h-32 resize-y"
+                    className="field-input min-h-32"
                     value={stem}
                     onChange={(e) => setStem(e.target.value)}
                     placeholder="Tulis pertanyaan yang ingin diberikan kepada siswa…"
@@ -208,6 +223,7 @@ export function QuestionBankWorkspace() {
                     step={0.1}
                     value={points}
                     onChange={(e) => setPoints(Number(e.target.value))}
+                    placeholder="Contoh: 1"
                     required
                   />
                 </label>
@@ -268,7 +284,10 @@ export function QuestionBankWorkspace() {
                           )
                         }
                         aria-label={"Isi pilihan " + (index + 1)}
-                        placeholder={"Pilihan " + (index + 1)}
+                        placeholder={
+                          "Tulis isi pilihan jawaban " +
+                          String.fromCharCode(65 + index)
+                        }
                         required
                       />
                     </div>
@@ -300,7 +319,7 @@ export function QuestionBankWorkspace() {
                     setSearch(e.target.value);
                     setPage(1);
                   }}
-                  placeholder="Cari isi pertanyaan"
+                  placeholder="Cari kata dalam pertanyaan…"
                 />
               </label>
               <label className="field-label">
@@ -327,7 +346,7 @@ export function QuestionBankWorkspace() {
                     setFilterCategory(e.target.value);
                     setPage(1);
                   }}
-                  placeholder="Semua kategori"
+                  placeholder="Cari kategori, mis. Aljabar"
                 />
               </label>
             </FilterBar>

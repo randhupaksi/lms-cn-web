@@ -133,7 +133,7 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
                   setQuestionSearch(event.target.value);
                   setQuestionPage(1);
                 }}
-                placeholder="Cari isi pertanyaan"
+                placeholder="Cari kata dalam soal…"
               />
             </label>
             {questions.isLoading ? (
@@ -252,7 +252,7 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
                   setParticipantSearch(event.target.value);
                   setParticipantPage(1);
                 }}
-                placeholder="Nama atau identifier"
+                placeholder="Cari nama atau identitas siswa…"
               />
             </label>
             {members.isLoading ? (

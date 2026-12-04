@@ -8,9 +8,10 @@ export type AssignmentInput = {
   instructions: string;
   due_at: string;
   max_score: number;
+  rubric?: { id: string; title: string; description: string; max_score: number }[];
 };
 export type SubmissionInput = { content: string; attachment_url: string };
-export type GradeInput = { score: number; feedback: string };
+export type GradeInput = { score: number; feedback: string; rubric_scores?: { criterion_id: string; score: number; feedback: string }[] };
 export type ReturnInput = { feedback: string };
 export type AssignmentFilter = { search?: string; status?: string; page?: number; per_page?: number };
 

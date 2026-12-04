@@ -76,7 +76,7 @@ export function MonitoringWorkspace() {
                 setExamPage(1);
                 setSelectedExam(null);
               }}
-              placeholder="Judul ujian"
+              placeholder="Cari judul ujian…"
             />
           </label>
           <label className="field-label">
@@ -214,7 +214,7 @@ export function MonitoringWorkspace() {
                   setParticipantSearch(e.target.value);
                   setParticipantPage(1);
                 }}
-                placeholder="Nama atau identifier"
+                placeholder="Cari nama atau identitas siswa…"
               />
             </label>
           </div>

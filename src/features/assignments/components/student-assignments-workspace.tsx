@@ -70,7 +70,7 @@ export function StudentAssignmentsWorkspace() {
                 setPage(1);
                 setActiveId("");
               }}
-              placeholder="Judul atau instruksi"
+              placeholder="Cari judul atau instruksi tugas…"
             />
           </label>
           <label className="field-label">
@@ -192,6 +192,15 @@ export function StudentAssignmentsWorkspace() {
                       {assignment.max_score}
                     </p>
                   ) : null}
+                  {assignment.rubric?.length && submission.rubric_scores?.length ? (
+                    <div className="mt-4 rounded-xl border border-border bg-primary-soft p-4">
+                      <h3 className="font-semibold">Rincian rubrik</h3>
+                      <ul className="mt-3 space-y-3">{assignment.rubric.map((criterion) => {
+                        const scored = submission.rubric_scores?.find((item) => item.criterion_id === criterion.id);
+                        return <li className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm" key={criterion.id}><span><strong>{criterion.title}</strong>{scored?.feedback ? <span className="mt-1 block text-muted">{scored.feedback}</span> : null}</span><span className="font-semibold">{scored?.score ?? 0} / {criterion.max_score}</span></li>;
+                      })}</ul>
+                    </div>
+                  ) : null}
                   {submission.feedback ? (
                     <p className="mt-2">
                       <strong>Feedback:</strong>{" "}
@@ -250,7 +259,7 @@ export function StudentAssignmentsWorkspace() {
                           },
                         })
                       }
-                      placeholder="https://drive.google.com/..."
+                      placeholder="Tempel tautan lampiran yang dapat dibuka guru"
                     />
                   </label>
                   <div className="record-actions">

@@ -35,7 +35,7 @@ export function StudentResultsWorkspace() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Judul ujian"
+              placeholder="Cari judul ujian…"
             />
           </label>
         </FilterBar>

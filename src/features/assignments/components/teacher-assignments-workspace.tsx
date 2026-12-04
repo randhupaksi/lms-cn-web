@@ -3,7 +3,10 @@ import { ActionButton } from "@/components/ui/action-button";
 import { useEffect, useState, type FormEvent } from "react";
 import { EmptyState, ErrorState } from "@/components/data-state";
 import { RoleBoundary } from "@/components/role-boundary";
-import { useAllCourses } from "@/features/academics";
+import {
+  courseSelectEmptyState,
+  useAllCourses,
+} from "@/features/academics";
 import {
   useAssignments,
   useGradeSubmission,
@@ -38,10 +41,12 @@ import {
   RecordListSkeleton,
 } from "@/components/ui/skeleton-patterns";
 import { useToast } from "@/providers/toast-provider";
+import { useAuth } from "@/providers/auth-provider";
 const PAGE_SIZE = 20;
-const emptyForm = { title: "", instructions: "", due_at: "", max_score: 100 };
+const emptyForm = { title: "", instructions: "", due_at: "", max_score: 100, rubric: [] as { id: string; title: string; description: string; max_score: number }[] };
 export function TeacherAssignmentsWorkspace() {
   const { success: notifySuccess } = useToast();
+  const { user } = useAuth();
   const [now, setNow] = useState(() => Date.now());
   const [editorOpen, setEditorOpen] = useState(false);
   const courses = useAllCourses();
@@ -56,6 +61,8 @@ export function TeacherAssignmentsWorkspace() {
   const [submissionSearch, setSubmissionSearch] = useState("");
   const [submissionPage, setSubmissionPage] = useState(1);
   const [form, setForm] = useState(emptyForm);
+  const [rubricEnabled, setRubricEnabled] = useState(false);
+  const [formError, setFormError] = useState("");
   const assignments = useAssignments(
     courseFilter === "all" ? undefined : courseFilter,
     {
@@ -80,11 +87,18 @@ export function TeacherAssignmentsWorkspace() {
   }, []);
   function submit(event: FormEvent) {
     event.preventDefault();
+    setFormError("");
     if (!targetCourseId) return;
+    const rubricTotal = form.rubric.reduce((total, criterion) => total + criterion.max_score, 0);
+    if (rubricEnabled && (!form.rubric.length || Math.abs(rubricTotal - form.max_score) > 0.01)) {
+      setFormError("Jumlah poin pada semua kriteria rubrik harus sama dengan skor maksimal tugas.");
+      return;
+    }
     save.mutate(
       {
         input: {
           ...form,
+          rubric: rubricEnabled ? form.rubric : [],
           course_id: targetCourseId,
           due_at: schoolDateTimeToISO(form.due_at),
         },
@@ -92,6 +106,7 @@ export function TeacherAssignmentsWorkspace() {
       {
         onSuccess: () => {
           setForm(emptyForm);
+          setRubricEnabled(false);
           setEditorOpen(false);
           notifySuccess("Draft tugas berhasil disimpan.");
         },
@@ -116,6 +131,9 @@ export function TeacherAssignmentsWorkspace() {
               aria-controls={editorOpen ? "assignment-editor" : undefined}
               onClick={() => {
                 save.reset();
+                setForm(emptyForm);
+                setRubricEnabled(false);
+                setFormError("");
                 setEditorOpen(true);
               }}
             >
@@ -160,8 +178,18 @@ export function TeacherAssignmentsWorkspace() {
                 <RadixSelectField
                   value={targetCourseId}
                   onValueChange={setTargetCourseId}
-                  placeholder="Pilih course"
+                  placeholder="Pilih course untuk tugas ini"
                   options={courseOptions}
+                  disabled={
+                    courseOptions.length === 0 &&
+                    (courses.isLoading || courses.isError)
+                  }
+                  emptyState={
+                    courseOptions.length === 0 &&
+                    (courses.isLoading || courses.isError)
+                      ? null
+                      : courseSelectEmptyState(user?.role, "tugas")
+                  }
                 />
               </label>
               <label className="field-label md:col-span-2">
@@ -202,12 +230,25 @@ export function TeacherAssignmentsWorkspace() {
                   type="number"
                   min={1}
                   value={form.max_score}
-                  onChange={(e) =>
-                    setForm({ ...form, max_score: Number(e.target.value) })
-                  }
+                  onChange={(e) => {
+                    const maxScore = Number(e.target.value);
+                    setForm({ ...form, max_score: maxScore, rubric: rubricEnabled && form.rubric.length === 1 ? [{ ...form.rubric[0], max_score: maxScore }] : form.rubric });
+                  }}
+                  placeholder="Contoh: 100"
                   required
                 />
               </label>
+              <fieldset className="assignment-rubric-editor md:col-span-2">
+                <legend>Rubrik penilaian · opsional</legend>
+                <p className="text-sm leading-6 text-muted">Bagi skor maksimal ke beberapa kriteria agar siswa mendapat feedback yang lebih terarah.</p>
+                <label className="assignment-rubric-toggle"><input type="checkbox" checked={rubricEnabled} onChange={(event) => {
+                  const enabled = event.target.checked;
+                  setRubricEnabled(enabled);
+                  setForm((current) => ({ ...current, rubric: enabled && current.rubric.length === 0 ? [{ id: globalThis.crypto?.randomUUID?.() ?? `rubric-${Date.now()}`, title: "Kriteria 1", description: "", max_score: current.max_score }] : enabled ? current.rubric : [] }));
+                }} /><span>Gunakan rubrik untuk tugas ini</span></label>
+                {rubricEnabled ? <div className="assignment-rubric-list">{form.rubric.map((criterion, index) => <div className="assignment-rubric-row" key={criterion.id}><label className="field-label">Nama kriteria<input className="field-input" value={criterion.title} onChange={(event) => setForm((current) => ({ ...current, rubric: current.rubric.map((item) => item.id === criterion.id ? { ...item, title: event.target.value } : item) }))} placeholder={`Contoh: Ketepatan konsep ${index + 1}`} maxLength={100} required /></label><label className="field-label">Poin<input className="field-input" type="number" min={0.01} max={form.max_score} step={0.01} value={criterion.max_score} onChange={(event) => setForm((current) => ({ ...current, rubric: current.rubric.map((item) => item.id === criterion.id ? { ...item, max_score: Number(event.target.value) } : item) }))} required /></label><label className="field-label assignment-rubric-description">Deskripsi kriteria<input className="field-input" value={criterion.description} onChange={(event) => setForm((current) => ({ ...current, rubric: current.rubric.map((item) => item.id === criterion.id ? { ...item, description: event.target.value } : item) }))} placeholder="Apa yang dinilai pada kriteria ini?" maxLength={500} /></label>{form.rubric.length > 1 ? <Button type="button" variant="secondary" onClick={() => setForm((current) => ({ ...current, rubric: current.rubric.filter((item) => item.id !== criterion.id) }))}>Hapus</Button> : null}</div>)}<div className="assignment-rubric-total"><span>Total rubrik</span><strong>{form.rubric.reduce((total, item) => total + item.max_score, 0)} / {form.max_score} poin</strong><Button type="button" variant="secondary" disabled={form.rubric.length >= 12} onClick={() => setForm((current) => ({ ...current, rubric: [...current.rubric, { id: globalThis.crypto?.randomUUID?.() ?? `rubric-${Date.now()}-${current.rubric.length}`, title: "", description: "", max_score: 1 }] }))}>Tambah kriteria</Button></div></div> : null}
+              </fieldset>
+              {formError ? <p role="alert" className="text-sm text-danger md:col-span-2">{formError}</p> : null}
             </form>
           </FormDialog>
         ) : null}
@@ -233,7 +274,7 @@ export function TeacherAssignmentsWorkspace() {
                   setAssignmentId("");
                   setSelectedAssignment(null);
                 }}
-                placeholder="Judul atau instruksi"
+                placeholder="Cari judul atau instruksi tugas…"
               />
             </label>
             <label className="field-label">
@@ -261,7 +302,7 @@ export function TeacherAssignmentsWorkspace() {
                   setStatus(v);
                   setPage(1);
                 }}
-                placeholder="Semua status"
+                placeholder="Semua status tugas"
                 options={[
                   { value: "all", label: "Semua status" },
                   { value: "draft", label: "Draft" },
@@ -385,7 +426,7 @@ export function TeacherAssignmentsWorkspace() {
                     setSubmissionSearch(event.target.value);
                     setSubmissionPage(1);
                   }}
-                  placeholder="Nama siswa atau isi jawaban"
+                  placeholder="Cari nama siswa atau isi jawaban…"
                 />
               </label>
             </FilterBar>
@@ -458,17 +499,18 @@ export function TeacherAssignmentsWorkspace() {
                     <SubmissionRow
                       key={`${item.id}-${item.submitted_at}-${item.graded_at ?? "pending"}`}
                       submission={item}
+                      rubric={selectedAssignment?.rubric ?? []}
                       maxScore={selectedAssignment?.max_score ?? 100}
                       pending={grade.isPending || returnSubmission.isPending}
                       canReturn={Boolean(
                         selectedAssignment?.status === "published" &&
                         new Date(selectedAssignment.due_at).getTime() > now,
                       )}
-                      onGrade={(score, feedback) => {
+                      onGrade={(score, feedback, rubric_scores) => {
                         returnSubmission.reset();
                         grade.mutate({
                           id: item.id,
-                          input: { score, feedback },
+                          input: { score, feedback, ...(rubric_scores.length ? { rubric_scores } : {}) },
                         });
                       }}
                       onReturn={(feedback) => {
@@ -498,6 +540,7 @@ export function TeacherAssignmentsWorkspace() {
 }
 function SubmissionRow({
   submission,
+  rubric,
   maxScore,
   onGrade,
   onReturn,
@@ -508,12 +551,30 @@ function SubmissionRow({
   maxScore: number;
   pending: boolean;
   canReturn: boolean;
-  onGrade: (score: number, feedback: string) => void;
+  rubric: NonNullable<Assignment["rubric"]>;
+  onGrade: (score: number, feedback: string, rubricScores: { criterion_id: string; score: number; feedback: string }[]) => void;
   onReturn: (feedback: string) => void;
 }) {
-  const [score, setScore] = useState(submission.score ?? 0);
+  const [score, setScoreValue] = useState(String(submission.score ?? ""));
+  const setScore = (value: string | number) => setScoreValue(String(value));
   const [feedback, setFeedback] = useState(submission.feedback);
+  const [rubricScores, setRubricScores] = useState<Record<string, string>>(() => Object.fromEntries(rubric.map((criterion) => [criterion.id, String(submission.rubric_scores?.find((item) => item.criterion_id === criterion.id)?.score ?? "")] )));
+  const [rubricFeedback, setRubricFeedback] = useState<Record<string, string>>(() => Object.fromEntries(rubric.map((criterion) => [criterion.id, submission.rubric_scores?.find((item) => item.criterion_id === criterion.id)?.feedback ?? ""])));
   const attachmentHref = safeExternalHttpUrl(submission.attachment_url);
+  const scoredTotal = rubric.reduce((total, criterion) => total + (Number(rubricScores[criterion.id]) || 0), 0);
+  const rubricComplete = rubric.every((criterion) => {
+    const value = rubricScores[criterion.id] ?? "";
+    if (!value.trim()) return false;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0 && parsed <= criterion.max_score;
+  });
+  const numericScore = score.trim() === "" ? null : Number(score);
+  const scoreIsValid = rubric.length
+    ? rubricComplete && scoredTotal <= maxScore
+    : numericScore !== null &&
+      Number.isFinite(numericScore) &&
+      numericScore >= 0 &&
+      numericScore <= maxScore;
 
   return (
     <tr>
@@ -545,15 +606,31 @@ function SubmissionRow({
         ) : null}
       </td>
       <td>
-        <input
+        {rubric.length ? <div className="assignment-rubric-grade-list">{rubric.map((criterion) => <label className="assignment-rubric-grade" key={criterion.id}><span><strong>{criterion.title}</strong><small>Maks. {criterion.max_score} poin</small></span><input aria-label={`Nilai ${criterion.title}`} className="field-input w-24" type="number" min={0} max={criterion.max_score} step={0.01} value={rubricScores[criterion.id] ?? ""} onChange={(event) => { const next = { ...rubricScores, [criterion.id]: event.target.value }; setRubricScores(next); setScore(rubric.reduce((total, item) => total + (Number(next[item.id]) || 0), 0)); }} placeholder="Poin" /><input aria-label={`Feedback ${criterion.title}`} className="field-input min-w-40" value={rubricFeedback[criterion.id] ?? ""} onChange={(event) => setRubricFeedback({ ...rubricFeedback, [criterion.id]: event.target.value })} placeholder="Catatan kriteria…" /></label>)}</div> : <input
           aria-label="Nilai"
           className="field-input w-24"
           type="number"
           min={0}
           max={maxScore}
           value={score}
-          onChange={(e) => setScore(Number(e.target.value))}
-        />
+          aria-invalid={!rubric.length && !scoreIsValid}
+          aria-describedby={`assignment-score-help-${submission.id}`}
+          onChange={(e) => setScore(e.target.value)}
+          placeholder={`Maks. ${maxScore}`}
+        />}
+        {!rubric.length ? (
+          <p
+            id={`assignment-score-help-${submission.id}`}
+            className="mt-1 text-xs text-muted"
+          >
+            {numericScore === null
+              ? "Nilai wajib diisi; masukkan 0 jika hasil penilaian memang nol."
+              : !scoreIsValid
+                ? `Nilai harus antara 0 dan ${maxScore}.`
+                : "Nilai 0 tetap sah jika sesuai hasil penilaian."}
+          </p>
+        ) : null}
+        {rubric.length ? <span className="assignment-rubric-score-total">Nilai akhir otomatis: {scoredTotal} / {maxScore}</span> : null}
       </td>
       <td>
         <input
@@ -561,7 +638,7 @@ function SubmissionRow({
           className="field-input min-w-56"
           value={feedback}
           onChange={(e) => setFeedback(e.target.value)}
-          placeholder="Tulis feedback untuk siswa…"
+          placeholder="Tulis catatan untuk siswa…"
         />
       </td>
       <td>
@@ -571,11 +648,23 @@ function SubmissionRow({
           pending={pending}
           disabled={
             pending ||
-            score < 0 ||
-            score > maxScore ||
+            !scoreIsValid ||
             submission.status === "returned"
           }
-          onClick={() => onGrade(score, feedback)}
+          onClick={() => {
+            if (!scoreIsValid) return;
+            const finalScore = rubric.length ? scoredTotal : numericScore;
+            if (finalScore === null) return;
+            onGrade(
+              finalScore,
+              feedback,
+              rubric.map((criterion) => ({
+                criterion_id: criterion.id,
+                score: Number(rubricScores[criterion.id]),
+                feedback: rubricFeedback[criterion.id] ?? "",
+              })),
+            );
+          }}
         />
         {submission.status === "submitted" ? (
           <ActionButton

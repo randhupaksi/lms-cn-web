@@ -112,7 +112,7 @@ export function TeacherResultsWorkspace() {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Nama, identitas, atau judul ujian"
+                placeholder="Cari nama atau identitas siswa, atau judul ujian…"
               />
             </label>
             <label className="field-label">

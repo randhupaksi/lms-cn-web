@@ -4,7 +4,10 @@ import { ActionButton, ActionLink } from "@/components/ui/action-button";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { RoleBoundary } from "@/components/role-boundary";
-import { useAllCourses } from "@/features/academics";
+import {
+  courseSelectEmptyState,
+  useAllCourses,
+} from "@/features/academics";
 import {
   useCreateExam,
   useExamAction,
@@ -28,6 +31,7 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { formatWibDateTime, schoolDateTimeToISO } from "@/lib/date-time";
 import { useToast } from "@/providers/toast-provider";
+import { useAuth } from "@/providers/auth-provider";
 const PAGE_SIZE = 20;
 const emptyForm = {
   title: "",
@@ -42,6 +46,7 @@ const emptyForm = {
 
 export function ExamAuthoringWorkspace() {
   const { success: notifySuccess } = useToast();
+  const { user } = useAuth();
   const [editorOpen, setEditorOpen] = useState(false);
   const courses = useAllCourses();
   const [courseFilter, setCourseFilter] = useState("all");
@@ -154,6 +159,16 @@ export function ExamAuthoringWorkspace() {
                   onValueChange={setTargetCourseId}
                   placeholder="Pilih course untuk ujian"
                   options={courseOptions}
+                  disabled={
+                    courseOptions.length === 0 &&
+                    (courses.isLoading || courses.isError)
+                  }
+                  emptyState={
+                    courseOptions.length === 0 &&
+                    (courses.isLoading || courses.isError)
+                      ? null
+                      : courseSelectEmptyState(user?.role, "ujian")
+                  }
                 />
               </label>
               <label className="field-label md:col-span-2">
@@ -208,6 +223,7 @@ export function ExamAuthoringWorkspace() {
                       duration_minutes: Number(e.target.value),
                     })
                   }
+                  placeholder="Contoh: 90"
                   required
                 />
               </label>
@@ -272,7 +288,7 @@ export function ExamAuthoringWorkspace() {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Judul ujian"
+                placeholder="Cari judul ujian…"
               />
             </label>
             <label className="field-label">
@@ -298,7 +314,7 @@ export function ExamAuthoringWorkspace() {
                   setStatus(value);
                   setPage(1);
                 }}
-                placeholder="Semua status"
+                placeholder="Semua status ujian"
                 options={[
                   { value: "all", label: "Semua status" },
                   { value: "draft", label: "Draft" },
