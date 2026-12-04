@@ -304,10 +304,22 @@ function AccessWorkspaceSkeleton() {
   );
 }
 
+function LearningCollectionSkeleton({ label, cards = 4 }: { label: string; cards?: number }) {
+  return <SkeletonRegion label={label}><div className="protected-collection-skeleton"><ProtectedPageHeaderSkeleton withAction /><FilterFieldsSkeleton count={1} /><div className="learning-collection-skeleton-grid">{Array.from({ length: cards }, (_, index) => <article className="panel" key={index}><SkeletonBlock className="record-skeleton-meta"/><SkeletonBlock className="record-skeleton-title"/><SkeletonBlock className="record-skeleton-line"/><SkeletonBlock className="record-skeleton-line-short"/></article>)}</div></div></SkeletonRegion>;
+}
+
+function LearningInsightsSkeleton() {
+  return <SkeletonRegion label="Menyiapkan progres belajar course"><div className="protected-data-page-skeleton"><ProtectedPageHeaderSkeleton/><section className="panel protected-access-guidance-skeleton"><SkeletonBlock className="record-skeleton-line"/><SkeletonBlock className="record-skeleton-line-short"/></section><div className="learning-insights-kpi-skeleton">{[0,1,2,3].map((item) => <article className="panel" key={item}><SkeletonBlock className="protected-page-skeleton-icon"/><SkeletonBlock className="record-skeleton-meta"/><SkeletonBlock className="protected-page-skeleton-title"/></article>)}</div><section className="panel learning-insights-chart-skeleton"><SkeletonBlock className="protected-page-skeleton-eyebrow"/><SkeletonBlock className="protected-page-skeleton-title"/>{[0,1,2].map((item) => <SkeletonBlock className="record-skeleton-line" key={item}/>)}</section></div></SkeletonRegion>;
+}
+
 export function ProtectedRouteSkeleton({ pathname }: { pathname: string }) {
   const path = pathname.replace(/\/+$/, "") || "/";
 
   if (path === "/dashboard") return <DashboardSectionsSkeleton role="admin" />;
+  if (path === "/teacher/learning-insights") return <LearningInsightsSkeleton />;
+  if (path.endsWith("/practice")) return <LearningCollectionSkeleton label="Menyiapkan kuis latihan" cards={4} />;
+  if (path.endsWith("/announcements")) return <LearningCollectionSkeleton label="Menyiapkan pengumuman course" cards={4} />;
+  if (path === "/teacher/calendar" || path === "/student/calendar") return <LearningCollectionSkeleton label="Menyiapkan agenda belajar" cards={3} />;
   if (path.startsWith("/student/attempts/")) return <ExamSheetSkeleton />;
   if (path.startsWith("/student/receipts/")) return <ReceiptSkeleton />;
   if (path.startsWith("/teacher/exams/")) return <ExamConfigurationSkeleton />;

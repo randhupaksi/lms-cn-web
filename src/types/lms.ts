@@ -137,6 +137,16 @@ export type MaterialAttachment = {
   created_at: string;
 };
 
+export type RichContentNode = {
+  type: string;
+  text?: string;
+  attrs?: Record<string, string | number | null>;
+  marks?: Array<{ type: string; attrs?: Record<string, string | null> }>;
+  content?: RichContentNode[];
+};
+
+export type RichContentDocument = { type: "doc"; content?: RichContentNode[] };
+
 export type CourseMaterial = {
   id: string;
   course_id: string;
@@ -145,6 +155,8 @@ export type CourseMaterial = {
   title: string;
   description: string;
   content: string;
+  rich_content?: RichContentDocument | null;
+  estimated_minutes: number;
   attachments: MaterialAttachment[];
   position: number;
   status: "draft" | "published" | "archived";
@@ -165,6 +177,7 @@ export type AssignmentSubmission = {
   status: "submitted" | "graded" | "returned";
   score: number | null;
   feedback: string;
+  rubric_scores?: { criterion_id: string; score: number; feedback: string }[];
   submitted_at: string;
   graded_at: string | null;
 };
@@ -178,6 +191,7 @@ export type Assignment = {
   instructions: string;
   due_at: string;
   max_score: number;
+  rubric?: { id: string; title: string; description: string; max_score: number }[];
   status: "draft" | "published" | "closed" | "archived";
   published_at: string | null;
   submission?: AssignmentSubmission;
@@ -222,7 +236,7 @@ export type AuditEvent = {
 export type DashboardMetric = { key: string; label: string; value: number };
 export type DashboardTask = {
   id: string;
-  kind: "assignment" | "exam" | "grading" | "results" | "monitoring";
+  kind: "assignment" | "practice" | "exam" | "grading" | "results" | "monitoring";
   title: string;
   context: string;
   status:
@@ -255,7 +269,14 @@ export type DashboardInsights = {
   }[];
   distribution_title: string;
   distribution: { key: string; label: string; value: number }[];
-  learning_progress?: { completed: number; total: number };
+  learning_progress?: {
+    completed: number;
+    total: number;
+    assignments_completed?: number;
+    assignments_total?: number;
+    quizzes_completed?: number;
+    quizzes_total?: number;
+  };
   recent_results: {
     id: string;
     title: string;
