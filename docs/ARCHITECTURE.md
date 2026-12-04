@@ -62,10 +62,11 @@ Only add folders when the domain needs them. Avoid empty abstractions.
 
 Implemented feature modules are `auth`, `users`, `academics`, `questions`,
 `exams`, `attempts`, `results`, `audit`, `monitoring`, `materials`,
-`assignments`, `analytics`, and `governance`. Grading workflows are owned by
-the results and exam features where the UI consumes them; the API retains the
-grading domain and all score calculations. See the source directory's
-[feature guide](../src/features/README.md) for ownership rules.
+`assignments`, `learning`, `practice`, `analytics`, and `governance`. Grading
+workflows are owned by the results and exam features where the UI consumes
+them; the API retains the grading domain and all score calculations. See the
+source directory's [feature guide](../src/features/README.md) for ownership
+rules.
 
 ## Route map
 
@@ -80,7 +81,10 @@ parentheses organize layouts without changing the browser URL.
 | `/teacher/questions`, `/teacher/exams`, `/teacher/exams/[examId]` | Question authoring and exam setup. |
 | `/curriculum/exams`, `/principal/exams`, `/superadmin/exams`; their `calendar`, `quality`, and `reports` routes | School coordination and governance workspaces. Principal and superadmin also have `settings`; principal and superadmin have account workspaces above. |
 | `/student/exams`, `/student/attempts/[attemptId]`, `/student/receipts/[attemptId]` | Exam discovery, focused attempt, and submission receipt. |
-| `/student/materials`, `/teacher/materials`; `/student/assignments`, `/teacher/assignments` | Reading, course materials, submissions, and teacher feedback. |
+| `/student/materials`, `/teacher/materials`; `/student/assignments`, `/teacher/assignments` | Reading, course materials, submissions, rubrics, and teacher feedback. |
+| `/student/practice`, `/teacher/practice` | Formative quizzes, student attempts, answer review, and teacher authoring. |
+| `/student/announcements`, `/teacher/announcements`; `/student/calendar`, `/teacher/calendar` | Course notices and role-scoped learning events. |
+| `/teacher/learning-insights` | Aggregate progress for courses assigned to the teacher. |
 | `/student/results`, `/teacher/results` | Student results and staff result review/publication. |
 | `/admin/monitoring`, `/teacher/monitoring`, `/admin/audit` | Exam monitoring and administrative audit history. |
 | `/governance/requests` | Shared schedule-request workflow. |
@@ -107,19 +111,17 @@ On mount, the auth provider uses the refresh cookie to restore a session. The
 access token stays in memory, where the Axios request interceptor attaches it
 to requests. A shared refresh promise prevents simultaneous unauthorized
 requests from rotating the cookie independently. After a successful refresh,
-the interceptor retries the original request once. If an in-page refresh fails
-temporarily, the already restored user remains in memory, and React Query does
-not retry the original Axios `401` after the transport-level refresh attempt.
+the interceptor retries the original request once. If refresh cannot be
+verified, the provider clears local access and cached protected data, then
+shows a retry state without clearing the server refresh cookie on a temporary
+failure. A definitive 401 requires a new login.
 
-An initial restore failure is currently treated as unauthenticated by
-`AuthProvider`. The API refresh handler also clears the refresh cookie on any
-refresh-service error, including a non-401 server error. Recovery after a
-reload is therefore not established for a temporary outage. The API
-[HTTP contract](../../lms-cn-api/docs/API_CONTRACTS.md#refresh-recovery-edge)
-describes this edge.
-Logout clears the access token and query cache. See
-`src/providers/auth-provider.tsx`, `src/lib/auth-session.ts`, and
-`src/services/api/client.ts` for the implementation.
+Logout locks access locally before requesting server revocation. The UI reports
+logout complete only after the API confirms it. A temporary failure keeps the
+tab locked and exposes a retry action; a small session-storage marker prevents
+that tab from restoring permissions after reload until revocation succeeds or
+the API confirms that the session is already invalid. See the API
+[refresh and logout contract](../../lms-cn-api/docs/API_CONTRACTS.md#refresh-and-logout-recovery).
 
 ## Loading and navigation transitions
 
@@ -176,11 +178,13 @@ mutation rules.
 A school-profile provider supplies the public whitelisted branding/support
 contract to the shell and login.
 
-Materials, assignments, monitoring, analytics, and audit follow the same data
-flow as the examination modules: route composition calls a feature-owned React
-Query hook, which calls a typed service contract. Student routes only request
-enrolled/published resources; the API remains responsible for every ownership
-and role decision.
+Materials, assignments, learning, practice, monitoring, analytics, and audit
+follow the same data flow as the examination modules: route composition calls
+a feature-owned React Query hook, which calls a typed service contract.
+Student routes request enrolled/published resources; the API remains
+responsible for every ownership and role decision. The [learning experience
+guide](LEARNING_EXPERIENCE.md) maps the added course workflows and their UI
+boundaries.
 
 Shared loading, empty, error, and metric presentation live in
 `src/components/`. Domain-specific forms, polling, mutations, and cache keys

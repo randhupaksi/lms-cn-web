@@ -33,6 +33,10 @@ Shared patterns:
   composition that preserves the loaded section's geometry over a generic
   loading list. A single shimmer runs per region and is disabled for reduced
   motion.
+- `ui/calendar` and `ui/date-picker`: localized React DayPicker controls for
+  dates and date-times. Date-time fields use custom hour and minute dropdowns
+  instead of the browser's native time picker. Choosing a date closes the
+  calendar popover; users can reopen it to adjust the time.
 
 Prefer the smallest shared primitive that represents a real repeated pattern.
 Keep domain filters, business actions, API calls, permissions, and route

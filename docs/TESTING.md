@@ -65,12 +65,23 @@ expects the static assets copied by the workflow.
 | Journey | Evidence exercised |
 |---|---|
 | Protected route access | Unauthenticated visitors are sent to login. |
-| Session refresh failure | A temporary refresh outage on an already restored in-page session does not clear the user from memory or retry an unauthorized query repeatedly. Initial session restoration during an outage is not covered by this case. |
+| Session recovery and logout | Mocked API cases cover a temporary refresh outage with fail-closed UI and retry, confirmed logout, and logout failure followed by a successful retry. |
 | Login and password change | Login errors hide backend diagnostics; password confirmation is validated before submission. |
 | Small screens and keyboard | Wide tables remain keyboard-scrollable; login avoids horizontal overflow; mobile navigation traps and restores focus. |
 | Examination flow | Timer announcements, question navigation, and keyboard date selection remain usable. |
 | Learning material | A restored student session loads the reading view and leaving a material cancels its pending image preview. |
 | School leadership navigation | Principal workspace links render and desktop navigation can collapse and expand. |
+
+The material journey does not cover teacher authoring or workbook transfer.
+There are also no dedicated Playwright journeys yet for assignment creation,
+student submission and revision, rubric grading, formative quiz authoring and
+attempt review, announcement scheduling, calendar events, workbook import and
+export, or teacher learning insights. These flows need role-specific browser
+coverage. Because this suite stubs API responses, it also cannot establish the
+course-scope, scoring, or all-or-nothing workbook contracts. Check the API's
+own test evidence and [daily-learning contract](../../lms-cn-api/docs/DAILY_LEARNING.md)
+when those backend behaviors change. The [web learning guide](LEARNING_EXPERIENCE.md)
+describes the user-facing behavior these browser journeys should protect.
 
 The tests stub API routes with synthetic responses. They exercise how routes,
 providers, and UI work together in a browser. They do not check a live API or
@@ -92,6 +103,7 @@ under `test-results/` and the HTML report under `playwright-report/`.
 |---|---|---|
 | Route or layout | `npm run typegen`, `npm run typecheck`, `npm run build`, relevant E2E journey | Manual route and navigation review for affected roles. |
 | API service, query, or session behavior | `npm run typecheck` and a focused E2E test with success and failure responses | API contract and authorization checks in `lms-cn-api/`. |
+| Daily-learning authoring, submissions, quizzes, and workbook transfer | `npm run lint`, `npm run typecheck`, and role-specific E2E journeys | API integration checks for course scope, scoring, workbook validation, and atomic imports. |
 | Shared controls, forms, or dialogs | `npm run lint`, `npm run typecheck`, keyboard/responsive E2E where available | Visual review at narrow and wide layouts; assistive-technology review where needed. |
 | Skeleton or loading transitions | Relevant E2E route journey and `npm run build` | Confirm the loading shape against the rendered page and reduced-motion behavior. |
 | Styling or design tokens | `npm run lint` and `npm run build` | Visual and contrast review; automated checks do not establish visual quality or WCAG conformance. |

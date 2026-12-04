@@ -19,14 +19,18 @@ the architecture and design sources of truth and source ownership guides.
 
 ## 1. Product scope
 
-This is the Citra Negara LMS frontend, initially for the school's graduation
-examination workflow. It currently implements role-aware authentication,
-academic administration, examination, grading/results, monitoring, materials,
-assignments, analytics, and school governance workflows. The six school roles
-are `superadmin`, `principal`, `curriculum`, `admin`, `teacher`, and `student`.
-Preserve those contracts and consult
+This is the Citra Negara LMS frontend. Day-to-day course learning is its main
+product focus, with official school exams kept as a separate workflow. It
+implements role-aware authentication, academic administration, examination,
+grading/results, monitoring, materials, assignments, formative practice,
+course announcements and calendar, analytics, and school governance
+workflows. The six school roles are `superadmin`,
+`principal`, `curriculum`, `admin`, `teacher`, and `student`. Preserve those
+contracts and consult
 `../docs/IMPLEMENTATION_STATUS.md` before extending product scope; do not invent
-unconfirmed business features.
+unconfirmed business features. For current materials, assignments, practice,
+announcements, calendar, and workbook behavior, use the
+[daily-learning guide](docs/LEARNING_EXPERIENCE.md).
 
 Do not add multi-tenant, SaaS, white-label, client-selector, or platform
 superadmin abstractions. Keep product copy and visible branding aligned with
@@ -46,15 +50,30 @@ Citra Negara LMS.
 | Formatting/utilities | Existing `src/lib/` and shared components |
 
 ```bash
+npm ci --no-audit --no-fund
 npm run dev
 npm run lint
 npm run lint:fast
 npm run typecheck
+npm run test:e2e
 npm run build
 ```
 
 Run `npm run typegen` after route-structure changes when Next.js requires route
 type generation. Do not add a second package manager or lockfile.
+
+### Web CI gate
+
+Before handoff, inspect `.github/workflows/ci.yml` and `docs/TESTING.md`. The
+workflow's required checks are lint, typecheck, production build, and the full
+Playwright E2E suite. Run the relevant checks after the final code edit; after
+route-structure changes, refresh route types with `npm run typegen` before
+typecheck and build. On Windows, follow `docs/TESTING.md` for the browser
+server and Playwright setup. If a check fails, inspect its report or trace, fix
+the cause, and rerun it. If a check is skipped or unavailable, state that it
+remains unverified and do not call the change CI-ready. A CI failure supplied
+by the user remains part of the active task until repaired and rechecked, or
+clearly reported as unresolved.
 
 ## 3. Architecture and boundaries
 
@@ -160,4 +179,6 @@ are UX only; the API must enforce authentication and authorization.
 - [ ] `npm run lint` is clean.
 - [ ] `npm run typecheck` passes.
 - [ ] `npm run build` passes.
+- [ ] `npm run test:e2e` passes, or its unavailable/skipped status is reported
+      explicitly.
 - [ ] No commit or push was performed.

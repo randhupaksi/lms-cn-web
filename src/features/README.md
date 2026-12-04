@@ -3,7 +3,7 @@
 Each product domain owns its UI, hooks, schemas, service contracts, and types
 inside an isolated feature. Current modules are `auth`, `users`, `academics`,
 `questions`, `exams`, `attempts`, `results`, `audit`, `monitoring`, `materials`,
-`assignments`, `analytics`, and `governance`.
+`assignments`, `learning`, `practice`, `analytics`, and `governance`.
 
 Feature boundaries:
 
@@ -21,4 +21,6 @@ Feature boundaries:
 Grading screens are composed within exam/result features; score calculation
 and result policy remain API-owned. Read the [frontend architecture](../../docs/ARCHITECTURE.md)
 and [design system](../../docs/DESIGN.md) before changing feature boundaries or
-shared UI.
+shared UI. The [daily-learning guide](../../docs/LEARNING_EXPERIENCE.md)
+describes how materials, assignments, practice, announcements, calendar, and
+workbook transfer fit across their owning features.

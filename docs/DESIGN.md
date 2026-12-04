@@ -1,9 +1,11 @@
 # Design System — Citra Negara LMS Web
 
 The [frontend documentation index](INDEX.md) links the architecture and source
-ownership guides. [Frontend Testing](TESTING.md) explains which checks apply
-to interface changes and what they can prove. This guide records the
-application's visual and interaction decisions.
+ownership guides. The [daily-learning guide](LEARNING_EXPERIENCE.md) records
+the material, assignment, practice, announcement, and calendar workflows.
+[Frontend Testing](TESTING.md) explains which checks apply to interface
+changes and what they can prove. This guide records the application's visual
+and interaction decisions.
 
 Read this guide before designing or changing a component, page, layout, or
 interaction.
@@ -26,12 +28,12 @@ their brands or layouts.
 
 ### Role and task compositions
 
-Role compositions share evergreen, paper, and leaf-green token roles. Each
-workspace may use one restrained supporting accent for orientation: teal for
-curriculum and school leadership, blue for teaching, leaf for student learning,
-and violet for school-wide administration. Status and chart colors keep their
-own semantic meaning. Variation also comes from each role's work order, useful
-density, and emphasis.
+Role compositions share evergreen, paper, and leaf-green token roles. A
+restrained supporting accent helps orient users: teal for curriculum and school
+leadership, blue for teaching, and leaf for student learning. School-wide
+administration uses the shared evergreen identity instead of a separate purple
+accent. Status and chart colors keep their own semantic meaning. Variation also
+comes from each role's work order, useful density, and emphasis.
 
 Every dashboard opens with the role-specific welcome, then shows KPI cards,
 role-specific charts and analysis, and finally its action, notification, or
@@ -114,13 +116,13 @@ The current light palette uses a warm near-white canvas
 evergreen action `--primary: 153 62% 27%`, soft sage `--primary-soft: 145 45% 91%`,
 lime identity detail `--brand-accent: 82 75% 52%`, and deep forest
 navigation `--sidebar-end: 158 58% 11%`. Supporting role accents use the named
-`--accent-teal`, `--accent-blue`, `--accent-leaf`, and `--accent-violet` token
-families. Their soft variants are for low-emphasis surfaces and icon tiles.
-Role accents stay within small role-orientation cues and role-specific
-analytics. Shared form states, generic hover/focus feedback, page-heading
-eyebrows and icons, and brand marks use evergreen or identity tokens across
-roles. Semantic success, warning, danger, information, and chart roles remain
-separate from identity and role accents.
+`--accent-teal`, `--accent-blue`, and `--accent-leaf` token families. Their soft
+variants are for low-emphasis surfaces and icon tiles. Role accents stay within
+small role-orientation cues and role-specific analytics. Superadmin uses the
+shared evergreen tokens. Shared form states, generic hover/focus feedback,
+page-heading eyebrows and icons, and brand marks use evergreen or identity
+tokens across roles. Semantic success, warning, danger, information, and chart
+roles remain separate from identity and role accents.
 
 Typography uses the system `--font-sans` stack (`Segoe UI Variable`, `Segoe UI`,
 Inter, and standard platform fallbacks). `--font-display` aliases the same
@@ -189,6 +191,23 @@ Use calm, information-dense layouts with clear filters, tables, forms, and
 status indicators. Keep actions near the data they affect. Use sticky headers,
 consistent pagination, truncation with accessible detail, and right-aligned
 quantitative values.
+
+### Daily learning
+
+Keep materials, assignments, and formative practice recognizable as separate
+course activities. Material reading should give the structured lesson and its
+protected attachments room to lead; completion progress is a learning signal,
+not a grade. Assignment views should make the course, due date, submission
+state, score, and teacher feedback easy to scan together. When a rubric exists,
+show criterion scores with their feedback so the final score has context.
+
+Present formative quizzes as practice and keep their attempts and scores apart
+from official exam flows and published exam results. Teacher authoring should
+keep draft and publish actions close to the item being managed. Workbook
+imports create drafts for review, so show validation feedback before implying
+that imported content is available to students. Learning summaries stay at
+course level and must not expose student names. For the exact route and data
+behavior, see the [daily-learning guide](LEARNING_EXPERIENCE.md).
 
 ### Forms, filters, dialogs, and feedback
 

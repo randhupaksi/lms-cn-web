@@ -7,6 +7,7 @@ Each document below is the reference for its topic:
 |---|---|
 | [Architecture](ARCHITECTURE.md) | Routes, feature boundaries, providers, session/data flow, and loading shells |
 | [Design system](DESIGN.md) | Visual language, tokens, layout, interaction, accessibility, and responsive rules |
+| [Daily learning experience](LEARNING_EXPERIENCE.md) | Materials, assignments, practice, announcements, calendar, insights, and workbook flows |
 | [Testing and verification](TESTING.md) | Local checks, Playwright setup, covered journeys, CI, and evidence limits |
 | [Workspace implementation status](../../docs/IMPLEMENTATION_STATUS.md) | Product scope, role coverage, and outstanding release evidence |
 
