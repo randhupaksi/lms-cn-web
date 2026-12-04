@@ -1,14 +1,35 @@
 "use client";
 
 import * as Select from "@radix-ui/react-select";
-import { Check, ChevronDown } from "lucide-react";
+import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
+import Link, { type LinkProps } from "next/link";
+import type { Route } from "next";
+import {
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  CircleHelp,
+  type LucideIcon,
+} from "lucide-react";
+import { useId, useState } from "react";
 import { cn } from "@/lib/cn";
+import { buttonVariants } from "@/components/ui/button";
 
 type RadixSelectOption = {
   value: string;
   label: string;
   description?: string;
   disabled?: boolean;
+};
+
+export type RadixSelectEmptyState = {
+  icon?: LucideIcon;
+  title: string;
+  description: string;
+  action?: {
+    label: string;
+    href: LinkProps<Route>["href"];
+  };
 };
 
 type RadixSelectProps = {
@@ -22,6 +43,7 @@ type RadixSelectProps = {
   triggerClassName?: string;
   itemClassName?: string;
   ariaLabel?: string;
+  emptyState?: RadixSelectEmptyState | null;
 };
 
 export function RadixSelectField({
@@ -35,7 +57,86 @@ export function RadixSelectField({
   triggerClassName,
   itemClassName,
   ariaLabel,
+  emptyState,
 }: RadixSelectProps) {
+  const [emptyOpen, setEmptyOpen] = useState(false);
+  const titleId = useId();
+  const descriptionId = useId();
+
+  if (options.length === 0) {
+    const EmptyIcon = emptyState?.icon ?? CircleHelp;
+    const title = emptyState?.title ?? "Belum ada pilihan";
+    const description =
+      emptyState?.description ?? "Data yang dibutuhkan belum tersedia.";
+
+    return (
+      <PopoverPrimitive.Root open={emptyOpen} onOpenChange={setEmptyOpen}>
+        <PopoverPrimitive.Trigger
+          disabled={disabled}
+          aria-label={ariaLabel ?? placeholder}
+          aria-describedby={emptyOpen ? descriptionId : undefined}
+          className={cn(
+            "field-input group flex items-center justify-between text-left",
+            "disabled:cursor-not-allowed disabled:opacity-60",
+            !value && "text-muted-soft",
+            triggerClassName,
+            className,
+          )}
+        >
+          <span className="truncate">{placeholder}</span>
+          <ChevronDown className="size-4 shrink-0 text-muted transition-transform group-aria-expanded:rotate-180" />
+        </PopoverPrimitive.Trigger>
+        <PopoverPrimitive.Portal>
+          <PopoverPrimitive.Positioner
+            side="bottom"
+            align="start"
+            sideOffset={8}
+            className="isolate z-9999"
+          >
+            <PopoverPrimitive.Popup
+              aria-labelledby={titleId}
+              aria-describedby={descriptionId}
+              className="overlay-surface w-[min(var(--anchor-width),28rem)] max-w-[calc(100vw-2rem)] p-4 text-foreground outline-none"
+            >
+              <div className="flex items-start gap-3">
+                <span className="metric-icon shrink-0" aria-hidden="true">
+                  <EmptyIcon size={19} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p id={titleId} className="text-sm font-semibold">
+                    {title}
+                  </p>
+                  <p
+                    id={descriptionId}
+                    className="mt-1 text-xs leading-5 text-muted"
+                  >
+                    {description}
+                  </p>
+                  {emptyState?.action ? (
+                    <Link
+                      href={emptyState.action.href}
+                      onClick={() => setEmptyOpen(false)}
+                      className={cn(
+                        buttonVariants({
+                          variant: "secondary",
+                          size: "compact",
+                        }),
+                        "mt-3 flex w-full items-center justify-between gap-3 text-left",
+                      )}
+                    >
+                      <span>{emptyState.action.label}</span>
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
+            </PopoverPrimitive.Popup>
+          </PopoverPrimitive.Positioner>
+        </PopoverPrimitive.Portal>
+      </PopoverPrimitive.Root>
+    );
+  }
+
   return (
     <Select.Root
       value={value}

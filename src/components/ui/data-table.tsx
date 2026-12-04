@@ -28,7 +28,7 @@ export function DataTable({ caption, className, children, ...props }: TableHTMLA
   }, []);
 
   return (
-    <div className="min-w-0">
+    <div className="data-table-frame">
       {hasOverflow && <p className="table-scroll-hint">Gulir ke samping untuk melihat kolom lainnya.</p>}
       <div
         ref={viewport}

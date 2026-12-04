@@ -5111,10 +5111,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :global(html) {
-    scroll-behavior: auto;
-  }
-
   .page *,
   .page *::before,
   .page *::after {

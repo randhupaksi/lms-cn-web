@@ -7,7 +7,6 @@ import {
   Check,
   CircleHelp,
   Compass,
-  GraduationCap,
   UsersRound,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
