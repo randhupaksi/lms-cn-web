@@ -107,6 +107,7 @@ export function CreateManagedUser({
           <input
             className="field-input"
             value={form.full_name}
+            placeholder="Masukkan nama lengkap pengguna"
             minLength={2}
             maxLength={160}
             required
@@ -118,6 +119,7 @@ export function CreateManagedUser({
           <input
             className="field-input"
             value={form.identifier}
+            placeholder="Masukkan NIS, NIP, atau username"
             minLength={3}
             maxLength={64}
             required
@@ -127,7 +129,7 @@ export function CreateManagedUser({
         <label className="field-label">
           Peran
           <RadixSelectField
-            placeholder="Pilih opsi"
+            placeholder="Pilih peran untuk akun ini"
             value={form.role}
             onValueChange={(value) =>
               setForm({ ...form, role: value as typeof form.role })
@@ -150,6 +152,7 @@ export function CreateManagedUser({
             className="field-input"
             type="password"
             autoComplete="new-password"
+            placeholder="Minimal 8 karakter"
             minLength={8}
             maxLength={128}
             value={form.temporary_password}
@@ -201,6 +204,7 @@ export function UserInspector({
             className="field-input"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            placeholder="Nama lengkap pengguna"
             minLength={2}
             maxLength={160}
             required
@@ -212,6 +216,7 @@ export function UserInspector({
             className="field-input"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
+            placeholder="NIS, NIP, atau username"
             minLength={3}
             maxLength={64}
             required

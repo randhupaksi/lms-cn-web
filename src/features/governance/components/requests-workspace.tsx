@@ -4,6 +4,7 @@ import { ArrowDown, Ban, CalendarClock, Check, Plus, X } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
+import { DateTimePickerField } from "@/components/ui/date-picker";
 import { Pagination } from "@/components/ui/pagination";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { FormDialog } from "@/components/ui/form-dialog";
@@ -97,7 +98,7 @@ function ScheduleForm({
             className="field-input"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Judul ujian atau nama course"
+            placeholder="Cari judul ujian atau course…"
           />
         </label>
         <label className="field-label">
@@ -131,21 +132,21 @@ function ScheduleForm({
         )}
         <label className="field-label">
           Usulan mulai · WIB
-          <input
-            className="field-input"
-            type="datetime-local"
+          <DateTimePickerField
+            label="Usulan mulai · WIB"
             value={start}
-            onChange={(e) => setStart(e.target.value)}
+            onChange={setStart}
+            placeholder="Pilih waktu mulai"
             required
           />
         </label>
         <label className="field-label">
           Usulan selesai · WIB
-          <input
-            className="field-input"
-            type="datetime-local"
+          <DateTimePickerField
+            label="Usulan selesai · WIB"
             value={end}
-            onChange={(e) => setEnd(e.target.value)}
+            onChange={setEnd}
+            placeholder="Pilih waktu selesai"
             required
           />
         </label>
@@ -443,6 +444,7 @@ export function RequestsWorkspace() {
               value={note}
               maxLength={1000}
               onChange={(e) => setNote(e.target.value)}
+              placeholder="Tuliskan alasan keputusan untuk pengaju…"
               required
             />
             <span className="text-xs text-muted">

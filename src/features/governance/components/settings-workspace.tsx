@@ -58,6 +58,7 @@ function SettingsForm({
               onChange={(e) =>
                 setForm({ ...form, school_name: e.target.value })
               }
+              placeholder="Contoh: Sekolah Citra Negara"
               required
             />
           </label>
@@ -68,6 +69,7 @@ function SettingsForm({
               value={form.motto}
               maxLength={255}
               onChange={(e) => setForm({ ...form, motto: e.target.value })}
+              placeholder="Tulis motto sekolah"
             />
           </label>
           <label className="field-label">
@@ -80,6 +82,7 @@ function SettingsForm({
               onChange={(e) =>
                 setForm({ ...form, contact_email: e.target.value })
               }
+              placeholder="Alamat email bantuan sekolah"
             />
           </label>
           <label className="field-label">
@@ -94,6 +97,7 @@ function SettingsForm({
               onChange={(e) =>
                 setForm({ ...form, passing_reference: Number(e.target.value) })
               }
+              placeholder="Contoh: 75"
               required
             />
           </label>
@@ -107,6 +111,7 @@ function SettingsForm({
               onChange={(e) =>
                 setForm({ ...form, support_message: e.target.value })
               }
+              placeholder="Tulis petunjuk bantuan untuk pengguna…"
             />
           </label>
           <label className="field-label governance-form-wide">

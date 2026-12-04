@@ -339,14 +339,34 @@
   align-items: center;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-sm);
+  background: hsl(var(--card));
   padding-inline: var(--space-3);
   width: min(100%, var(--reading-width));
   max-width: var(--reading-width);
   flex: 1;
+  transition:
+    border-color var(--motion-field) var(--ease-field),
+    background-color var(--motion-field) var(--ease-field),
+    box-shadow var(--motion-field) var(--ease-field);
+}
+.governance-search:hover:not(:focus-within) {
+  border-color: hsl(var(--control-border-hover));
+  background: hsl(var(--primary-soft) / 0.18);
+  box-shadow: 0 0 0 var(--space-1) hsl(var(--primary) / 0.05);
+}
+.governance-search:focus-within {
+  border-color: hsl(var(--primary) / 0.52);
+  background: hsl(var(--card));
+  box-shadow: 0 0 0 var(--space-1) hsl(var(--primary) / 0.1);
 }
 .governance-search svg {
   color: hsl(var(--muted));
   flex-shrink: 0;
+  transition: color var(--motion-field) var(--ease-field);
+}
+.governance-search:hover svg,
+.governance-search:focus-within svg {
+  color: hsl(var(--primary));
 }
 .governance-search input {
   border: 0;
@@ -355,7 +375,14 @@
   min-width: 0;
   width: 100%;
   min-height: var(--control-height);
-  outline-offset: var(--space-1);
+  outline: none;
+  box-shadow: none;
+}
+.governance-search input:focus,
+.governance-search input:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
 }
 .governance-tabs {
   display: flex;

@@ -55,7 +55,7 @@ export function ReportsWorkspace() {
           <label className="field-label">
             Tahun ajaran
             <RadixSelectField
-              placeholder="Pilih opsi"
+              placeholder="Semua tahun ajaran"
               value={year || "all"}
               onValueChange={(value) => {
                 setYear(value === "all" ? "" : value);
@@ -74,7 +74,7 @@ export function ReportsWorkspace() {
           <label className="field-label">
             Kelas
             <RadixSelectField
-              placeholder="Pilih opsi"
+              placeholder="Semua kelas"
               value={classId || "all"}
               onValueChange={(value) => {
                 setClassId(value === "all" ? "" : value);

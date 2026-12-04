@@ -93,7 +93,7 @@ export function UserDirectory() {
               setSearch(event.target.value);
               setPage(1);
             }}
-            placeholder="Nama atau identitas"
+            placeholder="Cari nama, NIS, NIP, atau username…"
           />
         </label>
         <label className="field-label">

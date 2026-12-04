@@ -402,7 +402,7 @@ export function AccessWorkspace() {
             <label className="field-label">
               Peran baru
               <RadixSelectField
-                placeholder="Pilih opsi"
+                placeholder="Pilih peran baru"
                 value={newRole}
                 onValueChange={(value) => setNewRole(value as UserRole)}
                 options={Object.entries(labels).map(([value, label]) => ({
@@ -420,6 +420,7 @@ export function AccessWorkspace() {
                 minLength={10}
                 maxLength={500}
                 onChange={(e) => setReason(e.target.value)}
+                placeholder="Jelaskan alasan perubahan peran…"
               />
             </label>
             <label className="field-label">
@@ -431,6 +432,7 @@ export function AccessWorkspace() {
                 maxLength={128}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                placeholder="Masukkan kata sandi Anda untuk konfirmasi"
               />
             </label>
           </div>
@@ -442,6 +444,7 @@ export function AccessWorkspace() {
               className="field-input"
               type="password"
               autoComplete="new-password"
+              placeholder="Minimal 8 karakter"
               minLength={8}
               maxLength={128}
               value={password}

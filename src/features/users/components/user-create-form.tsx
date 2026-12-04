@@ -91,7 +91,7 @@ export function UserCreateForm({ onClose }: { onClose: () => void }) {
             onValueChange={(value) =>
               setForm({ ...form, role: value as Extract<UserRole, "teacher" | "student"> })
             }
-            placeholder="Pilih peran"
+            placeholder="Pilih peran akun"
             options={[
               { value: "student", label: "Siswa" },
               { value: "teacher", label: "Guru" },
