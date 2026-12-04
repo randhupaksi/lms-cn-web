@@ -5,6 +5,7 @@ import {
   useAssignCourseMembers,
   useCourseMembers,
 } from "@/features/academics/use-academics";
+import { courseSelectEmptyState } from "@/features/academics";
 import { useUsers } from "@/features/users";
 import { RadixSelectField } from "@/components/ui/radix-select";
 import { AsyncFeedback } from "@/components/async-feedback";
@@ -19,9 +20,16 @@ import {
   FilterOptionsSkeleton,
   MemberListSkeleton,
 } from "@/components/ui/skeleton-patterns";
+import { useAuth } from "@/providers/auth-provider";
 const PAGE_SIZE = 20;
 export function CourseAssignments() {
+  const { user } = useAuth();
   const courses = useAllCourses();
+  const courseOptions =
+    courses.data?.map((item) => ({
+      value: item.id,
+      label: item.name,
+    })) ?? [];
   const [courseId, setCourseId] = useState("");
   const members = useCourseMembers(courseId);
   const assignments = useAssignCourseMembers(courseId);
@@ -63,12 +71,17 @@ export function CourseAssignments() {
             setTeacherChanges(null);
             setStudentChanges(null);
           }}
-          placeholder="Pilih course"
-          options={
-            courses.data?.map((item) => ({
-              value: item.id,
-              label: item.name,
-            })) ?? []
+          placeholder="Pilih course untuk mengatur peserta"
+          options={courseOptions}
+          disabled={
+            courseOptions.length === 0 &&
+            (courses.isLoading || courses.isError)
+          }
+          emptyState={
+            courseOptions.length === 0 &&
+            (courses.isLoading || courses.isError)
+              ? null
+              : courseSelectEmptyState(user?.role, "penetapan peserta")
           }
         />
       </label>

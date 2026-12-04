@@ -24,7 +24,7 @@ export function CourseTable() {
               setSearch(event.target.value);
               setPage(1);
             }}
-            placeholder="Nama course, mata pelajaran, atau kelas"
+            placeholder="Cari nama course, mata pelajaran, atau kelas…"
           />
         </label>
       </FilterBar>

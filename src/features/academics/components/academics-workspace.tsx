@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import type { Route } from "next";
+import { useRouter, useSearchParams } from "next/navigation";
 import { RoleBoundary } from "@/components/role-boundary";
 import {
   useAcademicData,
@@ -14,20 +16,67 @@ import { ErrorState } from "@/components/data-state";
 import { AcademicStructureSkeleton } from "@/components/ui/skeleton-patterns";
 import { CourseTable } from "@/features/academics/components/course-table";
 import { PageHeader } from "@/components/ui/page-header";
-import { School, List, Layers, UsersRound } from "lucide-react";
+import {
+  BookOpenCheck,
+  CalendarDays,
+  Layers,
+  List,
+  School,
+  UsersRound,
+} from "lucide-react";
 import { DatePickerField } from "@/components/ui/date-picker";
 import { RadixSelectField } from "@/components/ui/radix-select";
 import { AsyncFeedback } from "@/components/async-feedback";
 import { Button } from "@/components/ui/button";
 
-export function AcademicsWorkspace() {
-  const [view, setView] = useState("courses");
+type AcademicsView = "courses" | "structure" | "members";
+const academicFocusTargets = new Set([
+  "academic-year-form",
+  "academic-class-form",
+  "academic-subject-form",
+  "academic-course-form",
+]);
+
+const academicStructureHref = (hash: string) => ({
+  pathname: "/admin/academics",
+  query: { view: "structure", focus: hash },
+});
+
+export function AcademicsWorkspace({
+  initialView = "courses",
+}: {
+  initialView?: AcademicsView;
+}) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedView = searchParams.get("view");
+  const view: AcademicsView =
+    requestedView === "courses" ||
+    requestedView === "structure" ||
+    requestedView === "members"
+      ? requestedView
+      : initialView;
+  const requestedFocus = searchParams.get("focus");
+  const focusTarget =
+    requestedFocus && academicFocusTargets.has(requestedFocus)
+      ? requestedFocus
+      : undefined;
   const data = useAcademicData();
   const createYear = useCreateAcademicYear();
   const createClass = useCreateClassGroup();
   const createSubject = useCreateSubject();
   const createCourse = useCreateCourse();
   const structureLoading = Object.values(data).some((query) => query.isLoading);
+  useEffect(() => {
+    if (view !== "structure" || structureLoading || !focusTarget) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      document
+        .getElementById(focusTarget)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [view, focusTarget, structureLoading]);
   const [year, setYear] = useState({
     name: "",
     starts_on: "",
@@ -50,6 +99,13 @@ export function AcademicsWorkspace() {
     event.preventDefault();
     action();
   };
+  function selectView(nextView: AcademicsView) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("view", nextView);
+    url.searchParams.delete("focus");
+    url.hash = "";
+    router.replace(`${url.pathname}${url.search}` as Route, { scroll: false });
+  }
   return (
     <RoleBoundary allow={["superadmin", "principal", "curriculum", "admin"]}>
       <div className="space-y-8">
@@ -74,7 +130,7 @@ export function AcademicsWorkspace() {
               key={key}
               className={view === key ? "view-switcher-active" : ""}
               aria-pressed={view === key}
-              onClick={() => setView(key)}
+              onClick={() => selectView(key as AcademicsView)}
             >
               <Icon size={16} aria-hidden="true" />
               {label}
@@ -99,7 +155,7 @@ export function AcademicsWorkspace() {
               semuanya dalam course.
             </p>
             <div className="grid gap-6 xl:grid-cols-2">
-              <section className="panel">
+              <section id="academic-year-form" className="panel scroll-mt-24">
                 <h2 className="section-title">Tahun ajaran</h2>
                 <form
                   className="form-grid"
@@ -162,7 +218,7 @@ export function AcademicsWorkspace() {
                   </div>
                 </form>
               </section>
-              <section className="panel">
+              <section id="academic-class-form" className="panel scroll-mt-24">
                 <h2 className="section-title">Kelas</h2>
                 <form
                   className="form-grid"
@@ -176,6 +232,21 @@ export function AcademicsWorkspace() {
                         setGroup({ ...group, academic_year_id: value })
                       }
                       placeholder="Pilih tahun ajaran"
+                      disabled={data.years.isLoading || data.years.isError}
+                      emptyState={
+                        data.years.isLoading || data.years.isError
+                          ? null
+                          : {
+                              icon: CalendarDays,
+                              title: "Tahun ajaran belum tersedia",
+                              description:
+                                "Tambahkan tahun ajaran terlebih dahulu agar kelas dapat ditempatkan dengan benar.",
+                              action: {
+                                label: "Tambah tahun ajaran",
+                                href: academicStructureHref("academic-year-form"),
+                              },
+                            }
+                      }
                       options={
                         data.years.data?.map((item) => ({
                           value: item.id,
@@ -236,7 +307,7 @@ export function AcademicsWorkspace() {
                   </div>
                 </form>
               </section>
-              <section className="panel">
+              <section id="academic-subject-form" className="panel scroll-mt-24">
                 <h2 className="section-title">Mata pelajaran</h2>
                 <form
                   className="form-grid"
@@ -288,7 +359,7 @@ export function AcademicsWorkspace() {
                   </div>
                 </form>
               </section>
-              <section className="panel">
+              <section id="academic-course-form" className="panel scroll-mt-24">
                 <h2 className="section-title">Course</h2>
                 <form
                   className="form-grid"
@@ -314,6 +385,21 @@ export function AcademicsWorkspace() {
                         setCourse({ ...course, academic_year_id: value })
                       }
                       placeholder="Pilih tahun ajaran"
+                      disabled={data.years.isLoading || data.years.isError}
+                      emptyState={
+                        data.years.isLoading || data.years.isError
+                          ? null
+                          : {
+                              icon: CalendarDays,
+                              title: "Tahun ajaran belum tersedia",
+                              description:
+                                "Buat tahun ajaran sebelum menghubungkannya ke course.",
+                              action: {
+                                label: "Tambah tahun ajaran",
+                                href: academicStructureHref("academic-year-form"),
+                              },
+                            }
+                      }
                       options={
                         data.years.data?.map((item) => ({
                           value: item.id,
@@ -330,6 +416,21 @@ export function AcademicsWorkspace() {
                         setCourse({ ...course, class_group_id: value })
                       }
                       placeholder="Pilih kelas"
+                      disabled={data.classes.isLoading || data.classes.isError}
+                      emptyState={
+                        data.classes.isLoading || data.classes.isError
+                          ? null
+                          : {
+                              icon: UsersRound,
+                              title: "Kelas belum tersedia",
+                              description:
+                                "Tambahkan kelas agar course dapat dihubungkan dengan kelompok siswa yang tepat.",
+                              action: {
+                                label: "Tambah kelas",
+                                href: academicStructureHref("academic-class-form"),
+                              },
+                            }
+                      }
                       options={
                         data.classes.data?.map((item) => ({
                           value: item.id,
@@ -346,6 +447,21 @@ export function AcademicsWorkspace() {
                         setCourse({ ...course, subject_id: value })
                       }
                       placeholder="Pilih mata pelajaran"
+                      disabled={data.subjects.isLoading || data.subjects.isError}
+                      emptyState={
+                        data.subjects.isLoading || data.subjects.isError
+                          ? null
+                          : {
+                              icon: BookOpenCheck,
+                              title: "Mata pelajaran belum tersedia",
+                              description:
+                                "Buat mata pelajaran terlebih dahulu agar course memiliki bidang studi yang jelas.",
+                              action: {
+                                label: "Tambah mata pelajaran",
+                                href: academicStructureHref("academic-subject-form"),
+                              },
+                            }
+                      }
                       options={
                         data.subjects.data?.map((item) => ({
                           value: item.id,
