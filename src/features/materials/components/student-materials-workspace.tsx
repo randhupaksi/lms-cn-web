@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { BookOpenText, CheckCircle2, ArrowRight } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, ErrorState } from "@/components/data-state";
@@ -24,6 +25,10 @@ import {
 } from "@/components/ui/skeleton-patterns";
 
 const PAGE_SIZE = 20;
+const MaterialRichEditor = dynamic(
+  () => import("@/features/materials/components/material-rich-editor").then((module) => module.MaterialRichEditor),
+  { ssr: false, loading: () => <div className="material-rich-editor-loading" aria-label="Memuat materi" /> },
+);
 export function StudentMaterialsWorkspace() {
   const courses = useAllCourses();
   const [courseFilter, setCourseFilter] = useState("all");
@@ -62,7 +67,7 @@ export function StudentMaterialsWorkspace() {
                 setPage(1);
                 setSelectedId("");
               }}
-              placeholder="Judul atau deskripsi"
+              placeholder="Cari judul atau ringkasan materi…"
             />
           </label>
           <label className="field-label">
@@ -199,7 +204,19 @@ export function StudentMaterialsWorkspace() {
                   </StatusBadge>
                 ) : null}
               </div>
-              <div className="learning-reader-body">{selected.content}</div>
+              <div className="learning-reader-body">
+                <MaterialRichEditor
+                  key={selected.id}
+                  value={selected.rich_content}
+                  plainText={selected.content}
+                  materialId={selected.id}
+                  readOnly
+                  label={`Isi materi ${selected.title}`}
+                />
+                {selected.estimated_minutes ? (
+                  <p className="material-reading-time">Perkiraan waktu belajar {selected.estimated_minutes} menit</p>
+                ) : null}
+              </div>
               {selected.attachments?.length ? (
                 <div className="px-6 pb-6">
                   <MaterialAttachments

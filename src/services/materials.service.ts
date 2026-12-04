@@ -1,13 +1,15 @@
 import { apiClient } from "@/services/api/client";
 import type { ApiEnvelope, PaginatedEnvelope } from "@/types/api";
-import type { CourseMaterial, MaterialAttachment } from "@/types/lms";
+import type { CourseMaterial, MaterialAttachment, RichContentDocument } from "@/types/lms";
 
 export type MaterialInput = {
   course_id: string;
   title: string;
   description: string;
   content: string;
+  rich_content?: RichContentDocument;
   position: number;
+  estimated_minutes?: number;
 };
 
 export type MaterialFilter = { search?: string; status?: string; page?: number; per_page?: number };

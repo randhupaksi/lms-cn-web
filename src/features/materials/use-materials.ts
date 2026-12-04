@@ -3,10 +3,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as service from "@/services/materials.service";
 
 const keys = { all: ["materials"] as const };
-export function useMaterials(courseId?: string, filter: service.MaterialFilter = {}) {
+export function useMaterials(
+  courseId?: string,
+  filter: service.MaterialFilter = {},
+  enabled = true,
+) {
   return useQuery({
     queryKey: [...keys.all, courseId ?? "all", filter],
     queryFn: () => service.listMaterials(courseId, filter),
+    enabled,
   });
 }
 export function useSaveMaterial() {
@@ -20,16 +25,14 @@ export function useSaveMaterial() {
       input: service.MaterialInput;
     }) =>
       id ? service.updateMaterial(id, input) : service.createMaterial(input),
-    onSuccess: () =>
-      client.invalidateQueries({ queryKey: keys.all }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.all }),
   });
 }
 export function usePublishMaterial() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: service.publishMaterial,
-    onSuccess: () =>
-      client.invalidateQueries({ queryKey: keys.all }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.all }),
   });
 }
 export function useUploadMaterialAttachment() {
@@ -43,8 +46,13 @@ export function useUploadMaterialAttachment() {
 export function useDeleteMaterialAttachment() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ materialId, attachmentId }: { materialId: string; attachmentId: string }) =>
-      service.deleteMaterialAttachment(materialId, attachmentId),
+    mutationFn: ({
+      materialId,
+      attachmentId,
+    }: {
+      materialId: string;
+      attachmentId: string;
+    }) => service.deleteMaterialAttachment(materialId, attachmentId),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.all }),
   });
 }
@@ -52,7 +60,6 @@ export function useCompleteMaterial() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: service.completeMaterial,
-    onSuccess: () =>
-      client.invalidateQueries({ queryKey: keys.all }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.all }),
   });
 }

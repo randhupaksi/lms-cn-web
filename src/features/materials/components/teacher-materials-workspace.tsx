@@ -1,9 +1,13 @@
 "use client";
 import { ActionButton } from "@/components/ui/action-button";
 import { useState, type FormEvent } from "react";
+import dynamic from "next/dynamic";
 import { EmptyState, ErrorState } from "@/components/data-state";
 import { RoleBoundary } from "@/components/role-boundary";
-import { useAllCourses } from "@/features/academics";
+import {
+  courseSelectEmptyState,
+  useAllCourses,
+} from "@/features/academics";
 import {
   useMaterials,
   useDeleteMaterialAttachment,
@@ -11,7 +15,7 @@ import {
   useSaveMaterial,
   useUploadMaterialAttachment,
 } from "@/features/materials/use-materials";
-import type { CourseMaterial, MaterialAttachment } from "@/types/lms";
+import type { CourseMaterial, MaterialAttachment, RichContentDocument } from "@/types/lms";
 import { PageHeader } from "@/components/ui/page-header";
 import { BookOpenText, Plus, Pencil, Send } from "lucide-react";
 import { RadixSelectField } from "@/components/ui/radix-select";
@@ -21,18 +25,40 @@ import { Pagination } from "@/components/ui/pagination";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { MaterialAttachments } from "@/features/materials/components/material-attachments";
+import { LearningWorkbookPanel } from "@/features/materials/components/learning-workbook-panel";
 import {
   FilterOptionsSkeleton,
   RecordListSkeleton,
 } from "@/components/ui/skeleton-patterns";
 import { useToast } from "@/providers/toast-provider";
+import { useAuth } from "@/providers/auth-provider";
 const PAGE_SIZE = 20;
 const MAX_ATTACHMENT_COUNT = 5;
 const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
 const MAX_ATTACHMENT_TOTAL_BYTES = 20 * 1024 * 1024;
-const emptyForm = { title: "", description: "", content: "", position: 1 };
+type MaterialFormState = {
+  title: string;
+  description: string;
+  content: string;
+  rich_content?: RichContentDocument;
+  position: number;
+  estimated_minutes: number;
+};
+const emptyForm: MaterialFormState = {
+  title: "",
+  description: "",
+  content: "",
+  rich_content: { type: "doc", content: [{ type: "paragraph" }] } as RichContentDocument,
+  position: 1,
+  estimated_minutes: 5,
+};
+const MaterialRichEditor = dynamic(
+  () => import("@/features/materials/components/material-rich-editor").then((module) => module.MaterialRichEditor),
+  { ssr: false, loading: () => <div className="material-rich-editor-loading" aria-label="Menyiapkan editor materi" /> },
+);
 export function TeacherMaterialsWorkspace() {
   const { success: notifySuccess } = useToast();
+  const { user } = useAuth();
   const [editorOpen, setEditorOpen] = useState(false);
   const courses = useAllCourses();
   const [courseFilter, setCourseFilter] = useState("all");
@@ -41,11 +67,12 @@ export function TeacherMaterialsWorkspace() {
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
   const [editingId, setEditingId] = useState<string>();
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState<MaterialFormState>(emptyForm);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [attachments, setAttachments] = useState<MaterialAttachment[]>([]);
   const [attachmentSelectionError, setAttachmentSelectionError] = useState("");
   const [isUploadingAttachments, setIsUploadingAttachments] = useState(false);
+  const [formError, setFormError] = useState("");
   const materials = useMaterials(
     courseFilter === "all" ? undefined : courseFilter,
     {
@@ -68,11 +95,14 @@ export function TeacherMaterialsWorkspace() {
     setAttachments(item.attachments ?? []);
     setSelectedFiles([]);
     setAttachmentSelectionError("");
+    setFormError("");
     setForm({
       title: item.title,
       description: item.description,
       content: item.content,
+      rich_content: item.rich_content ?? undefined,
       position: item.position,
+      estimated_minutes: item.estimated_minutes || 5,
     });
   }
   function reset() {
@@ -81,6 +111,7 @@ export function TeacherMaterialsWorkspace() {
     setAttachments([]);
     setSelectedFiles([]);
     setAttachmentSelectionError("");
+    setFormError("");
     uploadAttachment.reset();
     setEditorOpen(false);
   }
@@ -126,9 +157,47 @@ export function TeacherMaterialsWorkspace() {
       },
     );
   }
+  async function uploadInlineImage(file: File) {
+    if (!targetCourseId) throw new Error("Pilih course sebelum menyisipkan gambar.");
+    if (!form.content.trim()) throw new Error("Tulis isi materi terlebih dahulu sebelum menyisipkan gambar.");
+    const currentBytes = attachments.reduce((total, item) => total + item.size_bytes, 0);
+    if (attachments.length + selectedFiles.length >= MAX_ATTACHMENT_COUNT) {
+      throw new Error("Satu materi maksimal memiliki 5 lampiran.");
+    }
+    if (currentBytes + selectedFiles.reduce((total, item) => total + item.size, 0) + file.size > MAX_ATTACHMENT_TOTAL_BYTES) {
+      throw new Error("Total ukuran lampiran satu materi maksimal 20 MiB.");
+    }
+    setIsUploadingAttachments(true);
+    try {
+      let materialId = editingId;
+      if (!materialId) {
+        const material = await save.mutateAsync({
+          input: { ...form, course_id: targetCourseId },
+        });
+        materialId = material.id;
+        setEditingId(material.id);
+        setForm((current) => ({
+          ...current,
+          content: material.content,
+          rich_content: material.rich_content ?? current.rich_content,
+        }));
+        setAttachments(material.attachments ?? []);
+      }
+      const uploaded = await uploadAttachment.mutateAsync({ materialId, file });
+      setAttachments((current) => current.some((item) => item.id === uploaded.id) ? current : [...current, uploaded]);
+      return { attachmentId: uploaded.id, materialId };
+    } finally {
+      setIsUploadingAttachments(false);
+    }
+  }
   function submit(event: FormEvent) {
     event.preventDefault();
+    setFormError("");
     if (!targetCourseId || attachmentSelectionError) return;
+    if (!form.title.trim() || !form.content.trim()) {
+      setFormError("Judul dan isi materi perlu diisi sebelum draft disimpan.");
+      return;
+    }
     const pendingFiles = [...selectedFiles];
     save.mutate(
       { id: editingId, input: { ...form, course_id: targetCourseId } },
@@ -140,7 +209,9 @@ export function TeacherMaterialsWorkspace() {
             title: material.title,
             description: material.description,
             content: material.content,
+            rich_content: material.rich_content ?? undefined,
             position: material.position,
+            estimated_minutes: material.estimated_minutes || 5,
           });
           setAttachments(material.attachments ?? []);
           if (pendingFiles.length === 0) {
@@ -207,6 +278,7 @@ export function TeacherMaterialsWorkspace() {
             </Button>
           }
         />
+        <LearningWorkbookPanel />
         {editorOpen ? (
           <FormDialog
             id="material-editor"
@@ -249,8 +321,18 @@ export function TeacherMaterialsWorkspace() {
                 <RadixSelectField
                   value={targetCourseId}
                   onValueChange={setTargetCourseId}
-                  placeholder="Pilih course"
+                  placeholder="Pilih course untuk materi ini"
                   options={courseOptions}
+                  disabled={
+                    courseOptions.length === 0 &&
+                    (courses.isLoading || courses.isError)
+                  }
+                  emptyState={
+                    courseOptions.length === 0 &&
+                    (courses.isLoading || courses.isError)
+                      ? null
+                      : courseSelectEmptyState(user?.role, "materi")
+                  }
                 />
               </label>
               <label className="field-label md:col-span-2">
@@ -274,18 +356,18 @@ export function TeacherMaterialsWorkspace() {
                   placeholder="Ringkasan singkat materi untuk siswa…"
                 />
               </label>
-              <label className="field-label md:col-span-2">
-                Konten
-                <textarea
-                  className="field-input min-h-48"
-                  value={form.content}
-                  onChange={(e) =>
-                    setForm({ ...form, content: e.target.value })
-                  }
-                  placeholder="Tulis materi pembelajaran, contoh, dan penjelasan utama…"
-                  required
+              <section className="field-label md:col-span-2" aria-label="Konten materi">
+                <span>Konten materi</span>
+                <MaterialRichEditor
+                  value={form.rich_content}
+                  plainText={form.content}
+                  materialId={editingId}
+                  onChange={(document, content) => setForm((current) => ({ ...current, rich_content: document as RichContentDocument, content }))}
+                  onUploadImage={uploadInlineImage}
+                  disabled={save.isPending || isUploadingAttachments || !targetCourseId}
                 />
-              </label>
+              </section>
+              {formError ? <p className="text-sm text-danger md:col-span-2" role="alert">{formError}</p> : null}
               <label className="field-label md:col-span-2">
                 Lampiran gambar atau dokumen
                 <input
@@ -362,6 +444,19 @@ export function TeacherMaterialsWorkspace() {
                   onChange={(e) =>
                     setForm({ ...form, position: Number(e.target.value) })
                   }
+                  placeholder="Contoh: 1"
+                />
+              </label>
+              <label className="field-label max-w-48">
+                Perkiraan waktu belajar
+                <input
+                  className="field-input"
+                  type="number"
+                  min={1}
+                  max={240}
+                  value={form.estimated_minutes}
+                  onChange={(event) => setForm({ ...form, estimated_minutes: Number(event.target.value) })}
+                  placeholder="Contoh: 15 menit"
                 />
               </label>
             </form>
@@ -394,7 +489,7 @@ export function TeacherMaterialsWorkspace() {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Judul atau deskripsi"
+                placeholder="Cari judul atau ringkasan materi…"
               />
             </label>
             <label className="field-label">
@@ -420,7 +515,7 @@ export function TeacherMaterialsWorkspace() {
                   setStatus(v);
                   setPage(1);
                 }}
-                placeholder="Semua status"
+                placeholder="Semua status materi"
                 options={[
                   { value: "all", label: "Semua status" },
                   { value: "draft", label: "Draft" },
