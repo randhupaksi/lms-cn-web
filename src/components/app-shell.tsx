@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { ChevronRight, KeyRound, LogOut, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -53,7 +53,6 @@ export function AppShell({
   const school = useSchoolProfile();
   const { user, logout } = useAuth();
   const pathname = usePathname();
-  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState<boolean | null>(
     null,
@@ -156,7 +155,8 @@ export function AppShell({
     setLoggingOut(true);
     try {
       await logout();
-      router.replace("/login");
+    } catch {
+      // The protected layout shows a locked retry state until revocation is confirmed.
     } finally {
       setLoggingOut(false);
     }

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand-mark";
 import { useAuth } from "@/providers/auth-provider";
 import { useSchoolProfile } from "@/providers/school-provider";
+import { SessionRecoveryPanel } from "@/features/auth/components/session-recovery-panel";
 
 const learningSteps = [
   {
@@ -31,15 +32,25 @@ const learningSteps = [
 export function LoginWorkspace() {
   const school = useSchoolProfile();
   const router = useRouter();
-  const { login, sessionMessage } = useAuth();
+  const {
+    login,
+    isLoading: checkingSession,
+    sessionMessage,
+    sessionStatus,
+    logoutPending,
+    retrySession,
+    retryLogout,
+  } = useAuth();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [recovering, setRecovering] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (logoutPending) return;
     setError(null);
     setLoading(true);
     try {
@@ -49,6 +60,26 @@ export function LoginWorkspace() {
       setError("Identitas atau kata sandi tidak valid.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleSessionRetry() {
+    setRecovering(true);
+    try {
+      if (await retrySession()) router.replace("/dashboard");
+    } finally {
+      setRecovering(false);
+    }
+  }
+
+  async function handleLogoutRetry() {
+    setRecovering(true);
+    try {
+      await retryLogout();
+    } catch {
+      // The provider retains the locked state and recovery message.
+    } finally {
+      setRecovering(false);
     }
   }
 
@@ -123,7 +154,25 @@ export function LoginWorkspace() {
             </p>
           </div>
 
-          <form
+          {sessionStatus === "unavailable" ? (
+            <SessionRecoveryPanel
+              message={sessionMessage ?? "Sesi belum dapat diverifikasi."}
+              actionLabel="Coba verifikasi sesi lagi"
+              pending={recovering}
+              onRetry={() => void handleSessionRetry()}
+            />
+          ) : null}
+          {logoutPending ? (
+            <SessionRecoveryPanel
+              message={sessionMessage ?? "Server belum mengonfirmasi pengakhiran sesi."}
+              actionLabel="Coba lagi mengakhiri sesi"
+              pending={recovering}
+              onRetry={() => void handleLogoutRetry()}
+            />
+          ) : null}
+
+          {!logoutPending ? (
+            <form
             className="space-y-5"
             aria-label="Formulir masuk"
             onSubmit={handleSubmit}
@@ -169,7 +218,7 @@ export function LoginWorkspace() {
               </span>
             </div>
 
-            {error || sessionMessage ? (
+            {error || (sessionMessage && sessionStatus === "anonymous") ? (
               <div
                 className="flex items-start gap-3 rounded-2xl border border-danger/20 bg-danger-soft px-4 py-3 text-sm text-danger"
                 role="alert"
@@ -179,10 +228,15 @@ export function LoginWorkspace() {
               </div>
             ) : null}
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={loading || checkingSession || logoutPending}
+            >
               <LogIn size={17} /> {loading ? "Memverifikasi…" : "Masuk ke LMS"}
             </Button>
-          </form>
+            </form>
+          ) : null}
           <div className="mt-6 flex items-center justify-center gap-2 border-t border-border pt-5 text-xs text-muted">
             <LockKeyhole size={14} /> Gunakan akun yang diberikan sekolah.
           </div>

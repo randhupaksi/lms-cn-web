@@ -20,8 +20,10 @@ export async function getCurrentUser() {
   return response.data.data;
 }
 
-export async function logout() {
-  await apiClient.post("/auth/logout");
+export async function logout(accessToken: string) {
+  await apiClient.post("/auth/logout", undefined, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
 }
 
 export async function changePassword(input: {

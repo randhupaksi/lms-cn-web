@@ -23,7 +23,10 @@ async function prepareUnauthenticatedPage(page: Page) {
   );
 }
 
-function sessionEnvelope(mustChangePassword: boolean) {
+function sessionEnvelope(
+  mustChangePassword: boolean,
+  role: "superadmin" | "principal" | "curriculum" | "admin" | "teacher" | "student" = "student",
+) {
   const now = "2026-01-01T00:00:00Z";
   return {
     success: true,
@@ -35,7 +38,7 @@ function sessionEnvelope(mustChangePassword: boolean) {
         id: "synthetic-e2e-user",
         identifier: "e2e.student",
         full_name: "Siswa Uji",
-        role: "student",
+        role,
         status: "active",
         must_change_password: mustChangePassword,
         created_at: now,
@@ -43,6 +46,44 @@ function sessionEnvelope(mustChangePassword: boolean) {
       },
     },
   };
+}
+
+async function prepareAuthenticatedPage(
+  page: Page,
+  role: "superadmin" | "principal" | "curriculum" | "admin" | "teacher" | "student",
+  logoutStatuses: number[] = [200],
+) {
+  let logoutCalls = 0;
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth/refresh")) {
+      return route.fulfill({ json: sessionEnvelope(false, role) });
+    }
+    if (path.endsWith("/auth/logout")) {
+      const status = logoutStatuses[Math.min(logoutCalls, logoutStatuses.length - 1)];
+      logoutCalls += 1;
+      return route.fulfill({
+        status,
+        json: {
+          success: status < 400,
+          message: status < 400 ? "Logout confirmed." : "Temporary logout failure.",
+          data: null,
+        },
+      });
+    }
+    if (path.endsWith("/school-profile")) {
+      return route.fulfill({ json: schoolProfile });
+    }
+    return route.fulfill({
+      json: {
+        success: true,
+        message: "OK",
+        data: [],
+        meta: { page: 1, per_page: 20, total: 0, total_pages: 0 },
+      },
+    });
+  });
+  return () => logoutCalls;
 }
 
 function getLoginForm(page: Page) {
@@ -104,10 +145,9 @@ test("keeps the signed-in page open when token refresh hits a temporary server e
 
   await expect(page).toHaveURL(/\/student\/materials$/);
   await expect(
-    page
-      .getByRole("alert")
-      .filter({ hasText: "Materi belum dapat dimuat." }),
+    page.getByRole("alert").filter({ hasText: "Sesi belum dapat diperbarui" }),
   ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Coba verifikasi sesi lagi" })).toBeVisible();
   await expect(page.getByText(/Synthetic temporary outage/)).toHaveCount(0);
   expect(refreshCalls).toBe(2);
   expect(materialCalls).toBe(1);
@@ -413,4 +453,76 @@ test("restores a student session and cancels an image preview when leaving its m
   } finally {
     pendingPreview.resolve();
   }
+});
+
+test("keeps a protected route locked and retries a temporary initial refresh failure", async ({ page }) => {
+  let refreshCalls = 0;
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth/refresh")) {
+      refreshCalls += 1;
+      return route.fulfill(
+        refreshCalls === 1
+          ? { status: 503, json: { success: false, message: "Temporary outage." } }
+          : { json: sessionEnvelope(false, "student") },
+      );
+    }
+    if (path.endsWith("/school-profile")) return route.fulfill({ json: schoolProfile });
+    return route.fulfill({
+      json: { success: true, message: "OK", data: [], meta: { page: 1, per_page: 20, total: 0, total_pages: 0 } },
+    });
+  });
+
+  await page.goto("/student/materials");
+  await expect(page).toHaveURL(/\/student\/materials$/);
+  await expect(page.getByRole("alert").filter({ hasText: "Sesi belum dapat diverifikasi" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Coba verifikasi sesi lagi" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Coba verifikasi sesi lagi" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Sesi belum dapat diverifikasi" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Keluar" })).toBeVisible();
+  expect(refreshCalls).toBe(2);
+});
+
+test("keeps logout pending after an API failure and clears it after a successful retry", async ({ page }) => {
+  const logoutCalls = await prepareAuthenticatedPage(page, "teacher", [503, 200]);
+  await page.goto("/teacher/materials");
+  await page.getByRole("button", { name: "Keluar" }).click();
+
+  await expect(page.getByRole("alert").filter({ hasText: "Server belum mengonfirmasi pengakhiran sesi" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Coba lagi mengakhiri sesi" })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Formulir masuk" })).toHaveCount(0);
+  expect(logoutCalls()).toBe(1);
+
+  await page.getByRole("button", { name: "Coba lagi mengakhiri sesi" }).click();
+  await expect(page.getByRole("heading", { name: "Selamat Datang!" })).toBeVisible();
+  await expect(page.getByText("Sesi telah diakhiri. Silakan masuk kembali.")).toBeVisible();
+  expect(logoutCalls()).toBe(2);
+});
+
+test("shows logout as complete only after the API confirms revocation", async ({ page }) => {
+  const logoutCalls = await prepareAuthenticatedPage(page, "teacher", [200]);
+  await page.goto("/teacher/materials");
+  await page.getByRole("button", { name: "Keluar" }).click();
+
+  await expect(page.getByRole("heading", { name: "Selamat Datang!" })).toBeVisible();
+  await expect(page.getByText("Sesi telah diakhiri. Silakan masuk kembali.")).toBeVisible();
+  expect(logoutCalls()).toBe(1);
+});
+
+test("preserves the shared teacher results route for an oversight role", async ({ page }) => {
+  await prepareAuthenticatedPage(page, "principal");
+  await page.goto("/teacher/results");
+
+  await expect(page.getByRole("heading", { name: "Hasil ujian" })).toBeVisible();
+  await expect(page.getByText("Akun Anda tidak memiliki izin untuk membuka bagian ini.")).toHaveCount(0);
+});
+
+test("blocks a nonstudent role from the student materials route", async ({ page }) => {
+  await prepareAuthenticatedPage(page, "teacher");
+  await page.goto("/student/materials");
+
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Akun Anda tidak memiliki izin untuk membuka bagian ini." }),
+  ).toBeVisible();
 });

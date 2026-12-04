@@ -1,8 +1,10 @@
 import axios from "axios";
 import { publicEnv } from "@/config/public-env";
 import {
+  clearAccessToken,
   getAccessToken,
   invalidateSession,
+  reportSessionRefreshUnavailable,
   setAccessToken,
 } from "@/lib/auth-session";
 import type { ApiEnvelope, Session } from "@/types/api";
@@ -50,15 +52,16 @@ apiClient.interceptors.response.use(undefined, async (error) => {
   request._retry = true;
   const session = await refreshAuthSession().catch((refreshError: unknown) => {
     // Only a definitive rejection means the refresh cookie is no longer valid.
-    // A timeout or 5xx response should leave the signed-in UI intact so users
-    // can retry their work when the service is reachable again.
+    // Temporary failures lock the UI and keep the refresh cookie for a retry.
     if (axios.isAxiosError(refreshError) && refreshError.response?.status === 401) {
       invalidateSession();
+    } else {
+      clearAccessToken();
+      reportSessionRefreshUnavailable();
     }
-    return null;
+    throw refreshError;
   });
-  const token = session?.access_token;
-  if (!token) return Promise.reject(error);
+  const token = session.access_token;
   request.headers.Authorization = `Bearer ${token}`;
   return apiClient(request);
 });

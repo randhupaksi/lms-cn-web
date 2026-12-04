@@ -4,8 +4,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { AppShellSkeleton } from "@/components/app-shell-skeleton";
+import { RoleRouteBoundary } from "@/components/role-boundary";
 import { useAuth } from "@/providers/auth-provider";
 import { ProtectedRouteSkeleton } from "./route-skeleton";
+import { SessionRecoveryPanel } from "@/features/auth/components/session-recovery-panel";
 import {
   ChangePasswordDialog,
 } from "@/features/auth/components/change-password-dialog";
@@ -17,7 +19,15 @@ import {
 export default function ProtectedLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
-  const { user, isLoading } = useAuth();
+  const {
+    user,
+    isLoading,
+    isLogoutRetrying,
+    sessionStatus,
+    sessionMessage,
+    retrySession,
+    retryLogout,
+  } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const sidebarCollapsed = useSidebarCollapsedPreference();
@@ -27,14 +37,14 @@ export default function ProtectedLayout({
   const navigationTimer = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!isLoading && !user) router.replace("/login");
+    if (!isLoading && !user && sessionStatus === "anonymous") router.replace("/login");
     else if (
       !isLoading &&
       user?.must_change_password &&
       pathname !== "/dashboard"
     )
       router.replace("/dashboard");
-  }, [isLoading, user, router, pathname]);
+  }, [isLoading, user, sessionStatus, router, pathname]);
 
   useEffect(() => {
     function startNavigation(nextPath: string) {
@@ -99,6 +109,28 @@ export default function ProtectedLayout({
         <ProtectedRouteSkeleton pathname={pathname} />
       </AppShellSkeleton>
     );
+  if (!user && sessionStatus === "unavailable")
+    return (
+      <main className="flex min-h-screen items-center justify-center p-5">
+        <SessionRecoveryPanel
+          message={sessionMessage ?? "Sesi belum dapat diverifikasi."}
+          actionLabel="Coba verifikasi sesi lagi"
+          pending={isLoading}
+          onRetry={() => void retrySession()}
+        />
+      </main>
+    );
+  if (!user && sessionStatus === "logout-pending")
+    return (
+      <main className="flex min-h-screen items-center justify-center p-5">
+        <SessionRecoveryPanel
+          message={sessionMessage ?? "Server belum mengonfirmasi pengakhiran sesi."}
+          actionLabel="Coba lagi mengakhiri sesi"
+          pending={isLogoutRetrying}
+          onRetry={() => void retryLogout().catch(() => undefined)}
+        />
+      </main>
+    );
   if (!user) return null;
   if (navigationPath && navigationPath !== pathname)
     return (
@@ -114,7 +146,7 @@ export default function ProtectedLayout({
         onSidebarCollapsedChange={writeSidebarCollapsedPreference}
         onChangePassword={() => setChangePasswordRequested(true)}
       >
-        {children}
+        <RoleRouteBoundary pathname={pathname}>{children}</RoleRouteBoundary>
       </AppShell>
       {passwordChangeRequired || changePasswordRequested ? (
         <ChangePasswordDialog
