@@ -322,10 +322,22 @@ test("lets a teacher choose an exam date with the keyboard inside the form dialo
   await expect(page.getByRole("gridcell").filter({ has: page.locator("button:focus") })).toHaveCount(1);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
+  const examDialog = page.getByRole("dialog", { name: "Buat ujian baru" });
   await expect(trigger).toHaveAccessibleName(/^Mulai ujian · WIB, \d/);
+  await expect(page.getByRole("grid")).toHaveCount(0);
+  await expect(examDialog).toBeVisible();
+  await expect(trigger).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("grid")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("grid")).toHaveCount(0);
+  await expect(examDialog).toBeVisible();
   await expect(trigger).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(examDialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Buat ujian" })).toBeFocused();
 });
 
 test("keeps the login form usable without horizontal overflow on mobile", async ({
