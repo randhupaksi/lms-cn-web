@@ -5,7 +5,6 @@ import {
   BookOpenText,
   CalendarDays,
   ChartNoAxesCombined,
-  ClipboardCheck,
   ClipboardList,
   CircleHelp,
   Database,
@@ -26,6 +25,12 @@ export type NavigationItem = {
   group: string;
 };
 
+export type BreadcrumbItem = {
+  label: string;
+  href?: Route;
+  current?: boolean;
+};
+
 export const navigation: Record<UserRole, NavigationItem[]> = {
   superadmin: [
     {
@@ -38,12 +43,6 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
       href: "/superadmin/exams",
       label: "Kesiapan ujian",
       icon: BookOpenCheck,
-      group: "Pengawasan sekolah",
-    },
-    {
-      href: "/governance/requests",
-      label: "Kotak keputusan",
-      icon: ClipboardCheck,
       group: "Pengawasan sekolah",
     },
     {
@@ -138,12 +137,6 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
       icon: ShieldCheck,
       group: "Operasional",
     },
-    {
-      href: "/governance/requests",
-      label: "Pengajuan jadwal",
-      icon: ClipboardCheck,
-      group: "Koordinasi sekolah",
-    },
   ],
   principal: [
     {
@@ -156,12 +149,6 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
       href: "/principal/exams",
       label: "Kesiapan ujian",
       icon: BookOpenCheck,
-      group: "Kepemimpinan sekolah",
-    },
-    {
-      href: "/governance/requests",
-      label: "Kotak keputusan",
-      icon: ClipboardCheck,
       group: "Kepemimpinan sekolah",
     },
     {
@@ -221,7 +208,7 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
   ],
   curriculum: [
     { href: "/dashboard", label: "Ringkasan kurikulum", icon: LayoutDashboard, group: "Koordinasi akademik" },
-    { href: "/admin/academics", label: "Struktur akademik", icon: School, group: "Koordinasi akademik" },
+    { href: "/admin/academics", label: "Akademik", icon: School, group: "Koordinasi akademik" },
     { href: "/curriculum/exams", label: "Kesiapan ujian", icon: BookOpenCheck, group: "Koordinasi akademik" },
     { href: "/curriculum/calendar", label: "Jadwal ujian", icon: CalendarDays, group: "Koordinasi akademik" },
     { href: "/curriculum/quality", label: "Kualitas data", icon: Database, group: "Koordinasi akademik" },
@@ -232,7 +219,6 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
     { href: "/teacher/exams", label: "Ujian", icon: GraduationCap, group: "Pengajaran saya" },
     { href: "/teacher/results", label: "Hasil", icon: School, group: "Pengajaran saya" },
     { href: "/teacher/monitoring", label: "Monitoring", icon: Activity, group: "Pengajaran saya" },
-    { href: "/governance/requests", label: "Pengajuan jadwal", icon: ClipboardCheck, group: "Koordinasi sekolah" },
   ],
   teacher: [
     {
@@ -281,12 +267,6 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
       icon: School,
       group: "Evaluasi",
     },
-    {
-      href: "/governance/requests",
-      label: "Pengajuan jadwal",
-      icon: ClipboardCheck,
-      group: "Koordinasi sekolah",
-    },
   ],
   student: [
     {
@@ -333,3 +313,96 @@ export const roleLabels: Record<UserRole, string> = {
   teacher: "Guru",
   student: "Siswa",
 };
+
+const detailRoutes: {
+  matches: (role: UserRole, pathname: string) => boolean;
+  parentHref: Route;
+  fallback: string;
+}[] = [
+  {
+    matches: (role, pathname) =>
+      (role === "teacher" || role === "curriculum") &&
+      /^\/teacher\/exams\/[^/]+$/.test(pathname),
+    parentHref: "/teacher/exams",
+    fallback: "Detail ujian",
+  },
+  {
+    matches: (role, pathname) =>
+      role === "student" && /^\/student\/receipts\/[^/]+$/.test(pathname),
+    parentHref: "/student/exams",
+    fallback: "Bukti pengumpulan",
+  },
+];
+
+export function resolveBreadcrumbs(
+  role: UserRole,
+  pathname: string,
+  detailTitle?: string,
+  context?: { view?: string | null; category?: string | null },
+): BreadcrumbItem[] {
+  const items = navigation[role];
+  const dashboard = items.find(({ href }) => href === "/dashboard");
+  const dashboardLink = dashboard
+    ? { label: dashboard.label, href: dashboard.href }
+    : null;
+
+  if (pathname === "/admin/academics") {
+    const academic = items.find(({ href }) => href === pathname);
+    const academicTitle = academic?.label ?? "Akademik";
+    const dashboardCrumb = dashboard ? [dashboardLink!] : [];
+    const academicHref = "/admin/academics?view=courses" as Route;
+    // Mirrors the academics page, which opens the course list for every role.
+    const view = context?.view ?? "courses";
+    if (view === "structure") {
+      const categoryLabels: Record<string, string> = {
+        years: "Tahun ajaran",
+        classes: "Kelas",
+        subjects: "Mata pelajaran",
+      };
+      const requestedCategory = context?.category ?? "";
+      const category = categoryLabels[requestedCategory] ? requestedCategory : "years";
+      const categoryLabel = categoryLabels[category];
+      if (category === "years") {
+        return [...dashboardCrumb, { label: academicTitle, href: academicHref }, { label: categoryLabel, current: true }];
+      }
+      return [
+        ...dashboardCrumb,
+        { label: academicTitle, href: academicHref },
+        { label: "Kelola struktur", href: "/admin/academics?view=structure&category=years" as Route },
+        { label: categoryLabel, current: true },
+      ];
+    }
+    if (view === "members") {
+      return [...dashboardCrumb, { label: academicTitle, href: academicHref }, { label: "Guru & siswa course", current: true }];
+    }
+    return [...dashboardCrumb, { label: "Daftar course", current: true }];
+  }
+
+  const detailRoute = detailRoutes.find(({ matches }) =>
+    matches(role, pathname),
+  );
+  if (detailRoute) {
+    const parent = items.find(({ href }) => href === detailRoute.parentHref);
+    if (parent) {
+      return [
+        ...(dashboard && dashboard.href !== parent.href ? [dashboardLink!] : []),
+        { label: parent.label, href: parent.href },
+        {
+          label: detailTitle?.trim() || detailRoute.fallback,
+          current: true,
+        },
+      ];
+    }
+    return [{ label: detailRoute.fallback, current: true }];
+  }
+
+  const current = items.find(({ href }) => href === pathname);
+  if (!current) return [{ label: "Akun", current: true }];
+  if (current.href === "/dashboard")
+    return [{ label: current.label, current: true }];
+
+  return [
+    ...(dashboard ? [dashboardLink!] : []),
+    { label: current.label, current: true },
+  ];
+}

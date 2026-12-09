@@ -1,9 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { createContext, useCallback, useContext, type ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronRight, KeyRound, LogOut, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -11,7 +11,25 @@ import { BrandMark } from "@/components/brand-mark";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/providers/auth-provider";
 import { useSchoolProfile } from "@/providers/school-provider";
-import { navigation, roleLabels, type NavigationItem } from "./app-navigation";
+import {
+  navigation,
+  resolveBreadcrumbs,
+  roleLabels,
+} from "./app-navigation";
+
+type BreadcrumbTitleSetter = (pathname: string, title: string | null) => void;
+const BreadcrumbTitleContext = createContext<BreadcrumbTitleSetter | null>(null);
+
+export function usePageBreadcrumbTitle(title?: string | null) {
+  const pathname = usePathname();
+  const setTitle = useContext(BreadcrumbTitleContext);
+
+  useEffect(() => {
+    if (!setTitle) return;
+    setTitle(pathname, title?.trim() || null);
+    return () => setTitle(pathname, null);
+  }, [pathname, setTitle, title]);
+}
 
 function getInitials(name: string) {
   return name
@@ -25,16 +43,6 @@ function getInitials(name: string) {
 function isNavigationActive(pathname: string, href: string) {
   if (href === "/dashboard") return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
-}
-
-function resolvePageLocation(pathname: string, items: NavigationItem[]) {
-  const item = [...items]
-    .sort((a, b) => b.href.length - a.href.length)
-    .find(({ href }) => isNavigationActive(pathname, href));
-  return {
-    group: item?.group ?? "Akun",
-    title: item?.label ?? "Citra Negara LMS",
-  };
 }
 
 const MOBILE_VIEWPORT_QUERY = "(max-width: 1023px)";
@@ -53,11 +61,22 @@ export function AppShell({
   const school = useSchoolProfile();
   const { user, logout } = useAuth();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState<boolean | null>(
     null,
   );
   const [isLoggingOut, setLoggingOut] = useState(false);
+  const [registeredTitle, setRegisteredTitle] = useState<{
+    pathname: string;
+    title: string;
+  } | null>(null);
+  const registerTitle = useCallback<BreadcrumbTitleSetter>((path, title) => {
+    setRegisteredTitle((current) => {
+      if (title) return { pathname: path, title };
+      return current?.pathname === path ? null : current;
+    });
+  }, []);
   const sidebarRef = useRef<HTMLElement>(null);
   const sidebarToggleRef = useRef<HTMLButtonElement>(null);
 
@@ -149,7 +168,12 @@ export function AppShell({
 
   const items = navigation[user.role];
   const roleLabel = roleLabels[user.role];
-  const pageLocation = resolvePageLocation(pathname, items);
+  const breadcrumbItems = resolveBreadcrumbs(
+    user.role,
+    pathname,
+    registeredTitle?.pathname === pathname ? registeredTitle.title : undefined,
+    { view: searchParams.get("view"), category: searchParams.get("category") },
+  );
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -343,31 +367,37 @@ export function AppShell({
               aria-label="Lokasi halaman"
               className="workspace-breadcrumb min-w-0"
             >
-              <Link
-                href="/dashboard"
-                className="workspace-breadcrumb-school hidden shrink-0 lg:inline"
-              >
-                {school.school_name}
-              </Link>
-              <ChevronRight
-                className="hidden shrink-0 lg:block"
-                size={14}
-                aria-hidden="true"
-              />
-              <span className="workspace-breadcrumb-section hidden shrink-0 sm:inline">
-                {pageLocation.group}
-              </span>
-              <ChevronRight
-                className="hidden shrink-0 sm:block"
-                size={14}
-                aria-hidden="true"
-              />
-              <span
-                aria-current="page"
-                className="truncate font-semibold text-foreground"
-              >
-                {pageLocation.title}
-              </span>
+              <ol className="workspace-breadcrumb-list">
+                {breadcrumbItems.map((item, index) => (
+                  <li
+                    className="workspace-breadcrumb-item"
+                    key={`${item.href ?? "current"}-${index}`}
+                  >
+                    {index > 0 ? (
+                      <ChevronRight
+                        className="shrink-0 text-muted"
+                        size={14}
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                    {item.href ? (
+                      <Link
+                        href={item.href}
+                        className="workspace-breadcrumb-link"
+                      >
+                        {item.label}
+                      </Link>
+                    ) : (
+                      <span
+                        aria-current="page"
+                        className="workspace-breadcrumb-current font-semibold text-foreground"
+                      >
+                        {item.label}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ol>
             </nav>
           </div>
 
@@ -385,7 +415,9 @@ export function AppShell({
         </header>
 
         <main id="main-content" className="workspace-content" tabIndex={-1}>
-          {children}
+          <BreadcrumbTitleContext.Provider value={registerTitle}>
+            {children}
+          </BreadcrumbTitleContext.Provider>
         </main>
       </div>
     </div>

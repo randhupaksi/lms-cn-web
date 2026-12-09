@@ -13,6 +13,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { useCourseMembers } from "@/features/academics";
 import { useConfigureExam, useExam } from "@/features/exams/use-exams";
 import { useQuestions } from "@/features/questions";
+import { usePageBreadcrumbTitle } from "@/components/app-shell";
 import {
   ExamConfigurationSkeleton,
   MemberListSkeleton,
@@ -21,6 +22,7 @@ import {
 
 export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
   const exam = useExam(examId);
+  usePageBreadcrumbTitle(exam.data?.title);
   const configuration = useConfigureExam(examId);
   const [questionSearch, setQuestionSearch] = useState("");
   const [questionPage, setQuestionPage] = useState(1);

@@ -1565,6 +1565,21 @@ input[type="password"]::-ms-clear {
   background: hsl(var(--primary-soft) / 0.55);
   transform: none;
 }
+.course-member-list {
+  scrollbar-color: hsl(var(--scrollbar-thumb)) transparent;
+  scrollbar-width: thin;
+}
+.course-member-list::-webkit-scrollbar {
+  width: 0.45rem;
+  height: 0.45rem;
+}
+.course-member-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.course-member-list::-webkit-scrollbar-thumb {
+  border-color: transparent;
+  background-clip: padding-box;
+}
 
 .button-primary,
 .button-secondary,
@@ -2356,21 +2371,46 @@ input[type="password"]::-ms-clear {
   border-radius: 0;
 }
 .workspace-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  flex: 1 1 auto;
+  max-width: 100%;
+  min-width: 0;
   color: hsl(var(--muted));
   font-size: var(--text-small);
 }
-.workspace-breadcrumb-school {
-  color: hsl(var(--primary));
-  font-weight: 750;
+.workspace-breadcrumb-list {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.workspace-breadcrumb-section {
-  color: hsl(var(--muted));
+.workspace-breadcrumb-item {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: var(--space-2);
 }
-.workspace-breadcrumb a:hover {
+.workspace-breadcrumb-link {
+  display: inline-block;
+  min-width: 0;
+  max-width: min(58vw, 32rem);
   color: hsl(var(--primary));
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.workspace-breadcrumb-link:hover {
+  text-decoration: underline;
+}
+.workspace-breadcrumb-current {
+  display: inline-block;
+  min-width: 0;
+  max-width: min(58vw, 32rem);
+  overflow-wrap: anywhere;
 }
 .workspace-topbar .workspace-user {
   border: 0;
@@ -4130,6 +4170,25 @@ td.skeleton-align-center .skeleton-action-group {
     background-color var(--motion-normal),
     border-color var(--motion-normal);
 }
+.data-table .row-action {
+  width: var(--space-11);
+  min-width: var(--space-11);
+  height: var(--space-11);
+  min-height: var(--space-11);
+}
+.data-table .row-action svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+.row-action:focus-visible {
+  outline: 2px solid hsl(var(--focus));
+  outline-offset: 2px;
+}
+.row-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  box-shadow: none;
+}
 .row-action:hover:not(:disabled),
 .row-action[aria-pressed="true"] {
   color: hsl(var(--primary));
@@ -4141,7 +4200,9 @@ td.skeleton-align-center .skeleton-action-group {
   background: hsl(var(--accent-blue-soft));
   color: hsl(var(--accent-blue));
 }
-.row-action-info:hover:not(:disabled) {
+.row-action-info:hover:not(:disabled),
+.row-action-info:active:not(:disabled),
+.row-action-info[aria-pressed="true"] {
   border-color: hsl(var(--accent-blue) / 0.44);
   background: hsl(var(--accent-blue-soft));
   color: hsl(var(--accent-blue));
@@ -4151,17 +4212,33 @@ td.skeleton-align-center .skeleton-action-group {
   background: hsl(var(--success-soft));
   color: hsl(var(--success));
 }
-.row-action-success:hover:not(:disabled) {
+.row-action-success:hover:not(:disabled),
+.row-action-success:active:not(:disabled),
+.row-action-success[aria-pressed="true"] {
   border-color: hsl(var(--success) / 0.44);
   background: hsl(var(--success-soft));
   color: hsl(var(--success));
+}
+.row-action-warning {
+  border-color: hsl(var(--warning) / 0.32);
+  background: hsl(var(--warning-soft));
+  color: hsl(var(--warning));
+}
+.row-action-warning:hover:not(:disabled),
+.row-action-warning:active:not(:disabled),
+.row-action-warning[aria-pressed="true"] {
+  border-color: hsl(var(--warning) / 0.56);
+  background: hsl(var(--warning-soft));
+  color: hsl(var(--warning));
 }
 .row-action-danger {
   border-color: hsl(var(--danger) / 0.24);
   background: hsl(var(--danger-soft));
   color: hsl(var(--danger));
 }
-.row-action-danger:hover:not(:disabled) {
+.row-action-danger:hover:not(:disabled),
+.row-action-danger:active:not(:disabled),
+.row-action-danger[aria-pressed="true"] {
   color: hsl(var(--danger));
   border-color: hsl(var(--danger) / 0.44);
   background: hsl(var(--danger-soft));
