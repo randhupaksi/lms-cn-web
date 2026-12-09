@@ -16,7 +16,6 @@ import {
 import { DashboardSectionsSkeleton } from "@/features/analytics/components/dashboard-skeletons";
 import {
   CalendarWorkspaceSkeleton,
-  DecisionListSkeleton,
   QualityWorkspaceSkeleton,
   ReportsTableSkeleton,
   SettingsHistorySkeleton,
@@ -358,13 +357,6 @@ export function ProtectedRouteSkeleton({ pathname }: { pathname: string }) {
         <ProtectedPageHeaderSkeleton withAction />
         <SettingsFormSkeleton />
         <SettingsHistorySkeleton />
-      </>
-    );
-  if (path === "/governance/requests")
-    return (
-      <>
-        <ProtectedPageHeaderSkeleton />
-        <DecisionListSkeleton />
       </>
     );
   if (path === "/admin/users")

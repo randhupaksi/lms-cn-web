@@ -60,36 +60,11 @@ export type GovernanceOverview = {
   courses: number;
   classes: number;
   active_attempts: number;
-  pending_requests: number;
   draft_results: number;
   exams: ExamReadiness[];
   exam_states: { key: string; count: number }[];
   quality: QualityGroup[];
   agenda: AgendaItem[];
-};
-export type ScheduleRequest = {
-  id: string;
-  exam_id: string;
-  exam_title: string;
-  course_name: string;
-  requester_id: string;
-  requester_name: string;
-  reviewer_name: string;
-  reason: string;
-  proposed_starts_at: string;
-  proposed_ends_at: string;
-  original_starts_at: string;
-  original_ends_at: string;
-  status: string;
-  decision_note: string;
-  created_at: string;
-  decided_at: string | null;
-};
-export type ScheduleInput = {
-  exam_id: string;
-  reason: string;
-  proposed_starts_at: string;
-  proposed_ends_at: string;
 };
 export type CourseReport = {
   id: string;
@@ -130,30 +105,14 @@ export const getOverview = () => get<GovernanceOverview>("overview");
 export const getQuality = () => get<QualityGroup[]>("quality");
 export const getExams = (
   params: { page?: number; search?: string; per_page?: number },
-  requestable = false,
-) => list<ExamReadiness>(requestable ? "request-exams" : "exams", params);
-export const getRequests = (params: { page?: number; status?: string }) =>
-  list<ScheduleRequest>("requests", params);
+) =>
+  list<ExamReadiness>("exams", params);
 export const getAgenda = (from: string, to: string) =>
   get<AgendaItem[]>("agenda", { from, to });
 export const getSettings = () => get<SchoolSettings>("settings");
 export const getSettingHistory = () => get<SettingChange[]>("settings/history");
 export const getReports = (params: ReportFilter) =>
   list<CourseReport>("reports", params);
-export async function createScheduleRequest(input: ScheduleInput) {
-  await apiClient.post("/governance/requests", input);
-}
-export async function decideScheduleRequest(input: {
-  id: string;
-  decision: "approved" | "rejected";
-  note: string;
-}) {
-  const { id, ...body } = input;
-  await apiClient.post(`/governance/requests/${id}/decision`, body);
-}
-export async function cancelScheduleRequest(id: string) {
-  await apiClient.post(`/governance/requests/${id}/cancel`);
-}
 export async function saveSettings(input: SettingsInput) {
   await apiClient.put("/governance/settings", input);
 }

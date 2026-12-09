@@ -33,9 +33,6 @@ export function schoolTime(value: string, dateOnly = false) {
     ...(dateOnly ? {} : { hour: "2-digit", minute: "2-digit" }),
   }).format(new Date(value));
 }
-export function inputToISO(value: string) {
-  return new Date(`${value}:00+07:00`).toISOString();
-}
 export function GovernanceBadge({ value }: { value: string }) {
   return (
     <StatusBadge

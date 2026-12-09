@@ -4,7 +4,6 @@ import {
   ArrowRight,
   BookOpenCheck,
   CalendarDays,
-  ClipboardCheck,
   RefreshCw,
   ShieldCheck,
   UsersRound,
@@ -79,12 +78,6 @@ export function ControlCenter() {
                 detail: "Sesi pengerjaan yang belum selesai",
                 icon: Activity,
               },
-              {
-                label: "Menunggu keputusan",
-                value: data.pending_requests,
-                detail: "Pengajuan perubahan jadwal",
-                icon: ClipboardCheck,
-              },
             ].map(({ label, value, detail, icon: Icon }) => (
               <div key={label} className="command-metric">
                 <span className="command-metric-icon">
@@ -140,16 +133,6 @@ export function ControlCenter() {
             eyebrow="Perlu perhatian"
             title="Mulai dari yang penting"
           >
-            <Link href="/governance/requests" className="command-priority">
-              <span className="command-priority-number">
-                {data.pending_requests}
-              </span>
-              <div>
-                <h3>Pengajuan jadwal</h3>
-                <p>Tinjau alasan, bandingkan waktu, lalu berikan keputusan.</p>
-              </div>
-              <ArrowRight size={20} aria-hidden="true" />
-            </Link>
             <Link
               href={principal ? "/principal/quality" : "/superadmin/quality"}
               className="command-priority"

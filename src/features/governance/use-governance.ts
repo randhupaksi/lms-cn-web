@@ -20,19 +20,14 @@ export function useQuality() {
     queryFn: service.getQuality,
   });
 }
-export function useReadiness(
-  params: { page?: number; search?: string; per_page?: number },
-  requestable = false,
-) {
+export function useReadiness(params: {
+  page?: number;
+  search?: string;
+  per_page?: number;
+}) {
   return useQuery({
-    queryKey: [...root, "exams", params, requestable],
-    queryFn: () => service.getExams(params, requestable),
-  });
-}
-export function useRequests(params: { page?: number; status?: string }) {
-  return useQuery({
-    queryKey: [...root, "requests", params],
-    queryFn: () => service.getRequests(params),
+    queryKey: [...root, "exams", params],
+    queryFn: () => service.getExams(params),
   });
 }
 export function useAgenda(from: string, to: string) {
@@ -88,12 +83,6 @@ function useGovernanceMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
     },
   });
 }
-export const useCreateScheduleRequest = () =>
-  useGovernanceMutation(service.createScheduleRequest);
-export const useDecideScheduleRequest = () =>
-  useGovernanceMutation(service.decideScheduleRequest);
-export const useCancelScheduleRequest = () =>
-  useGovernanceMutation(service.cancelScheduleRequest);
 export const useSaveSchoolSettings = () =>
   useGovernanceMutation(service.saveSettings);
 export function useExportSchoolReports() {

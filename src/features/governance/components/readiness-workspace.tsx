@@ -13,7 +13,6 @@ import {
   GovernanceBadge,
   QueryState,
   schoolTime,
-  WorkspaceLink,
 } from "./governance-shared";
 
 export function ReadinessWorkspace() {
@@ -26,11 +25,6 @@ export function ReadinessWorkspace() {
         eyebrow="Operasi ujian"
         title="Kesiapan sebelum pelaksanaan"
         description="Periksa kelengkapan, benturan jadwal kelas, dan status ujian dalam satu daftar."
-        actions={
-          <WorkspaceLink href="/governance/requests">
-            Tinjau pengajuan jadwal
-          </WorkspaceLink>
-        }
       />
       <div className="governance-guidance">
         <Radar size={22} aria-hidden="true" />

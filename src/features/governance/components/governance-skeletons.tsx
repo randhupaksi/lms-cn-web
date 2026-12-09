@@ -47,7 +47,7 @@ export function ControlCenterSkeleton() {
     <SkeletonRegion label="Memuat ringkasan tata kelola sekolah">
       <div className="governance-control-skeleton">
         <div className="command-metrics">
-          {[0, 1, 2, 3].map((item) => (
+          {[0, 1, 2].map((item) => (
             <CommandMetricSkeleton key={item} />
           ))}
         </div>
@@ -149,50 +149,6 @@ export function QualityWorkspaceSkeleton() {
             </section>
           ))}
         </div>
-      </div>
-    </SkeletonRegion>
-  );
-}
-
-export function DecisionListSkeleton() {
-  return (
-    <SkeletonRegion label="Memuat pengajuan perubahan jadwal">
-      <div className="decision-layout">
-        <section className="decision-index" aria-label="Daftar pengajuan">
-          <div className="decision-index-heading">
-            <SkeletonBlock className="governance-skeleton-line" />
-          </div>
-          {[0, 1, 2, 3].map((item) => (
-            <div className="decision-item decision-skeleton-item" key={item}>
-              <SkeletonBlock className="skeleton-cell-badge" />
-              <SkeletonBlock className="governance-skeleton-title" />
-              <SkeletonBlock className="governance-skeleton-line" />
-              <SkeletonBlock className="governance-skeleton-meta" />
-            </div>
-          ))}
-        </section>
-        <section className="decision-detail" aria-label="Rincian pengajuan">
-          <div className="decision-detail-heading">
-            <SkeletonBlock className="governance-skeleton-eyebrow" />
-            <SkeletonBlock className="governance-skeleton-title" />
-            <SkeletonBlock className="governance-skeleton-meta" />
-          </div>
-          <div className="governance-skeleton-reason">
-            <SkeletonBlock className="governance-skeleton-meta" />
-            <SkeletonBlock className="governance-skeleton-line" />
-            <SkeletonBlock className="governance-skeleton-line-short" />
-          </div>
-          <div className="schedule-comparison governance-skeleton-comparison">
-            {[0, 1].map((item) => (
-              <div key={item}>
-                <SkeletonBlock className="governance-skeleton-meta" />
-                <SkeletonBlock className="governance-skeleton-title" />
-                <SkeletonBlock className="governance-skeleton-line" />
-              </div>
-            ))}
-          </div>
-          <SkeletonBlock className="governance-skeleton-action" />
-        </section>
       </div>
     </SkeletonRegion>
   );

@@ -360,7 +360,7 @@ async function loginAsPrincipal(page: Page) {
   session.data.user.role = "principal";
   session.data.user.full_name = "Kepala Sekolah Uji";
   await page.route("**/api/v1/auth/login", (route) => route.fulfill({ status: 200, json: session }));
-  await page.route("**/api/v1/governance/overview", (route) => route.fulfill({ status: 200, json: { success: true, message: "OK", data: { generated_at: "2026-01-01T00:00:00Z", roles: [], courses: 0, classes: 0, active_attempts: 0, pending_requests: 0, draft_results: 0, exams: [], exam_states: [], quality: [], agenda: [] } } }));
+await page.route("**/api/v1/governance/overview", (route) => route.fulfill({ status: 200, json: { success: true, message: "OK", data: { generated_at: "2026-01-01T00:00:00Z", roles: [], courses: 0, classes: 0, active_attempts: 0, draft_results: 0, exams: [], exam_states: [], quality: [], agenda: [] } } }));
   await page.goto("/login");
   await submitLoginForm(page, "principal.test", "synthetic-password");
   await expect(page.getByRole("heading", { name: "Kepemimpinan sekolah" })).toBeVisible();

@@ -545,152 +545,6 @@
   padding-block: var(--space-3);
   border-bottom: 1px solid hsl(var(--border));
 }
-.decision-layout {
-  display: grid;
-  grid-template-columns: var(--governance-aside-width) minmax(0, 1fr);
-  align-items: start;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-lg);
-  background: hsl(var(--card));
-  overflow: clip;
-}
-.decision-index {
-  border-right: 1px solid hsl(var(--border));
-}
-.decision-index-heading {
-  padding: var(--space-4) var(--space-5);
-  font-size: var(--text-small);
-  color: hsl(var(--muted));
-  border-bottom: 1px solid hsl(var(--border));
-}
-.decision-item {
-  display: grid;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-5);
-  text-align: left;
-  border-bottom: 1px solid hsl(var(--border));
-  border-left: var(--space-1) solid transparent;
-}
-.decision-item:hover {
-  background: hsl(var(--card-soft));
-}
-.decision-item.is-selected {
-  border-left-color: hsl(var(--primary));
-  background: hsl(var(--primary-soft));
-}
-.decision-item .status-badge {
-  justify-self: start;
-}
-.decision-item strong {
-  font-size: var(--text-body);
-  line-height: 1.8;
-}
-.decision-item > span:not(.status-badge),
-.decision-item small {
-  font-size: var(--text-small);
-  color: hsl(var(--muted));
-}
-.decision-detail {
-  padding: var(--space-8);
-  min-width: 0;
-}
-.decision-detail-heading h2 {
-  font-size: var(--text-dashboard-section);
-  font-weight: 600;
-  margin-top: var(--space-3);
-  line-height: 1.5;
-}
-.decision-detail-heading > p:last-child {
-  margin-top: var(--space-2);
-  color: hsl(var(--muted));
-  font-size: var(--text-body);
-}
-.decision-reason {
-  border-block: 1px solid hsl(var(--border));
-  margin-block: var(--space-6);
-  padding-block: var(--space-4);
-}
-.decision-reason span {
-  color: hsl(var(--muted));
-  font-size: var(--text-small);
-}
-.decision-reason p {
-  margin-top: var(--space-3);
-  font-size: var(--text-body);
-  line-height: 1.9;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.schedule-comparison {
-  display: grid;
-  gap: var(--space-4);
-}
-.schedule-comparison > svg {
-  margin-inline: var(--space-5);
-  color: hsl(var(--muted));
-}
-.schedule-comparison > div {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-5);
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-md);
-}
-.schedule-comparison span,
-.schedule-comparison p {
-  color: hsl(var(--muted));
-  font-size: var(--text-small);
-}
-.schedule-comparison strong {
-  font-size: var(--text-body);
-  font-weight: 600;
-}
-.schedule-comparison .schedule-proposal {
-  border-color: hsl(var(--border-strong));
-  background: hsl(var(--primary-soft));
-}
-.decision-action-area,
-.decision-resolution {
-  padding-top: var(--space-6);
-  margin-top: var(--space-6);
-  border-top: 1px solid hsl(var(--border));
-}
-.decision-action-area > p,
-.decision-resolution p {
-  font-size: var(--text-body);
-  line-height: 1.8;
-  color: hsl(var(--muted));
-  margin-bottom: var(--space-4);
-}
-.decision-resolution p {
-  margin-top: var(--space-4);
-  white-space: pre-wrap;
-}
-.decision-resolution small {
-  font-size: var(--text-small);
-  color: hsl(var(--muted));
-}
-.decision-placeholder {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-4);
-  padding-block: var(--space-8);
-}
-.decision-placeholder h2 {
-  font-size: var(--text-dashboard-section);
-  font-weight: 600;
-}
-.decision-placeholder p {
-  font-size: var(--text-body);
-  color: hsl(var(--muted));
-}
-.decision-placeholder-icon {
-  color: hsl(var(--primary));
-  background: hsl(var(--primary-soft));
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-}
 .calendar-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
@@ -1282,17 +1136,13 @@
   .command-heading {
     flex-direction: column;
   }
-  .decision-layout {
-    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
-  }
   .settings-layout {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   }
 }
 @media (max-width: 767px) {
   .command-main-grid,
-  .settings-layout,
-  .decision-layout {
+  .settings-layout {
     grid-template-columns: minmax(0, 1fr);
   }
   .command-metrics {
@@ -1324,17 +1174,6 @@
   .command-agenda > div,
   .role-ledger {
     padding-inline: var(--space-4);
-  }
-  .decision-detail {
-    padding: var(--space-5);
-  }
-  .decision-index {
-    border-right: 0;
-    border-bottom: 1px solid hsl(var(--border));
-  }
-  .decision-index:has(.decision-item) {
-    max-height: var(--question-min-height);
-    overflow-y: auto;
   }
   .governance-form-grid {
     grid-template-columns: minmax(0, 1fr);
