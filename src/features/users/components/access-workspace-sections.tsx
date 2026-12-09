@@ -22,6 +22,24 @@ export const labels: Record<UserRole, string> = {
   teacher: "Guru",
   student: "Siswa",
 };
+type CreateUserRole = Exclude<UserRole, "superadmin">;
+const createRoleLabels: Record<CreateUserRole, string> = {
+  principal: "Kepala Sekolah",
+  curriculum: "Kurikulum",
+  admin: "Admin",
+  teacher: "Guru",
+  student: "Siswa",
+};
+function createRolesFor(actorRole?: UserRole): CreateUserRole[] {
+  if (actorRole === "superadmin") {
+    return ["principal", "curriculum", "admin", "teacher", "student"];
+  }
+  if (actorRole === "principal") {
+    return ["curriculum", "admin", "teacher", "student"];
+  }
+  if (actorRole === "admin") return ["teacher", "student"];
+  return [];
+}
 const when = (value: string) =>
   new Intl.DateTimeFormat("id-ID", {
     timeZone: "Asia/Jakarta",
@@ -57,14 +75,29 @@ export function CreateManagedUser({
   const mutation = useCreateUser();
   const { success: notifySuccess } = useToast();
   const actorRole = useAuth().user?.role;
-  const isSuperadmin = actorRole === "superadmin";
-  const canCreateCurriculum = isSuperadmin || actorRole === "principal";
+  const availableRoles = createRolesFor(actorRole);
   const [form, setForm] = useState({
     identifier: "",
     full_name: "",
-    role: "admin" as "principal" | "curriculum" | "admin" | "teacher" | "student",
+    role: (actorRole === "admin" ? "teacher" : "admin") as CreateUserRole,
     temporary_password: "",
   });
+  const identifierLabel =
+    form.role === "student"
+      ? "NIS atau username"
+      : form.role === "teacher" || form.role === "curriculum"
+        ? "NIP atau username"
+        : "Username";
+  const identifierPlaceholder =
+    form.role === "student"
+      ? "Masukkan NIS siswa"
+      : form.role === "teacher" || form.role === "curriculum"
+        ? "Masukkan NIP guru"
+        : "Masukkan username akun";
+  const description =
+    actorRole === "superadmin"
+      ? "Buat Guru, Siswa, Kurikulum, Kepala Sekolah, atau Admin. Password sementara wajib diganti saat login pertama."
+      : "Buat Guru, Siswa, Kurikulum, atau Admin. Password sementara wajib diganti saat login pertama.";
   function submit(e: FormEvent) {
     e.preventDefault();
     mutation.mutate(form, {
@@ -80,7 +113,7 @@ export function CreateManagedUser({
       icon={UserRoundPlus}
       eyebrow="Akun sekolah"
       title="Buat akses baru"
-      description="Buat akun sekolah dengan peran dan kata sandi sementara."
+      description={description}
       onClose={onClose}
       footer={
         <>
@@ -115,11 +148,11 @@ export function CreateManagedUser({
           />
         </label>
         <label className="field-label">
-          NIS, NIP, atau username
+          {identifierLabel}
           <input
             className="field-input"
             value={form.identifier}
-            placeholder="Masukkan NIS, NIP, atau username"
+            placeholder={identifierPlaceholder}
             minLength={3}
             maxLength={64}
             required
@@ -134,15 +167,9 @@ export function CreateManagedUser({
             onValueChange={(value) =>
               setForm({ ...form, role: value as typeof form.role })
             }
-            options={[
-              ...(isSuperadmin ? ["principal"] : []),
-              ...(canCreateCurriculum ? ["curriculum"] : []),
-              "admin",
-              "teacher",
-              "student",
-            ].map((role) => ({
+            options={availableRoles.map((role) => ({
               value: role,
-              label: labels[role as UserRole],
+              label: createRoleLabels[role],
             }))}
           />
         </label>
@@ -154,7 +181,7 @@ export function CreateManagedUser({
             autoComplete="new-password"
             placeholder="Minimal 8 karakter"
             minLength={8}
-            maxLength={128}
+            maxLength={72}
             value={form.temporary_password}
             required
             onChange={(e) =>

@@ -16,6 +16,12 @@ export type ApiErrorPayload = {
 export type UserRole =
   "superadmin" | "principal" | "curriculum" | "admin" | "teacher" | "student";
 export type UserStatus = "active" | "inactive";
+export type StudentClassGroup = {
+  id: string;
+  name: string;
+  grade_level: number;
+  academic_year_name: string;
+};
 export type User = {
   id: string;
   identifier: string;
@@ -23,6 +29,7 @@ export type User = {
   role: UserRole;
   status: UserStatus;
   must_change_password: boolean;
+  class_groups?: StudentClassGroup[];
   created_at: string;
   updated_at: string;
 };

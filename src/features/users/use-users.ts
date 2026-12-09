@@ -1,5 +1,7 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { UserRole } from "@/types/api";
+import * as workbookService from "@/services/user-workbooks.service";
 import * as service from "@/services/users.service";
 export const userKeys = { all: ["users"] as const };
 export function useUsers(params?: Parameters<typeof service.listUsers>[0]) {
@@ -16,6 +18,57 @@ export function useToggleUser() {
     ({ id, status }: { id: string; status: "active" | "inactive" }) =>
       service.updateUser(id, { status }),
   );
+}
+
+export function useUpdateUser() {
+  return useGovernedUserMutation(
+    (input: {
+      id: string;
+      identifier: string;
+      full_name: string;
+      role?: Extract<UserRole, "teacher" | "student">;
+      new_password?: string;
+    }) => {
+      const { id, ...body } = input;
+      return service.updateUser(id, body);
+    },
+  );
+}
+
+export function useDeleteUser() {
+  return useGovernedUserMutation(({ id }: { id: string }) =>
+    service.deleteUser(id),
+  );
+}
+
+export function usePreviewUserWorkbook() {
+  return useMutation({
+    mutationFn: ({
+      scope,
+      file,
+    }: {
+      scope: workbookService.UserWorkbookScope;
+      file: File;
+    }) => workbookService.previewUsersWorkbook(scope, file),
+  });
+}
+
+export function useImportUserWorkbook() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      scope,
+      file,
+    }: {
+      scope: workbookService.UserWorkbookScope;
+      file: File;
+    }) => workbookService.importUsersWorkbook(scope, file),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: userKeys.all }),
+        client.invalidateQueries({ queryKey: ["governance"] }),
+      ]),
+  });
 }
 
 export function useResetCredential() {

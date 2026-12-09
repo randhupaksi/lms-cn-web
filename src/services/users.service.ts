@@ -16,6 +16,9 @@ export type CreateUserInput = {
 export async function listUsers(params?: {
   search?: string;
   role?: string;
+  class_group_id?: string;
+  include_class_groups?: boolean;
+  scope?: "managed";
   page?: number;
   per_page?: number;
 }) {
@@ -30,13 +33,22 @@ export async function createUser(input: CreateUserInput) {
 }
 export async function updateUser(
   id: string,
-  input: Partial<{ identifier: string; full_name: string; status: UserStatus }>,
+  input: Partial<{
+    identifier: string;
+    full_name: string;
+    role: Extract<UserRole, "teacher" | "student">;
+    new_password: string;
+    status: UserStatus;
+  }>,
 ) {
   const { data } = await apiClient.patch<ApiEnvelope<User>>(
     `/users/${id}`,
     input,
   );
   return data.data;
+}
+export async function deleteUser(id: string) {
+  await apiClient.delete(`/users/${id}`);
 }
 export async function resetCredential(id: string, temporaryPassword: string) {
   await apiClient.post(`/users/${id}/reset-credential`, {

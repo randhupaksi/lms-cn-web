@@ -29,6 +29,7 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Pagination } from "@/components/ui/pagination";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ErrorState } from "@/components/data-state";
+import { UserWorkbookActions } from "./user-workbook-actions";
 import {
   useChangeUserRole,
   useResetCredential,
@@ -127,15 +128,18 @@ export function AccessWorkspace() {
         title="Orang yang tepat, kewenangan yang jelas"
         description="Kelola akun sekolah, administrator, dan sesi aktif dengan jejak perubahan yang terjaga."
         actions={
-          <Button
-            aria-haspopup="dialog"
-            aria-expanded={creating}
-            aria-controls={creating ? "managed-user-form" : undefined}
-            onClick={() => setCreating(true)}
-          >
-            <Plus size={17} aria-hidden="true" />
-            Buat akun
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <UserWorkbookActions scope="all" search={search} role={role || undefined} />
+            <Button
+              aria-haspopup="dialog"
+              aria-expanded={creating}
+              aria-controls={creating ? "managed-user-form" : undefined}
+              onClick={() => setCreating(true)}
+            >
+              <Plus size={17} aria-hidden="true" />
+              Buat akun
+            </Button>
+          </div>
         }
       />
       <div className="governance-guidance">

@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/api/client";
 import type { ApiEnvelope, PaginatedEnvelope } from "@/types/api";
+import { downloadBlob } from "@/lib/download-blob";
 
 export type CourseAnnouncement = {
   id: string;
@@ -64,12 +65,7 @@ export async function getLearningCalendar(from: string, to: string) {
 
 async function downloadWorkbook(url: string, filename: string) {
   const { data } = await apiClient.get<Blob>(url, { responseType: "blob" });
-  const objectUrl = URL.createObjectURL(data);
-  const link = document.createElement("a");
-  link.href = objectUrl;
-  link.download = filename;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  downloadBlob(data, filename);
 }
 export async function downloadLearningTemplate() {
   await downloadWorkbook(
@@ -88,6 +84,8 @@ export async function importLearningWorkbook(courseId: string, file: File) {
   body.append("file", file);
   const { data } = await apiClient.post<
     ApiEnvelope<{ materials: number; assignments: number; quizzes: number }>
-  >(`/learning/workbooks/courses/${courseId}/import`, body);
+  >(`/learning/workbooks/courses/${courseId}/import`, body, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
   return data.data;
 }

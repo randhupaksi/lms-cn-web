@@ -21,6 +21,7 @@ export function UserCreateForm({ onClose }: { onClose: () => void }) {
   const create = useCreateUser();
   const { success: notifySuccess } = useToast();
   const [form, setForm] = useState(initialForm);
+  const identifierLabel = form.role === "student" ? "NIS atau username" : "NIP atau username";
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -38,7 +39,7 @@ export function UserCreateForm({ onClose }: { onClose: () => void }) {
       id="user-editor"
       icon={UserRoundPlus}
       title="Tambah pengguna"
-      description="Daftarkan akun guru atau siswa dengan kata sandi sementara dari sekolah."
+      description="Daftarkan akun guru atau siswa dengan password sementara. Pengguna wajib menggantinya saat masuk."
       onClose={onClose}
       footer={
         <>
@@ -61,11 +62,11 @@ export function UserCreateForm({ onClose }: { onClose: () => void }) {
         onSubmit={submit}
       >
         <label className="field-label">
-          NIS, NIP, atau username
+          {identifierLabel}
           <input
             className="field-input"
             value={form.identifier}
-            placeholder="Contoh: 20240017 atau NIP guru"
+            placeholder={form.role === "student" ? "Masukkan NIS siswa" : "Masukkan NIP guru"}
             onChange={(event) =>
               setForm({ ...form, identifier: event.target.value })
             }
@@ -104,6 +105,7 @@ export function UserCreateForm({ onClose }: { onClose: () => void }) {
             className="field-input"
             type="password"
             minLength={8}
+            maxLength={72}
             value={form.temporary_password}
             placeholder="Minimal 8 karakter"
             onChange={(event) =>
