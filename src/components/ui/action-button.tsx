@@ -43,7 +43,7 @@ export function ActionButton({
   label: string;
   icon: LucideIcon;
   pending?: boolean;
-  tone?: "neutral" | "info" | "success" | "danger";
+  tone?: "neutral" | "info" | "success" | "warning" | "danger";
 }) {
   return (
     <ActionTooltip label={pending ? "Memproses…" : label}>
@@ -55,6 +55,7 @@ export function ActionButton({
           "row-action",
           tone === "info" && "row-action-info",
           tone === "success" && "row-action-success",
+          tone === "warning" && "row-action-warning",
           tone === "danger" && "row-action-danger",
           className,
         )}

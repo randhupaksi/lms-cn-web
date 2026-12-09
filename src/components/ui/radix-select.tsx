@@ -43,6 +43,8 @@ type RadixSelectProps = {
   triggerClassName?: string;
   itemClassName?: string;
   ariaLabel?: string;
+  ariaDescribedBy?: string;
+  ariaInvalid?: boolean;
   emptyState?: RadixSelectEmptyState | null;
 };
 
@@ -57,6 +59,8 @@ export function RadixSelectField({
   triggerClassName,
   itemClassName,
   ariaLabel,
+  ariaDescribedBy,
+  ariaInvalid,
   emptyState,
 }: RadixSelectProps) {
   const [emptyOpen, setEmptyOpen] = useState(false);
@@ -74,7 +78,12 @@ export function RadixSelectField({
         <PopoverPrimitive.Trigger
           disabled={disabled}
           aria-label={ariaLabel ?? placeholder}
-          aria-describedby={emptyOpen ? descriptionId : undefined}
+          aria-describedby={
+            [ariaDescribedBy, emptyOpen ? descriptionId : undefined]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
+          aria-invalid={ariaInvalid || undefined}
           className={cn(
             "field-input group flex items-center justify-between text-left",
             "disabled:cursor-not-allowed disabled:opacity-60",
@@ -146,6 +155,8 @@ export function RadixSelectField({
       <Select.Trigger
         disabled={disabled}
         aria-label={ariaLabel ?? placeholder}
+        aria-describedby={ariaDescribedBy}
+        aria-invalid={ariaInvalid || undefined}
         className={cn(
           "field-input group flex items-center justify-between text-left data-[placeholder]:text-muted-soft",
           triggerClassName,

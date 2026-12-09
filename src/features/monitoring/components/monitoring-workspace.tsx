@@ -164,7 +164,7 @@ export function MonitoringWorkspace() {
                     <td>
                       {formatWibDateTime(exam.starts_at)}
                     </td>
-                    <td>
+                    <td className="action-column">
                       <ActionButton
                         icon={Radar}
                         label={

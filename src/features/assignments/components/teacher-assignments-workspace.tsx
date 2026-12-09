@@ -641,47 +641,48 @@ function SubmissionRow({
           placeholder="Tulis catatan untuk siswa…"
         />
       </td>
-      <td>
-        <ActionButton
-          icon={Save}
-          label={`Simpan nilai ${submission.student_name ?? "siswa"}`}
-          pending={pending}
-          disabled={
-            pending ||
-            !scoreIsValid ||
-            submission.status === "returned"
-          }
-          onClick={() => {
-            if (!scoreIsValid) return;
-            const finalScore = rubric.length ? scoredTotal : numericScore;
-            if (finalScore === null) return;
-            onGrade(
-              finalScore,
-              feedback,
-              rubric.map((criterion) => ({
-                criterion_id: criterion.id,
-                score: Number(rubricScores[criterion.id]),
-                feedback: rubricFeedback[criterion.id] ?? "",
-              })),
-            );
-          }}
-        />
-        {submission.status === "submitted" ? (
+      <td className="action-column">
+        <div className="record-actions">
           <ActionButton
-            className="ml-1"
-            icon={RotateCcw}
-            label={
-              !canReturn
-                ? "Tugas sudah ditutup; revisi tidak tersedia"
-                : !feedback.trim()
-                  ? `Isi feedback sebelum meminta revisi dari ${submission.student_name ?? "siswa"}`
-                  : `Minta revisi dari ${submission.student_name ?? "siswa"}`
-            }
+            icon={Save}
+            label={`Simpan nilai ${submission.student_name ?? "siswa"}`}
             pending={pending}
-            disabled={pending || !canReturn || !feedback.trim()}
-            onClick={() => onReturn(feedback)}
+            disabled={
+              pending ||
+              !scoreIsValid ||
+              submission.status === "returned"
+            }
+            onClick={() => {
+              if (!scoreIsValid) return;
+              const finalScore = rubric.length ? scoredTotal : numericScore;
+              if (finalScore === null) return;
+              onGrade(
+                finalScore,
+                feedback,
+                rubric.map((criterion) => ({
+                  criterion_id: criterion.id,
+                  score: Number(rubricScores[criterion.id]),
+                  feedback: rubricFeedback[criterion.id] ?? "",
+                })),
+              );
+            }}
           />
-        ) : null}
+          {submission.status === "submitted" ? (
+            <ActionButton
+              icon={RotateCcw}
+              label={
+                !canReturn
+                  ? "Tugas sudah ditutup; revisi tidak tersedia"
+                  : !feedback.trim()
+                    ? `Isi feedback sebelum meminta revisi dari ${submission.student_name ?? "siswa"}`
+                    : `Minta revisi dari ${submission.student_name ?? "siswa"}`
+              }
+              pending={pending}
+              disabled={pending || !canReturn || !feedback.trim()}
+              onClick={() => onReturn(feedback)}
+            />
+          ) : null}
+        </div>
       </td>
     </tr>
   );

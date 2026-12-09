@@ -422,7 +422,7 @@ export function ExamAuthoringWorkspace() {
                             : "Draft"}
                         </StatusBadge>
                       </td>
-                      <td>
+                      <td className="action-column">
                         <div className="record-actions">
                           <ActionLink
                             icon={Settings2}
