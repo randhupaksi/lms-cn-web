@@ -20,6 +20,15 @@ export async function createAcademicYear(input: {
   );
   return data.data;
 }
+export async function updateAcademicYear(id: string, input: {
+  name: string; starts_on: string; ends_on: string; status: AcademicYear["status"];
+}) {
+  const { data } = await apiClient.put<ApiEnvelope<AcademicYear>>(`/academic-years/${id}`, input);
+  return data.data;
+}
+export async function deleteAcademicYear(id: string) {
+  await apiClient.delete(`/academic-years/${id}`);
+}
 export async function listClassGroups(academicYearId?: string) {
   const { data } = await apiClient.get<ApiEnvelope<ClassGroup[]>>(
     "/class-groups",
@@ -38,6 +47,13 @@ export async function createClassGroup(input: {
   );
   return data.data;
 }
+export async function updateClassGroup(id: string, input: { name: string; grade_level: number }) {
+  const { data } = await apiClient.put<ApiEnvelope<ClassGroup>>(`/class-groups/${id}`, input);
+  return data.data;
+}
+export async function deleteClassGroup(id: string) {
+  await apiClient.delete(`/class-groups/${id}`);
+}
 export async function listSubjects() {
   const { data } = await apiClient.get<ApiEnvelope<Subject[]>>("/subjects");
   return data.data;
@@ -48,6 +64,13 @@ export async function createSubject(input: { code: string; name: string }) {
     input,
   );
   return data.data;
+}
+export async function updateSubject(id: string, input: { code: string; name: string }) {
+  const { data } = await apiClient.put<ApiEnvelope<Subject>>(`/subjects/${id}`, input);
+  return data.data;
+}
+export async function deleteSubject(id: string) {
+  await apiClient.delete(`/subjects/${id}`);
 }
 export type CourseListFilter = { page?: number; per_page?: number; search?: string };
 export async function listCourses(filter: CourseListFilter = {}) {
@@ -64,6 +87,13 @@ export async function createCourse(input: {
 }) {
   const { data } = await apiClient.post<ApiEnvelope<Course>>("/courses", input);
   return data.data;
+}
+export async function updateCourse(id: string, input: { name: string; status: Course["status"] }) {
+  const { data } = await apiClient.put<ApiEnvelope<Course>>(`/courses/${id}`, input);
+  return data.data;
+}
+export async function deleteCourse(id: string) {
+  await apiClient.delete(`/courses/${id}`);
 }
 export async function assignTeachers(courseId: string, userIds: string[]) {
   await apiClient.put(`/courses/${courseId}/teachers`, { user_ids: userIds });

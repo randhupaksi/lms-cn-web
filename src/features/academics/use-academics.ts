@@ -35,6 +35,12 @@ export function useCourses(params: service.CourseListFilter = {}) {
     queryFn: () => service.listCourses(params),
   });
 }
+export function useClassGroups() {
+  return useQuery({
+    queryKey: academicKeys.classes,
+    queryFn: () => service.listClassGroups(),
+  });
+}
 export function useAllCourses() {
   return useQuery({
     queryKey: [...academicKeys.courses, "all"],
@@ -62,6 +68,18 @@ function useInvalidatingMutation<T>(
     onSuccess: () => client.invalidateQueries({ queryKey: key }),
   });
 }
+function useInvalidatingMutationFor<T>(
+  mutationFn: (input: T) => Promise<unknown>,
+  keys: readonly (readonly string[])[],
+) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: async () => {
+      await Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })));
+    },
+  });
+}
 export function useCreateAcademicYear() {
   return useInvalidatingMutation(
     service.createAcademicYear,
@@ -79,6 +97,43 @@ export function useCreateSubject() {
 }
 export function useCreateCourse() {
   return useInvalidatingMutation(service.createCourse, academicKeys.courses);
+}
+
+export function useUpdateAcademicYear() {
+  return useInvalidatingMutationFor<{ id: string; input: Parameters<typeof service.updateAcademicYear>[1] }>(
+    ({ id, input }) => service.updateAcademicYear(id, input),
+    [academicKeys.years, academicKeys.courses],
+  );
+}
+export function useDeleteAcademicYear() {
+  return useInvalidatingMutationFor<string>(service.deleteAcademicYear, [academicKeys.years, academicKeys.courses]);
+}
+export function useUpdateClassGroup() {
+  return useInvalidatingMutationFor<{ id: string; input: Parameters<typeof service.updateClassGroup>[1] }>(
+    ({ id, input }) => service.updateClassGroup(id, input),
+    [academicKeys.classes, academicKeys.courses],
+  );
+}
+export function useDeleteClassGroup() {
+  return useInvalidatingMutationFor<string>(service.deleteClassGroup, [academicKeys.classes, academicKeys.courses]);
+}
+export function useUpdateSubject() {
+  return useInvalidatingMutationFor<{ id: string; input: Parameters<typeof service.updateSubject>[1] }>(
+    ({ id, input }) => service.updateSubject(id, input),
+    [academicKeys.subjects, academicKeys.courses],
+  );
+}
+export function useDeleteSubject() {
+  return useInvalidatingMutationFor<string>(service.deleteSubject, [academicKeys.subjects, academicKeys.courses]);
+}
+export function useUpdateCourse() {
+  return useInvalidatingMutationFor<{ id: string; input: Parameters<typeof service.updateCourse>[1] }>(
+    ({ id, input }) => service.updateCourse(id, input),
+    [academicKeys.courses],
+  );
+}
+export function useDeleteCourse() {
+  return useInvalidatingMutationFor<string>(service.deleteCourse, [academicKeys.courses]);
 }
 
 export function useCourseMembers(courseId: string) {

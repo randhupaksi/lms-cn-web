@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   useAllCourses,
   useAssignCourseMembers,
+  useClassGroups,
   useCourseMembers,
 } from "@/features/academics/use-academics";
 import { courseSelectEmptyState } from "@/features/academics";
@@ -21,30 +22,39 @@ import {
   MemberListSkeleton,
 } from "@/components/ui/skeleton-patterns";
 import { useAuth } from "@/providers/auth-provider";
+import type { User } from "@/types/api";
 const PAGE_SIZE = 20;
-export function CourseAssignments() {
+export function CourseAssignments({ initialCourseId = "" }: { initialCourseId?: string }) {
   const { user } = useAuth();
   const courses = useAllCourses();
+  const classGroups = useClassGroups();
   const courseOptions =
     courses.data?.map((item) => ({
       value: item.id,
       label: item.name,
     })) ?? [];
-  const [courseId, setCourseId] = useState("");
+  const [courseId, setCourseId] = useState(initialCourseId);
   const members = useCourseMembers(courseId);
   const assignments = useAssignCourseMembers(courseId);
   const [teacherSearch, setTeacherSearch] = useState("");
   const [studentSearch, setStudentSearch] = useState("");
   const [teacherPage, setTeacherPage] = useState(1);
   const [studentPage, setStudentPage] = useState(1);
+  const [studentClassGroupFilter, setStudentClassGroupFilter] = useState("all");
+  // Curriculum staff can teach a course too, but the user directory only lets
+  // superadmin ask for both teaching roles at once.
+  const listsAllTeachingStaff = user?.role === "superadmin";
   const teachers = useUsers({
-    role: "teaching_staff",
+    role: listsAllTeachingStaff ? "teaching_staff" : "teacher",
     search: teacherSearch,
     page: teacherPage,
     per_page: PAGE_SIZE,
   });
   const students = useUsers({
     role: "student",
+    class_group_id:
+      studentClassGroupFilter === "all" ? undefined : studentClassGroupFilter,
+    include_class_groups: true,
     search: studentSearch,
     page: studentPage,
     per_page: PAGE_SIZE,
@@ -55,6 +65,20 @@ export function CourseAssignments() {
     teacherChanges ?? members.data?.teachers.map((item) => item.id) ?? [];
   const selectedStudents =
     studentChanges ?? members.data?.students.map((item) => item.id) ?? [];
+  const classGroupOptions = [
+    { value: "all", label: "Semua kelas" },
+    ...(classGroups.data ?? []).map((classGroup) => {
+      const course = courses.data?.find(
+        (item) => item.class_group.id === classGroup.id,
+      );
+      return {
+        value: classGroup.id,
+        label: course
+          ? `${classGroup.name} · ${course.academic_year.name}`
+          : `${classGroup.name} · Tingkat ${classGroup.grade_level}`,
+      };
+    }),
+  ];
   return (
     <section className="panel">
       <h2 className="section-title">Guru & siswa course</h2>
@@ -122,7 +146,11 @@ export function CourseAssignments() {
           <div className="mt-6 grid gap-6 xl:grid-cols-2">
             <MemberSelector
               title="Guru pengelola"
-              placeholder="Cari guru atau guru kurikulum…"
+              placeholder={
+                listsAllTeachingStaff
+                  ? "Cari guru atau guru kurikulum…"
+                  : "Cari guru…"
+              }
               search={teacherSearch}
               onSearch={(v) => {
                 setTeacherSearch(v);
@@ -151,6 +179,15 @@ export function CourseAssignments() {
               totalPages={students.data?.meta.total_pages ?? 1}
               onPageChange={setStudentPage}
               loading={members.isLoading || students.isLoading}
+              classFilter={{
+                value: studentClassGroupFilter,
+                onChange: (value) => {
+                  setStudentClassGroupFilter(value);
+                  setStudentPage(1);
+                },
+                options: classGroupOptions,
+                disabled: classGroups.isLoading || classGroups.isError,
+              }}
             />
           </div>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -200,7 +237,13 @@ export function CourseAssignments() {
     </section>
   );
 }
-type Member = { id: string; full_name: string; identifier: string };
+type Member = Pick<User, "id" | "full_name" | "identifier" | "class_groups">;
+type MemberClassFilter = {
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+  disabled?: boolean;
+};
 function MemberSelector({
   title,
   placeholder,
@@ -213,6 +256,7 @@ function MemberSelector({
   totalPages,
   onPageChange,
   loading,
+  classFilter,
 }: {
   title: string;
   placeholder: string;
@@ -225,6 +269,7 @@ function MemberSelector({
   totalPages: number;
   onPageChange: (page: number) => void;
   loading: boolean;
+  classFilter?: MemberClassFilter;
 }) {
   return (
     <div>
@@ -232,22 +277,44 @@ function MemberSelector({
         <h3 className="text-sm font-bold">{title}</h3>
         <span className="text-xs text-muted">{selected.length} dipilih</span>
       </div>
-      <input
-        className="field-input mt-3"
-        type="search"
-        aria-label={placeholder}
-        placeholder={placeholder}
-        value={search}
-        onChange={(e) => onSearch(e.target.value)}
-      />
-      <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
+      <div
+        className={
+          classFilter
+            ? "mt-3 grid grid-cols-[minmax(0,1fr)_minmax(9rem,0.72fr)] gap-2"
+            : "mt-3"
+        }
+      >
+        <input
+          className="field-input min-w-0"
+          type="search"
+          aria-label={placeholder}
+          placeholder={placeholder}
+          value={search}
+          onChange={(e) => onSearch(e.target.value)}
+        />
+        {classFilter ? (
+          <RadixSelectField
+            value={classFilter.value}
+            onValueChange={classFilter.onChange}
+            placeholder="Filter kelas"
+            ariaLabel="Filter kelas siswa"
+            options={classFilter.options}
+            disabled={classFilter.disabled}
+          />
+        ) : null}
+      </div>
+      <div className="course-member-list mt-3 max-h-72 space-y-2 overflow-y-auto border-y border-border py-2">
         {loading ? (
           <MemberListSkeleton label="Memuat daftar pengguna" rows={5} />
         ) : null}
         {!loading && !users.length ? (
           <EmptyState
             title="Tidak ada pengguna"
-            description="Coba ubah pencarian untuk menemukan pengguna yang tersedia."
+            description={
+              classFilter
+                ? "Coba ubah pencarian atau filter kelas."
+                : "Coba ubah pencarian untuk menemukan pengguna yang tersedia."
+            }
           />
         ) : null}
         {users.map((user) => (
@@ -269,6 +336,18 @@ function MemberSelector({
             <span>
               <span className="block font-semibold">{user.full_name}</span>
               <span className="text-xs text-muted">{user.identifier}</span>
+              {classFilter ? (
+                <span className="block text-xs text-muted">
+                  Kelas: {user.class_groups?.length
+                    ? user.class_groups
+                        .map(
+                          (classGroup) =>
+                            `${classGroup.name} · ${classGroup.academic_year_name}`,
+                        )
+                        .join(", ")
+                    : "Belum tercatat"}
+                </span>
+              ) : null}
             </span>
           </label>
         ))}

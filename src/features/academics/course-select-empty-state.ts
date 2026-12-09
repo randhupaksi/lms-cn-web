@@ -4,7 +4,7 @@ import type { UserRole } from "@/types/api";
 
 const courseSetupHref = {
   pathname: "/admin/academics",
-  query: { view: "structure", focus: "academic-course-form" },
+  query: { view: "courses" },
 } as const;
 
 export function courseSelectEmptyState(
