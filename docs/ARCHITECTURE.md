@@ -87,7 +87,6 @@ parentheses organize layouts without changing the browser URL.
 | `/teacher/learning-insights` | Aggregate progress for courses assigned to the teacher. |
 | `/student/results`, `/teacher/results` | Student results and staff result review/publication. |
 | `/admin/monitoring`, `/teacher/monitoring`, `/admin/audit` | Exam monitoring and administrative audit history. |
-| `/governance/requests` | Shared schedule-request workflow. |
 
 For the current route and navigation inventory, check the files under
 `src/app/(protected)/` and the role-aware entries in
@@ -167,12 +166,11 @@ part of any student-facing type.
 
 School governance lives in `features/governance`, exported through its public
 entrypoint. It owns React Query keys and consumes typed `governance.service`
-contracts for command overview, readiness, quality, schedule requests, calendar,
-reports and settings. Protected account management remains in `features/users`.
+contracts for command overview, readiness, quality, calendar, reports and
+settings. Protected account management remains in `features/users`.
 Role routes and navigation are composed in the protected application shell.
 Governance workspaces give `superadmin`, `principal`, and `curriculum`
-different capabilities. Shared schedule requests also distinguish staff and
-assignment scopes. The calendar reads only published exam schedules. These
+different capabilities. The calendar reads published exam schedules. These
 frontend checks shape the presentation; the API enforces role, ownership, and
 mutation rules.
 A school-profile provider supplies the public whitelisted branding/support

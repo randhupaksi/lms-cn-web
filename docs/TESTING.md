@@ -71,11 +71,26 @@ expects the static assets copied by the workflow.
 | Examination flow | Timer announcements, question navigation, and keyboard date selection remain usable. |
 | Learning material | A restored student session loads the reading view and leaving a material cancels its pending image preview. |
 | School leadership navigation | Principal workspace links render and desktop navigation can collapse and expand. |
+| Admin user management | The directory editor submits synthetic user fields, maps a duplicate-username response to its field, leaves an empty optional password out of the request, and confirms linked-account deletion is refused while an unlinked synthetic account can be deleted once. |
 
-The material journey does not cover teacher authoring or workbook transfer.
+`tests/e2e/workbooks-academics.spec.ts` covers workbook transfer and academic
+administration:
+
+| Journey | Evidence exercised |
+|---|---|
+| Account workbook | Template and export download; a rejected preview blocks import; a corrected file imports; both preview and import send a multipart file. |
+| Course workbook | A teacher uploads a course workbook as a multipart file and sees the draft summary. |
+| Academic structure | A subject is added, a record still in use is refused and kept, and an unused one is deleted. |
+| Course members | Superadmin and admin read only the teacher lists their role allows, filter students by class, and save the roster. |
+| Academic breadcrumb | The default curriculum view and its breadcrumb agree. |
+
+`tests/e2e/breadcrumbs.spec.ts` covers role-aware parents on exam detail and
+receipt routes.
+
+The material journey does not cover teacher authoring.
 There are also no dedicated Playwright journeys yet for assignment creation,
 student submission and revision, rubric grading, formative quiz authoring and
-attempt review, announcement scheduling, calendar events, workbook import and
+attempt review, announcement scheduling, calendar events, course workbook
 export, or teacher learning insights. These flows need role-specific browser
 coverage. Because this suite stubs API responses, it also cannot establish the
 course-scope, scoring, or all-or-nothing workbook contracts. Check the API's

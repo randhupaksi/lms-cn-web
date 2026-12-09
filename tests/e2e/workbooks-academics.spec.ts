@@ -1,0 +1,392 @@
+import { expect, test, type Page, type Request } from "@playwright/test";
+
+type Role = "superadmin" | "curriculum" | "admin" | "teacher";
+type Reply = {
+  status?: number;
+  json?: unknown;
+  body?: Buffer;
+  contentType?: string;
+};
+
+const now = "2026-12-01T00:00:00Z";
+const xlsxType =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const workbookFile = {
+  name: "pengguna.xlsx",
+  mimeType: xlsxType,
+  buffer: Buffer.from("synthetic workbook"),
+};
+
+const year = {
+  id: "synthetic-year",
+  name: "2026/2027",
+  starts_on: "2026-07-01T00:00:00Z",
+  ends_on: "2027-06-30T00:00:00Z",
+  status: "active",
+};
+const classGroup = {
+  id: "synthetic-class",
+  academic_year_id: year.id,
+  name: "XII Uji",
+  grade_level: 12,
+};
+const subject = {
+  id: "synthetic-subject",
+  code: "UJI",
+  name: "Mata Pelajaran Uji",
+};
+const course = {
+  id: "synthetic-course",
+  name: "Course Uji",
+  status: "active",
+  academic_year: year,
+  class_group: classGroup,
+  subject,
+};
+
+function account(id: string, fullName: string, role: string) {
+  return {
+    id,
+    identifier: `synthetic.${id}`,
+    full_name: fullName,
+    role,
+    status: "active",
+    must_change_password: false,
+    created_at: now,
+    updated_at: now,
+  };
+}
+
+const ok = (data: unknown) => ({ success: true, message: "OK", data });
+const paged = (data: unknown[]) => ({
+  ...ok(data),
+  meta: { page: 1, per_page: 20, total: data.length, total_pages: 1 },
+});
+
+async function mockApi(
+  page: Page,
+  role: Role,
+  respond: (request: Request, path: string) => Reply | undefined,
+) {
+  const requests: Request[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace(/^\/api\/v1/, "");
+    requests.push(request);
+    if (path === "/auth/refresh") {
+      return route.fulfill({
+        json: ok({
+          access_token: "synthetic-e2e-access-token",
+          expires_in: 3600,
+          user: account(`${role}-actor`, "Akun Penguji", role),
+        }),
+      });
+    }
+    if (path === "/school-profile") {
+      return route.fulfill({
+        json: ok({
+          school_name: "Sekolah Uji Citra Negara",
+          motto: "Belajar dengan aman.",
+          contact_email: "",
+          support_message: "Bantuan akun tersedia melalui administrator.",
+        }),
+      });
+    }
+    return route.fulfill(
+      respond(request, path) ?? {
+        status: 404,
+        json: { success: false, message: "Rute sintetis tidak disiapkan." },
+      },
+    );
+  });
+  return requests;
+}
+
+async function expectFileUpload(upload: Request) {
+  expect(await upload.headerValue("content-type")).toMatch(
+    /^multipart\/form-data; boundary=/,
+  );
+}
+
+test("downloads, previews, and imports accounts through the XLSX workbook", async ({
+  page,
+}) => {
+  let previews = 0;
+  const requests = await mockApi(page, "admin", (_request, path) => {
+    if (path === "/users") return { json: paged([]) };
+    if (path === "/users/import/template" || path === "/users/export") {
+      return { body: workbookFile.buffer, contentType: xlsxType };
+    }
+    if (path === "/users/import/preview") {
+      previews += 1;
+      const rejected = previews === 1;
+      return {
+        json: ok({
+          valid: !rejected,
+          total_rows: 1,
+          valid_rows: rejected ? 0 : 1,
+          rows: [
+            {
+              row: 4,
+              full_name: "Siswa Impor",
+              identifier: "synthetic.import",
+              role: "student",
+            },
+          ],
+          errors: rejected
+            ? [
+                {
+                  row: 4,
+                  field: "Username",
+                  message: "Username sudah digunakan.",
+                },
+              ]
+            : [],
+        }),
+      };
+    }
+    if (path === "/users/import") {
+      return { json: ok({ imported: 1, skipped: 0, errors: [] }) };
+    }
+  });
+  await page.goto("/admin/users");
+
+  for (const [button, filename] of [
+    ["Template XLSX", "citra-negara-users-template.xlsx"],
+    ["Ekspor pengguna", "citra-negara-users-export.xlsx"],
+  ]) {
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: button }).click();
+    expect((await download).suggestedFilename()).toBe(filename);
+  }
+
+  await page.getByRole("button", { name: "Impor XLSX" }).click();
+  const dialog = page.getByRole("dialog", { name: "Impor pengguna dari XLSX" });
+  await dialog.getByLabel("File pengguna").setInputFiles(workbookFile);
+  await dialog.getByRole("button", { name: "Periksa workbook" }).click();
+  await expect(dialog).toContainText(
+    "Belum ada akun yang dibuat; workbook memiliki kesalahan.",
+  );
+  await expect(dialog).toContainText("Username sudah digunakan.");
+  await expect(
+    dialog.getByRole("button", { name: "Konfirmasi impor 0 akun" }),
+  ).toBeDisabled();
+
+  await dialog.getByRole("button", { name: "Ganti file" }).click();
+  await dialog.getByLabel("File pengguna").setInputFiles(workbookFile);
+  await dialog.getByRole("button", { name: "Periksa workbook" }).click();
+  await expect(dialog).toContainText("1 akun siap dibuat.");
+  await dialog.getByRole("button", { name: "Konfirmasi impor 1 akun" }).click();
+
+  const done = page.getByRole("dialog", { name: "Impor selesai" });
+  await expect(done).toContainText("1 akun berhasil dibuat.");
+  // The close icon is named after the dialog title, which also says "selesai".
+  await done.getByRole("button", { name: "Selesai", exact: true }).click();
+  await expect(done).toHaveCount(0);
+
+  const workbookRequests = requests.filter((request) =>
+    /\/users\/(import|export)/.test(new URL(request.url()).pathname),
+  );
+  for (const request of workbookRequests) {
+    expect(new URL(request.url()).searchParams.get("scope")).toBe("managed");
+  }
+  const uploads = workbookRequests.filter(
+    (request) => request.method() === "POST",
+  );
+  expect(uploads).toHaveLength(3);
+  for (const upload of uploads) await expectFileUpload(upload);
+});
+
+test("uploads a course workbook as a file", async ({ page }) => {
+  const importPath = `/learning/workbooks/courses/${course.id}/import`;
+  const requests = await mockApi(page, "teacher", (_request, path) => {
+    if (path === "/courses") return { json: paged([course]) };
+    if (path === "/materials") return { json: paged([]) };
+    if (path === importPath) {
+      return { json: ok({ materials: 1, assignments: 1, quizzes: 0 }) };
+    }
+  });
+  await page.goto("/teacher/materials");
+
+  const panel = page.getByRole("region", { name: "Kelola konten lewat Excel" });
+  await panel.getByRole("combobox", { name: "Pilih course" }).click();
+  await page.getByRole("option", { name: course.name }).click();
+  await panel.getByLabel("File untuk diimpor").setInputFiles(workbookFile);
+  await panel.getByRole("button", { name: "Impor sebagai draft" }).click();
+  await expect(panel.getByRole("status")).toContainText(
+    "1 materi, 1 tugas, dan 0 kuis berhasil disimpan sebagai draft.",
+  );
+
+  const upload = requests.find(
+    (request) =>
+      request.method() === "POST" && request.url().endsWith(importPath),
+  );
+  expect(upload).toBeDefined();
+  await expectFileUpload(upload!);
+});
+
+test("adds an academic record and keeps one that is still in use", async ({
+  page,
+}) => {
+  let subjects = [subject];
+  await mockApi(page, "admin", (request, path) => {
+    const method = request.method();
+    if (path === "/academic-years") return { json: ok([year]) };
+    if (path === "/class-groups") return { json: ok([classGroup]) };
+    if (path === "/subjects" && method === "GET") return { json: ok(subjects) };
+    if (path === "/subjects" && method === "POST") {
+      const input = request.postDataJSON() as { code: string; name: string };
+      const created = { id: "synthetic-subject-new", ...input };
+      subjects = [...subjects, created];
+      return { json: ok(created) };
+    }
+    if (path === `/subjects/${subject.id}` && method === "DELETE") {
+      return {
+        status: 409,
+        json: {
+          success: false,
+          code: "ACADEMIC_DELETE_BLOCKED",
+          message: "Mata pelajaran masih digunakan oleh course.",
+        },
+      };
+    }
+    if (path === "/subjects/synthetic-subject-new" && method === "DELETE") {
+      subjects = subjects.filter((item) => item.id === subject.id);
+      return { json: ok(null) };
+    }
+  });
+  await page.goto("/admin/academics?view=structure&category=subjects");
+
+  await page.getByRole("button", { name: "Tambah mata pelajaran" }).click();
+  const form = page.getByRole("dialog", { name: "Tambah mata pelajaran" });
+  await form.getByLabel("Kode", { exact: true }).fill("BARU");
+  await form.getByLabel("Nama", { exact: true }).fill("Mata Pelajaran Baru");
+  await form.getByRole("button", { name: "Simpan" }).click();
+  await expect(
+    page.getByText("Mata pelajaran berhasil ditambahkan."),
+  ).toBeVisible();
+
+  const inUse = page.getByRole("button", { name: `Hapus ${subject.name}` });
+  await inUse.click();
+  const confirm = page.getByRole("dialog", { name: "Hapus mata pelajaran?" });
+  await confirm.getByRole("button", { name: "Hapus", exact: true }).click();
+  await expect(confirm.getByRole("alert")).toContainText(
+    "masih digunakan oleh course",
+  );
+  await confirm.getByRole("button", { name: "Batal" }).click();
+  await expect(inUse).toBeVisible();
+
+  const unused = page.getByRole("button", {
+    name: "Hapus Mata Pelajaran Baru",
+  });
+  await unused.click();
+  await confirm.getByRole("button", { name: "Hapus", exact: true }).click();
+  await expect(
+    page.getByText("Mata pelajaran berhasil dihapus."),
+  ).toBeVisible();
+  await expect(unused).toHaveCount(0);
+});
+
+for (const scenario of [
+  {
+    role: "superadmin",
+    teacherQuery: "teaching_staff",
+    teacherSearch: "Cari guru atau guru kurikulum…",
+  },
+  { role: "admin", teacherQuery: "teacher", teacherSearch: "Cari guru…" },
+] as const) {
+  test(`${scenario.role} assigns course members from the lists its role may read`, async ({
+    page,
+  }) => {
+    const teacher = account("teacher-member", "Guru Anggota", "teacher");
+    const student = {
+      ...account("student-member", "Siswa Anggota", "student"),
+      class_groups: [
+        {
+          id: classGroup.id,
+          name: classGroup.name,
+          grade_level: classGroup.grade_level,
+          academic_year_name: year.name,
+        },
+      ],
+    };
+    const userQueries: URLSearchParams[] = [];
+    const saved: unknown[] = [];
+    await mockApi(page, scenario.role, (request, path) => {
+      if (path === "/courses") return { json: paged([course]) };
+      if (path === "/class-groups") return { json: ok([classGroup]) };
+      if (path === `/courses/${course.id}/members`) {
+        return { json: ok({ teachers: [teacher], students: [] }) };
+      }
+      if (path === "/users") {
+        const query = new URL(request.url()).searchParams;
+        userQueries.push(query);
+        const wanted = query.get("role");
+        if (wanted === "student") return { json: paged([student]) };
+        // Mirrors the API, which refuses the combined filter to administrators.
+        if (wanted === scenario.teacherQuery) return { json: paged([teacher]) };
+        return {
+          status: 403,
+          json: { success: false, message: "Akses tidak diizinkan." },
+        };
+      }
+      if (
+        path === `/courses/${course.id}/students` &&
+        request.method() === "PUT"
+      ) {
+        saved.push(request.postDataJSON());
+        return { json: ok(null) };
+      }
+    });
+    await page.goto(`/admin/academics?view=members&courseId=${course.id}`);
+
+    await expect(
+      page.getByRole("searchbox", { name: scenario.teacherSearch }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("checkbox", { name: /Guru Anggota/ }),
+    ).toBeChecked();
+
+    await page.getByLabel("Filter kelas siswa").click();
+    await page
+      .getByRole("option", { name: `${classGroup.name} · ${year.name}` })
+      .click();
+    await expect
+      .poll(() =>
+        userQueries.some(
+          (query) =>
+            query.get("class_group_id") === classGroup.id &&
+            query.get("include_class_groups") === "true",
+        ),
+      )
+      .toBe(true);
+    await expect(
+      page.getByText(`Kelas: ${classGroup.name} · ${year.name}`),
+    ).toBeVisible();
+
+    await page.getByRole("checkbox", { name: /Siswa Anggota/ }).check();
+    await page.getByRole("button", { name: "Simpan siswa" }).click();
+    await expect(
+      page.getByText("Daftar siswa berhasil diperbarui."),
+    ).toBeVisible();
+    expect(saved).toEqual([{ user_ids: [student.id] }]);
+  });
+}
+
+test("curriculum academics breadcrumb names the view that opens", async ({
+  page,
+}) => {
+  await mockApi(page, "curriculum", (_request, path) => ({
+    json: path === "/courses" ? paged([course]) : ok([]),
+  }));
+  await page.goto("/admin/academics");
+
+  await expect(
+    page.getByRole("button", { name: "Daftar course", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Lokasi halaman" })
+      .locator('[aria-current="page"]'),
+  ).toHaveText("Daftar course");
+});
