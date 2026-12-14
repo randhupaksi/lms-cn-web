@@ -10,20 +10,24 @@ import { ShieldCheck } from "lucide-react";
 import { DataTable, DataTableShell } from "@/components/ui/data-table";
 import { DataTableSkeleton } from "@/components/ui/skeleton";
 import { Pagination } from "@/components/ui/pagination";
+import { ProfileInitials } from "@/components/ui/profile-initials";
 import { formatWibDateTime } from "@/lib/date-time";
+
+const PAGE_SIZE = 25;
 
 export function AuditWorkspace() {
   const [action, setAction] = useState("");
   const [entityType, setEntityType] = useState("");
   const [page, setPage] = useState(1);
-  const events = useAuditEvents({ action, entity_type: entityType, page });
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
+  const events = useAuditEvents({ action, entity_type: entityType, page, per_page: pageSize });
   return (
     <RoleBoundary allow={["superadmin", "principal", "admin"]}>
       <div className="space-y-8">
         <PageHeader
           eyebrow="Administrasi · Jejak aktivitas"
           title="Audit aktivitas"
-          description="Tinjau catatan tindakan penting, diurutkan dari aktivitas terbaru. Data audit hanya dapat dibaca."
+          description="Tinjau catatan tindakan sekolah terbaru dalam log yang hanya dapat dibaca."
           icon={ShieldCheck}
         />
         <FilterBar>
@@ -98,7 +102,12 @@ export function AuditWorkspace() {
                     <td>
                       {formatWibDateTime(event.created_at)}
                     </td>
-                    <td>{event.actor_name || "Sistem"}</td>
+                    <td>
+                      <span className="inline-flex min-w-0 items-center gap-3">
+                        <ProfileInitials name={event.actor_name || "Sistem"} />
+                        <span>{event.actor_name || "Sistem"}</span>
+                      </span>
+                    </td>
                     <td className="font-semibold">{event.action}</td>
                     <td>{event.entity_type}</td>
                     <td className="font-mono text-xs">
@@ -111,7 +120,13 @@ export function AuditWorkspace() {
             <Pagination
               page={events.data.meta.page}
               totalPages={events.data.meta.total_pages}
+              totalItems={events.data.meta.total}
+              pageSize={pageSize}
               onPageChange={setPage}
+              onPageSizeChange={(value) => {
+                setPageSize(value);
+                setPage(1);
+              }}
               disabled={events.isFetching}
               label="Navigasi halaman audit aktivitas"
             />

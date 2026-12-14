@@ -220,7 +220,8 @@ export function DashboardInsightsSkeleton({ role }: { role: StandardRole }) {
   );
 }
 
-function PriorityQueueSkeleton() {
+function PriorityQueueSkeleton({ role }: { role: StandardRole }) {
+  const hasResponsivePriorityQueue = role === "admin" || role === "curriculum";
   return (
     <section className="workspace-section">
       <div className="workspace-section-header">
@@ -230,18 +231,27 @@ function PriorityQueueSkeleton() {
         </div>
         <SkeletonBlock className="skeleton-text dashboard-skeleton-count" />
       </div>
-      <div className="workspace-section-body task-list">
-        {[0, 1, 2].map((item) => (
-          <div className="task-list-item" key={item}>
-            <SkeletonBlock className="skeleton dashboard-skeleton-task-icon" />
-            <span className="dashboard-skeleton-task-copy">
-              <SkeletonBlock className="skeleton-text dashboard-skeleton-task-category" />
-              <SkeletonBlock className="skeleton-text dashboard-skeleton-task-line" />
-              <SkeletonBlock className="skeleton dashboard-skeleton-task-status" />
-            </span>
-            <SkeletonBlock className="skeleton dashboard-skeleton-task-arrow" />
-          </div>
-        ))}
+      <div
+        className={
+          hasResponsivePriorityQueue
+            ? "workspace-section-body task-list priority-queue-list"
+            : "workspace-section-body task-list"
+        }
+      >
+        {Array.from(
+          { length: hasResponsivePriorityQueue ? 6 : 3 },
+          (_, item) => (
+            <div className="task-list-item" key={item}>
+              <SkeletonBlock className="skeleton dashboard-skeleton-task-icon" />
+              <span className="dashboard-skeleton-task-copy">
+                <SkeletonBlock className="skeleton-text dashboard-skeleton-task-category" />
+                <SkeletonBlock className="skeleton-text dashboard-skeleton-task-line" />
+                <SkeletonBlock className="skeleton dashboard-skeleton-task-status" />
+              </span>
+              <SkeletonBlock className="skeleton dashboard-skeleton-task-arrow" />
+            </div>
+          ),
+        )}
       </div>
     </section>
   );
@@ -250,16 +260,19 @@ function PriorityQueueSkeleton() {
 function QuickActionsSkeleton({ role }: { role: StandardRole }) {
   return (
     <div className="quick-action-grid">
-      {Array.from({ length: role === "student" ? 4 : 3 }, (_, index) => (
-        <div className="quick-action-card" key={index}>
-          <SkeletonBlock className="skeleton dashboard-skeleton-action-index" />
-          <span className="dashboard-skeleton-action-copy">
-            <SkeletonBlock className="skeleton-text dashboard-skeleton-action-title" />
-            <SkeletonBlock className="skeleton-text dashboard-skeleton-action-description" />
-          </span>
-          <SkeletonBlock className="skeleton dashboard-skeleton-task-arrow" />
-        </div>
-      ))}
+      {Array.from(
+        { length: role === "admin" ? 6 : role === "student" ? 4 : 3 },
+        (_, index) => (
+          <div className="quick-action-card" key={index}>
+            <SkeletonBlock className="skeleton dashboard-skeleton-action-index" />
+            <span className="dashboard-skeleton-action-copy">
+              <SkeletonBlock className="skeleton-text dashboard-skeleton-action-title" />
+              <SkeletonBlock className="skeleton-text dashboard-skeleton-action-description" />
+            </span>
+            <SkeletonBlock className="skeleton dashboard-skeleton-task-arrow" />
+          </div>
+        ),
+      )}
     </div>
   );
 }
@@ -280,7 +293,7 @@ function DashboardActionsSkeleton({ role }: { role: StandardRole }) {
   if (role === "student") {
     return (
       <div className="dashboard-student-focus">
-        <PriorityQueueSkeleton />
+          <PriorityQueueSkeleton role={role} />
         <section className="dashboard-student-links">
           <div className="dashboard-skeleton-section-copy">
             <SkeletonBlock className="dashboard-skeleton-heading" />
@@ -294,14 +307,14 @@ function DashboardActionsSkeleton({ role }: { role: StandardRole }) {
   if (role === "teacher") {
     return (
       <div className="dashboard-teacher-focus">
-        <PriorityQueueSkeleton />
+          <PriorityQueueSkeleton role={role} />
         <QuickActionPanelSkeleton role={role} />
       </div>
     );
   }
   return (
     <>
-      <PriorityQueueSkeleton />
+        <PriorityQueueSkeleton role={role} />
       <QuickActionPanelSkeleton role={role} />
     </>
   );

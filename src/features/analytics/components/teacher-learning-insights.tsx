@@ -22,7 +22,7 @@ export function TeacherLearningInsights() {
   const courseOptions = courses.data?.map((course) => ({ value: course.id, label: course.name })) ?? [];
   const data = summary.data;
   return <RoleBoundary allow={["teacher", "curriculum"]}><div className="space-y-7">
-    <PageHeader eyebrow="Pembelajaran · Gambaran kelas" title="Progres belajar course" description="Lihat keterlibatan kelas pada materi, pengumpulan tugas, dan kuis latihan. Ringkasan ini tidak menampilkan identitas siswa." icon={BarChart3} />
+    <PageHeader eyebrow="Pembelajaran · Gambaran kelas" title="Progres belajar course" description="Tinjau aktivitas belajar siswa secara agregat pada materi, tugas, dan kuis latihan." icon={BarChart3} />
     <section className="panel course-learning-selector">
       <label className="field-label">
         Course yang ditinjau

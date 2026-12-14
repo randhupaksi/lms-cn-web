@@ -126,6 +126,21 @@ const actionByRole: Record<
       label: "Pantau ujian",
       description: "Tinjau status peserta pada ujian yang sedang berjalan.",
     },
+    {
+      href: "/admin/audit",
+      label: "Tinjau audit aktivitas",
+      description: "Telusuri catatan tindakan penting yang tersimpan.",
+    },
+    {
+      href: "/admin/academics?view=structure" as Route,
+      label: "Atur struktur akademik",
+      description: "Buka daftar tahun ajaran, kelas, dan mata pelajaran.",
+    },
+    {
+      href: "/admin/academics?view=members" as Route,
+      label: "Kelola anggota course",
+      description: "Atur guru dan siswa pada course yang dipilih.",
+    },
   ],
   curriculum: [
     {
@@ -215,6 +230,12 @@ function PriorityQueue({
   tasks: DashboardTask[];
   role: Exclude<UserRole, "superadmin" | "principal">;
 }) {
+  const hasResponsivePriorityQueue = role === "admin" || role === "curriculum";
+  const taskLimit = hasResponsivePriorityQueue ? 6 : 3;
+  const formatTaskCount = (limit: number) =>
+    tasks.length > limit
+      ? limit + " dari " + tasks.length + " prioritas"
+      : tasks.length + " prioritas";
   return (
     <section
       className="workspace-section"
@@ -235,15 +256,28 @@ function PriorityQueue({
               : "Diurutkan berdasarkan waktu dan pekerjaan yang memerlukan perhatian."}
           </p>
         </div>
-        <span className="count-label shrink-0">
-          {tasks.length > 3
-            ? `3 dari ${tasks.length} prioritas`
-            : `${tasks.length} prioritas`}
-        </span>
+        {hasResponsivePriorityQueue ? (
+          <>
+            <span className="count-label shrink-0 priority-count-mobile">
+              {formatTaskCount(3)}
+            </span>
+            <span className="count-label shrink-0 priority-count-desktop">
+              {formatTaskCount(6)}
+            </span>
+          </>
+        ) : (
+          <span className="count-label shrink-0">{formatTaskCount(3)}</span>
+        )}
       </div>
-      <div className="workspace-section-body task-list">
+      <div
+        className={
+          hasResponsivePriorityQueue
+            ? "workspace-section-body task-list priority-queue-list"
+            : "workspace-section-body task-list"
+        }
+      >
         {tasks.length ? (
-          tasks.slice(0, 3).map((task) => {
+          tasks.slice(0, taskLimit).map((task) => {
             const config = taskConfig[task.kind];
             const status = statusConfig[task.status];
             const Icon = config.icon;

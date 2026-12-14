@@ -18,6 +18,9 @@ import {
   CalendarWorkspaceSkeleton,
   QualityWorkspaceSkeleton,
   ReportsTableSkeleton,
+  SystemReportsContentSkeleton,
+  SystemReportsFilterSkeleton,
+  SystemReportsGuidanceSkeleton,
   SettingsHistorySkeleton,
   SettingsFormSkeleton,
 } from "@/features/governance/components/governance-skeletons";
@@ -66,6 +69,17 @@ function FilterFieldsSkeleton({ count }: { count: number }) {
         ))}
       </div>
     </section>
+  );
+}
+
+function SystemReportsPageSkeleton() {
+  return (
+    <SkeletonRegion label="Memuat laporan sistem" className="system-report-page-skeleton">
+      <ProtectedPageHeaderSkeleton withAction />
+      <SystemReportsGuidanceSkeleton />
+      <SystemReportsFilterSkeleton />
+      <SystemReportsContentSkeleton />
+    </SkeletonRegion>
   );
 }
 
@@ -227,31 +241,6 @@ function CollectionPageSkeleton({ label }: { label: string }) {
   );
 }
 
-function QuestionWorkspaceSkeleton() {
-  return (
-    <SkeletonRegion label="Menyiapkan bank soal">
-      <div className="protected-data-page-skeleton">
-        <ProtectedPageHeaderSkeleton withAction />
-        <FilterFieldsSkeleton count={3} />
-        <div className="record-list" aria-hidden="true">
-          {[0, 1, 2, 3].map((item) => (
-            <article className="record-row question-skeleton-row" key={item}>
-              <SkeletonBlock className="record-skeleton-meta" />
-              <SkeletonBlock className="record-skeleton-meta question-skeleton-tags" />
-              <SkeletonBlock className="record-skeleton-title question-skeleton-stem" />
-              <SkeletonBlock className="record-skeleton-line" />
-              <div className="record-skeleton-actions question-skeleton-actions">
-                <SkeletonBlock className="skeleton-action-icon" />
-                <SkeletonBlock className="skeleton-action-icon" />
-              </div>
-            </article>
-          ))}
-        </div>
-        <PaginationSkeleton />
-      </div>
-    </SkeletonRegion>
-  );
-}
 
 function AccessWorkspaceSkeleton() {
   return (
@@ -311,14 +300,41 @@ function LearningInsightsSkeleton() {
   return <SkeletonRegion label="Menyiapkan progres belajar course"><div className="protected-data-page-skeleton"><ProtectedPageHeaderSkeleton/><section className="panel protected-access-guidance-skeleton"><SkeletonBlock className="record-skeleton-line"/><SkeletonBlock className="record-skeleton-line-short"/></section><div className="learning-insights-kpi-skeleton">{[0,1,2,3].map((item) => <article className="panel" key={item}><SkeletonBlock className="protected-page-skeleton-icon"/><SkeletonBlock className="record-skeleton-meta"/><SkeletonBlock className="protected-page-skeleton-title"/></article>)}</div><section className="panel learning-insights-chart-skeleton"><SkeletonBlock className="protected-page-skeleton-eyebrow"/><SkeletonBlock className="protected-page-skeleton-title"/>{[0,1,2].map((item) => <SkeletonBlock className="record-skeleton-line" key={item}/>)}</section></div></SkeletonRegion>;
 }
 
+function TeachingScheduleSkeleton({ teacher = false }: { teacher?: boolean }) {
+  return (
+    <SkeletonRegion label={teacher ? "Menyiapkan jadwal mengajar" : "Menyiapkan pengelolaan jadwal mengajar"}>
+      <div className="protected-data-page-skeleton teaching-schedule-skeleton">
+        <ProtectedPageHeaderSkeleton withAction={!teacher} />
+        {!teacher ? <div className="view-switcher" aria-hidden="true">{[0, 1, 2].map((item) => <SkeletonBlock className="record-skeleton-meta" key={item} />)}</div> : null}
+        <section className="panel teaching-schedule-skeleton-summary" aria-hidden="true">
+          <SkeletonBlock className="record-skeleton-title" />
+          <SkeletonBlock className="record-skeleton-line" />
+          <SkeletonBlock className="record-skeleton-line-short" />
+        </section>
+        <div className="learning-collection-skeleton-grid" aria-hidden="true">
+          {[0, 1, 2].map((item) => <article className="panel" key={item}>
+            <SkeletonBlock className="record-skeleton-meta" />
+            <SkeletonBlock className="record-skeleton-title" />
+            <SkeletonBlock className="record-skeleton-line" />
+            <SkeletonBlock className="record-skeleton-line-short" />
+            <SkeletonBlock className="record-skeleton-line" />
+          </article>)}
+        </div>
+      </div>
+    </SkeletonRegion>
+  );
+}
+
 export function ProtectedRouteSkeleton({ pathname }: { pathname: string }) {
   const path = pathname.replace(/\/+$/, "") || "/";
 
   if (path === "/dashboard") return <DashboardSectionsSkeleton role="admin" />;
+  if (path === "/admin/schedules") return <TeachingScheduleSkeleton />;
+  if (path === "/teacher/schedule") return <TeachingScheduleSkeleton teacher />;
   if (path === "/teacher/learning-insights") return <LearningInsightsSkeleton />;
   if (path.endsWith("/practice")) return <LearningCollectionSkeleton label="Menyiapkan kuis latihan" cards={4} />;
   if (path.endsWith("/announcements")) return <LearningCollectionSkeleton label="Menyiapkan pengumuman course" cards={4} />;
-  if (path === "/teacher/calendar" || path === "/student/calendar") return <LearningCollectionSkeleton label="Menyiapkan agenda belajar" cards={3} />;
+  if (path === "/student/calendar") return <LearningCollectionSkeleton label="Menyiapkan agenda belajar" cards={3} />;
   if (path.startsWith("/student/attempts/")) return <ExamSheetSkeleton />;
   if (path.startsWith("/student/receipts/")) return <ReceiptSkeleton />;
   if (path.startsWith("/teacher/exams/")) return <ExamConfigurationSkeleton />;
@@ -343,6 +359,8 @@ export function ProtectedRouteSkeleton({ pathname }: { pathname: string }) {
         <QualityWorkspaceSkeleton />
       </>
     );
+  if (path.endsWith("/reports") && (path.startsWith("/admin/") || path.startsWith("/superadmin/")))
+    return <SystemReportsPageSkeleton />;
   if (path.endsWith("/reports"))
     return (
       <>
@@ -468,7 +486,7 @@ export function ProtectedRouteSkeleton({ pathname }: { pathname: string }) {
         <ExamScheduleSkeleton label="Menyiapkan jadwal ujian" rows={4} />
       </>
     );
-  if (path === "/teacher/questions") return <QuestionWorkspaceSkeleton />;
+
   if (path.endsWith("/materials"))
     return <CollectionPageSkeleton label="Menyiapkan daftar materi" />;
   if (path.endsWith("/users")) return <AccessWorkspaceSkeleton />;
