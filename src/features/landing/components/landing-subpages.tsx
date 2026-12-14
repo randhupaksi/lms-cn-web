@@ -43,7 +43,7 @@ const destinationContent: Record<
     secondLine: "Citra Negara LMS",
     description:
       "Portal pembelajaran dan evaluasi sekolah yang menghubungkan struktur akademik, course, dan akses tiap akun.",
-    anchor: "fondasi-lms",
+    anchor: "lms-foundations",
     anchorLabel: "Kenali fondasinya",
   },
   learning: {
@@ -53,7 +53,7 @@ const destinationContent: Record<
     secondLine: "sampai hasil belajar",
     description:
       "Mulai dari course yang diikuti, buka materi, lanjutkan tugas, lalu ikuti evaluasi yang tersedia untuk akun Anda.",
-    anchor: "langkah-belajar",
+    anchor: "learning-steps",
     anchorLabel: "Jelajahi langkahnya",
   },
   roles: {
@@ -63,7 +63,7 @@ const destinationContent: Record<
     secondLine: "mengikuti tanggung jawab",
     description:
       "Siswa, guru, dan pengelola sekolah melihat kegiatan sesuai tugas serta hak akses yang ditetapkan untuk akun mereka.",
-    anchor: "daftar-peran",
+    anchor: "role-directory",
     anchorLabel: "Temukan peran Anda",
   },
   help: {
@@ -73,7 +73,7 @@ const destinationContent: Record<
     secondLine: "untuk mulai belajar?",
     description:
       "Temukan jawaban praktis tentang akses akun, course, tugas, dan kapan hasil evaluasi tersedia.",
-    anchor: "jawaban-lms",
+    anchor: "lms-answers",
     anchorLabel: "Cari jawaban",
   },
 };
@@ -360,9 +360,10 @@ function AboutPageContent() {
         aria-labelledby="about-foundations-title"
         className={styles.destinationFoundation}
         data-reveal-group
-        id="fondasi-lms"
+        data-reveal-profile="editorial"
+        id="lms-foundations"
       >
-        <div className={styles.container}>
+        <div className={styles.container} id="fondasi-lms">
           <div className={styles.destinationSectionHeading} data-reveal-item>
             <p className={styles.sectionEyebrow} data-reveal-detail>Sebuah ekosistem belajar</p>
             <h2 className={styles.sectionTitle} data-reveal-detail id="about-foundations-title">
@@ -420,6 +421,7 @@ function AboutPageContent() {
         aria-labelledby="about-scope-title"
         className={styles.destinationScope}
         data-reveal-group
+        data-reveal-profile="sequence"
       >
         <div className={styles.container}>
           <div className={styles.destinationScopeHeading} data-reveal-item>
@@ -475,9 +477,10 @@ function LearningPageContent() {
       aria-labelledby="learning-details-title"
       className={styles.destinationLearningDetails}
       data-reveal-group
-      id="langkah-belajar"
+      data-reveal-profile="sequence"
+      id="learning-steps"
     >
-      <div className={styles.container}>
+      <div className={styles.container} id="langkah-belajar">
           <div className={styles.destinationLearningDetailsIntro} data-reveal-item>
             <p className={styles.sectionEyebrow} data-reveal-detail>Tiga bab dalam satu course</p>
             <h2 data-reveal-detail id="learning-details-title">Setiap langkah punya tujuan yang jelas</h2>
@@ -550,9 +553,10 @@ function RolesPageContent() {
         aria-labelledby="roles-directory-title"
         className={styles.destinationRoles}
         data-reveal-group
-        id="daftar-peran"
+        data-reveal-profile="cards"
+        id="role-directory"
       >
-        <div className={styles.container}>
+        <div className={styles.container} id="daftar-peran">
           <div className={styles.destinationRolesHeading} data-reveal-item>
             <div>
               <p className={styles.sectionEyebrow} data-reveal-detail>Enam akses di lingkungan sekolah</p>
@@ -591,7 +595,7 @@ function RolesPageContent() {
         </div>
       </section>
 
-      <section className={styles.destinationAccessNote} data-reveal-group>
+      <section className={styles.destinationAccessNote} data-reveal-group data-reveal-profile="closing">
         <div className={`${styles.container} ${styles.destinationAccessNoteInner}`}>
           <span className={styles.destinationAccessIcon} data-reveal-item>
             <ShieldCheck size={25} strokeWidth={1.7} aria-hidden="true" />
@@ -601,7 +605,7 @@ function RolesPageContent() {
             <h2 data-reveal-detail>Hak akses mengikuti penugasan sekolah</h2>
             <p data-reveal-detail>Course, materi, hasil, dan perangkat pengelolaan dibatasi mengikuti izin tiap akun.</p>
           </div>
-          <Link className={styles.closingButton} data-reveal-item data-reveal-from="right" href="/bantuan">
+          <Link className={styles.closingButton} data-reveal-item data-reveal-from="right" href="/help">
             Lihat panduan <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </div>
@@ -613,10 +617,11 @@ function RolesPageContent() {
 function HelpPageContent() {
   return (
     <>
-      <div id="jawaban-lms">
+      <div id="lms-answers">
+        <span aria-hidden="true" className="sr-only" id="jawaban-lms" />
         <LandingHelp />
       </div>
-      <section className={styles.destinationHelpFootnote} data-reveal-group>
+      <section className={styles.destinationHelpFootnote} data-reveal-group data-reveal-profile="closing">
         <div className={`${styles.container} ${styles.destinationHelpFootnoteInner}`} data-reveal-item>
           <span className={styles.destinationHelpLock} data-reveal-detail>
             <LockKeyhole size={18} aria-hidden="true" />

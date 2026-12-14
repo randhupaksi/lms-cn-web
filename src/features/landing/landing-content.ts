@@ -1,18 +1,18 @@
 export const learningSteps = [
   {
-    id: "materi",
+    id: "materials",
     number: "01",
     title: "Materi",
     description: "Buka materi dari course yang dapat Anda akses.",
   },
   {
-    id: "tugas",
+    id: "assignments",
     number: "02",
     title: "Tugas",
     description: "Periksa instruksi, tenggat, dan status pengumpulan.",
   },
   {
-    id: "evaluasi",
+    id: "assessments",
     number: "03",
     title: "Evaluasi",
     description: "Ikuti ujian atau kelola evaluasi sesuai peran Anda.",
@@ -46,9 +46,9 @@ export const roleGroups = [
 export const landingNavigation = [
   { id: "beranda", href: "/", label: "Beranda" },
   { id: "tentang", href: "/about", label: "Tentang LMS" },
-  { id: "alur", href: "/alur-belajar", label: "Alur belajar" },
-  { id: "peran", href: "/akses-peran", label: "Akses peran" },
-  { id: "bantuan", href: "/bantuan", label: "Bantuan" },
+  { id: "alur", href: "/learning-path", label: "Alur belajar" },
+  { id: "peran", href: "/school-roles", label: "Akses peran" },
+  { id: "bantuan", href: "/help", label: "Bantuan" },
 ] as const;
 
 export const roleProfiles = [

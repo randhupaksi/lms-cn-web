@@ -196,10 +196,11 @@ function IntroStory({ english }: { english: boolean }) {
     <section
       aria-labelledby="story-title"
       className={styles.storySection}
-      id="tentang"
+      id="about"
       data-reveal-group
+      data-reveal-profile="editorial"
     >
-      <div className={styles.container}>
+      <div className={styles.container} id="tentang">
         <div className={styles.storyHeading} data-reveal-item>
           <p className={styles.sectionEyebrow} data-reveal-detail>
             {english ? "01 / Learning space" : "01 / Ruang belajar"}
@@ -223,7 +224,7 @@ function IntroStory({ english }: { english: boolean }) {
                 ? "Open learning materials, complete assignments, and review assessments in one portal. The activities you see follow the access assigned to your school account."
                 : "Buka materi, ikuti tugas, lalu tinjau evaluasi melalui portal yang sama. Tampilan dan kegiatan mengikuti akses akun sekolah Anda."}
             </p>
-            <a className={styles.storyLink} data-reveal-detail href="#alur">
+            <a className={styles.storyLink} data-reveal-detail href="#learning-path">
               {english ? "Explore the learning path" : "Kenali alur belajar"} <ArrowRight size={17} aria-hidden="true" />
             </a>
           </article>
@@ -239,10 +240,11 @@ function RoleStory({ english }: { english: boolean }) {
     <section
       aria-labelledby="roles-title"
       className={styles.rolesSection}
-      id="peran"
+      id="roles"
       data-reveal-group
+      data-reveal-profile="cards"
     >
-      <div className={`${styles.container} ${styles.rolesGrid}`}>
+      <div className={`${styles.container} ${styles.rolesGrid}`} id="peran">
         <div className={styles.rolesIntro} data-reveal-item>
           <p className={styles.sectionEyebrow} data-reveal-detail>
             {english ? "03 / School access" : "03 / Akses sekolah"}
@@ -314,7 +316,7 @@ function ClosingStory({ english }: { english: boolean }) {
           <i />
         </span>
       </div>
-      <div className={`${styles.container} ${styles.closingInner}`} data-reveal-group>
+      <div className={`${styles.container} ${styles.closingInner}`} data-reveal-group data-reveal-profile="closing">
         <span className={styles.closingMark} data-reveal-item>
           <BrandMark size={54} />
         </span>
@@ -334,7 +336,7 @@ function ClosingStory({ english }: { english: boolean }) {
             <span data-reveal-detail="fade">{english ? "Sign in to LMS" : "Masuk ke LMS"}</span>
             <ArrowRight data-reveal-detail="fade" size={18} aria-hidden="true" />
           </Link>
-          <a className={styles.closingSecondary} data-reveal-detail="fade" href="#alur">
+          <a className={styles.closingSecondary} data-reveal-detail="fade" href="#learning-path">
             <span data-reveal-detail="fade">{english ? "View learning path" : "Lihat alur"}</span>
             <ArrowDown data-reveal-detail="fade" size={16} aria-hidden="true" />
           </a>
@@ -388,7 +390,7 @@ export function LandingPage() {
                 <span data-hero-action-detail>{english ? "Sign in to LMS" : "Masuk ke LMS"}</span>
                 <ArrowRight data-hero-action-detail size={18} aria-hidden="true" />
               </Link>
-              <a className={styles.secondaryLink} href="#tentang">
+              <a className={styles.secondaryLink} href="#about">
                 <span data-hero-action-detail>
                   {english ? "Explore the learning space" : "Kenali ruang belajar"}
                 </span>

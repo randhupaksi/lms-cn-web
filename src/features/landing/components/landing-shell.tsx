@@ -17,9 +17,9 @@ import styles from "./landing-page.module.css";
 
 const footerExploreLinks = [
   { href: "/about", id: "tentang", label: "Tentang LMS", Icon: Compass },
-  { href: "/alur-belajar", id: "alur", label: "Alur belajar", Icon: BookOpen },
-  { href: "/akses-peran", id: "peran", label: "Akses peran", Icon: UsersRound },
-  { href: "/bantuan", id: "bantuan", label: "Pusat bantuan", Icon: CircleHelp },
+  { href: "/learning-path", id: "alur", label: "Alur belajar", Icon: BookOpen },
+  { href: "/school-roles", id: "peran", label: "Akses peran", Icon: UsersRound },
+  { href: "/help", id: "bantuan", label: "Pusat bantuan", Icon: CircleHelp },
 ] as const;
 
 const footerHighlights = [
@@ -42,7 +42,7 @@ function LandingFooter({ english }: { english: boolean }) {
   }));
 
   return (
-    <footer className={styles.footer} data-reveal-group>
+    <footer className={styles.footer} data-reveal-group data-reveal-profile="footer">
       <div className={`${styles.container} ${styles.footerPanel}`}>
         <div className={styles.footerIdentity} data-reveal-item data-reveal-from="left">
           <Link
@@ -143,12 +143,15 @@ export function LandingShell({
       data-landing-tone={tone}
       lang={english ? "en" : undefined}
     >
-      <a className="skip-link" href="#konten">
+      <a className="skip-link" href="#content">
         {english ? "Skip to content" : "Lewati ke konten"}
       </a>
       <LandingNavigation english={english} />
       <LandingMotion />
-      <main id="konten">{children}</main>
+      <main id="content">
+        <span aria-hidden="true" className="sr-only" id="konten" />
+        {children}
+      </main>
       <LandingFooter english={english} />
     </div>
   );

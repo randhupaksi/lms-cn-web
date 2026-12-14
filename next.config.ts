@@ -3,6 +3,13 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   typedRoutes: true,
+  async redirects() {
+    return [
+      { source: "/alur-belajar", destination: "/learning-path", permanent: true },
+      { source: "/akses-peran", destination: "/school-roles", permanent: true },
+      { source: "/bantuan", destination: "/help", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

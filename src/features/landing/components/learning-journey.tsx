@@ -102,6 +102,7 @@ function LearningPreview({
 
 export function LearningJourney({ english = false }: { english?: boolean }) {
   const steps = english ? englishLearningSteps : learningSteps;
+  const legacyStepIds = ["materi", "tugas", "evaluasi"] as const;
   const [active, setActive] = useState(0);
   const stepRefs = useRef<Array<HTMLLIElement | null>>([]);
   const activeStep = steps[active];
@@ -151,11 +152,12 @@ export function LearningJourney({ english = false }: { english?: boolean }) {
     <section
       aria-labelledby="journey-title"
       className={styles.journeySection}
-      id="alur"
+      id="learning-path"
       data-nav-section
       data-reveal-group
+      data-reveal-profile="sequence"
     >
-      <div className={`${styles.container} ${styles.journeyGrid}`}>
+      <div className={`${styles.container} ${styles.journeyGrid}`} id="alur">
         <div className={styles.journeyIntro} data-reveal-item>
           <p className={styles.sectionEyebrow} data-reveal-detail>
             {english ? "02 / Learning path" : "02 / Alur belajar"}
@@ -213,6 +215,11 @@ export function LearningJourney({ english = false }: { english?: boolean }) {
                   }}
                   data-reveal-item
                 >
+                  <span
+                    aria-hidden="true"
+                    className="sr-only"
+                    id={legacyStepIds[index]}
+                  />
                   <button
                     aria-controls="journey-preview"
                     aria-pressed={selected}

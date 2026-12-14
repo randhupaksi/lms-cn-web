@@ -11,9 +11,10 @@ export function LandingHelp() {
       className={styles.helpSection}
       data-nav-section
       data-reveal-group
-      id="bantuan"
+      data-reveal-profile="faq"
+      id="help"
     >
-      <div className={styles.container}>
+      <div className={styles.container} id="bantuan">
         <div className={styles.helpHeading} data-reveal-item>
           <p className={styles.sectionEyebrow} data-reveal-detail>05 / Pusat bantuan</p>
           <h2 className={styles.sectionTitle} data-reveal-detail id="help-title">
