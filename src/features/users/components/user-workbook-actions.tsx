@@ -2,10 +2,13 @@
 
 import axios from "axios";
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
+import { ProfileInitials } from "@/components/ui/profile-initials";
 import { FormDialog } from "@/components/ui/form-dialog";
+import { RadixSelectField } from "@/components/ui/radix-select";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useAuth } from "@/providers/auth-provider";
 import { useToast } from "@/providers/toast-provider";
@@ -30,6 +33,16 @@ type Props = {
 };
 
 type View = "file" | "preview" | "done";
+type ExportRole = "" | "superadmin" | "principal" | "curriculum" | "admin" | "teacher" | "student";
+
+const exportRoleLabels: Record<Exclude<ExportRole, "">, string> = {
+  superadmin: "Superadmin",
+  principal: "Kepala sekolah",
+  curriculum: "Kurikulum",
+  admin: "Admin",
+  teacher: "Guru",
+  student: "Siswa",
+};
 
 function commitRowErrors(error: unknown): UserWorkbookRowError[] {
   if (!axios.isAxiosError<ApiErrorPayload>(error)) return [];
@@ -62,6 +75,12 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
   const { success: notifySuccess } = useToast();
   const [busyDownload, setBusyDownload] = useState<"template" | "export" | null>(null);
   const [downloadError, setDownloadError] = useState("");
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportScope, setExportScope] = useState(scope);
+  const [exportSearch, setExportSearch] = useState(search ?? "");
+  const [exportRole, setExportRole] = useState<ExportRole>((role as ExportRole | undefined) ?? "");
+  const [exportBusy, setExportBusy] = useState(false);
+  const [exportError, setExportError] = useState("");
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("file");
   const [file, setFile] = useState<File | null>(null);
@@ -69,35 +88,80 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
   const [commitErrors, setCommitErrors] = useState<UserWorkbookRowError[]>([]);
   const [importedCount, setImportedCount] = useState<number | null>(null);
   const requestLock = useRef(false);
+  const exportLock = useRef(false);
   const previewMutation = usePreviewUserWorkbook();
   const importMutation = useImportUserWorkbook();
   const pending = previewMutation.isPending || importMutation.isPending;
   const preview = previewMutation.data;
+  const exportableRoles: Exclude<ExportRole, "">[] = exportScope === "all"
+    ? ["superadmin", "principal", "curriculum", "admin", "teacher", "student"]
+    : actorRole === "admin"
+      ? ["teacher", "student", "admin", "curriculum"]
+      : ["teacher", "student"];
 
   if (!canUse) return null;
 
-  async function download(kind: "template" | "export") {
+  async function downloadTemplate() {
     setDownloadError("");
-    setBusyDownload(kind);
+    setBusyDownload("template");
     try {
-      if (kind === "template") {
-        await downloadUserWorkbookTemplate(scope);
-        notifySuccess("Template pengguna berhasil diunduh.");
-      } else {
-        await exportUsersWorkbook(scope, { search, role });
-        notifySuccess("Ekspor pengguna berhasil diunduh.");
-      }
+      await downloadUserWorkbookTemplate(scope);
+      notifySuccess("Template pengguna berhasil diunduh.");
     } catch (error) {
       setDownloadError(
         getApiErrorMessage(
           error,
-          kind === "template"
-            ? "Template impor belum dapat diunduh."
-            : "Data pengguna belum dapat diekspor.",
+          "Template impor belum dapat diunduh.",
         ),
       );
     } finally {
       setBusyDownload(null);
+    }
+  }
+
+  function openExportDialog() {
+    setExportScope(scope);
+    setExportSearch(search ?? "");
+    setExportRole((role as ExportRole | undefined) ?? "");
+    setExportError("");
+    setExportOpen(true);
+  }
+
+  function resetExportFilters() {
+    setExportSearch(search ?? "");
+    setExportRole((role as ExportRole | undefined) ?? "");
+    setExportScope(scope);
+    setExportError("");
+  }
+
+  function changeExportScope(nextScope: UserWorkbookScope) {
+    setExportScope(nextScope);
+    const allowedRoles = nextScope === "all"
+      ? ["superadmin", "principal", "curriculum", "admin", "teacher", "student"]
+      : actorRole === "admin"
+        ? ["teacher", "student", "admin", "curriculum"]
+        : ["teacher", "student"];
+    if (exportRole && !allowedRoles.includes(exportRole)) setExportRole("");
+    setExportError("");
+  }
+
+  async function downloadExport() {
+    if (exportLock.current || exportBusy) return;
+    exportLock.current = true;
+    setExportBusy(true);
+    setExportError("");
+    try {
+      await exportUsersWorkbook(exportScope, {
+        search: exportSearch.trim(),
+        role: exportRole || undefined,
+      });
+      notifySuccess("Ekspor pengguna berhasil diunduh.");
+      setExportOpen(false);
+    } catch (error) {
+      setExportError(getApiErrorMessage(error, "Data pengguna belum dapat diekspor. Pilihan tetap tersimpan; coba lagi."));
+    } finally {
+      exportLock.current = false;
+      setExportBusy(false);
     }
   }
 
@@ -205,7 +269,7 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
         type="button"
         variant="secondary"
         disabled={busyDownload !== null}
-        onClick={() => void download("template")}
+        onClick={() => void downloadTemplate()}
       >
         <Download size={16} aria-hidden="true" />
         {busyDownload === "template" ? "Menyiapkan template." : "Template XLSX"}
@@ -223,11 +287,10 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
       <Button
         type="button"
         variant="secondary"
-        disabled={busyDownload !== null}
-        onClick={() => void download("export")}
+        onClick={openExportDialog}
       >
         <FileSpreadsheet size={16} aria-hidden="true" />
-        {busyDownload === "export" ? "Mengekspor." : "Ekspor pengguna"}
+        Ekspor XLSX
       </Button>
       {downloadError ? (
         <p className="w-full text-sm text-danger" role="alert">
@@ -356,7 +419,12 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
                       {preview.rows.map((row) => (
                         <tr key={`${row.row}-${row.identifier}`}>
                           <td>{row.row}</td>
-                          <td>{row.full_name}</td>
+                          <td>
+                            <span className="inline-flex min-w-0 items-center gap-3">
+                              <ProfileInitials name={row.full_name} />
+                              <span>{row.full_name}</span>
+                            </span>
+                          </td>
                           <td>{row.identifier}</td>
                           <td>{row.role}</td>
                         </tr>
@@ -409,6 +477,13 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
                   Tidak ada password atau hash password yang ditampilkan atau diekspor.
                   Bagikan password sementara melalui kanal sekolah yang aman.
                 </p>
+                {preview?.rows.some((row) => row.role === "student") ? (
+                  <div className="mt-3 rounded-lg border border-border bg-card p-3">
+                    <p className="text-sm font-semibold">Langkah berikutnya untuk akun siswa</p>
+                    <p className="mt-1 text-sm text-muted">Workbook tidak menetapkan rombel. Akun siswa tetap belum mendapat akses Course sampai Admin atau Superadmin menempatkannya ke rombel tahun ajaran aktif. Status siswa yang belum ditempatkan terlihat di direktori pengguna.</p>
+                    <Link href="/admin/users" className="button-secondary mt-3 inline-flex" onClick={closeDialog}>Buka direktori untuk menempatkan siswa</Link>
+                  </div>
+                ) : null}
               </div>
             </div>
           )}
@@ -429,6 +504,82 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
             </p>
           ) : null}
         </div>
+        </FormDialog>
+      ) : null}
+      {exportOpen ? (
+        <FormDialog
+          id={`user-workbook-export-${scope}`}
+          icon={FileSpreadsheet}
+          eyebrow="Ekspor pengguna"
+          title="Ekspor direktori ke Excel"
+          description="Workbook memuat seluruh akun yang cocok dengan pilihan ini. Filter di sini tidak mengubah tabel direktori."
+          onClose={() => {
+            if (!exportBusy) setExportOpen(false);
+          }}
+          dismissible={!exportBusy}
+          footer={
+            <>
+              <Button type="button" variant="secondary" onClick={() => setExportOpen(false)} disabled={exportBusy}>
+                Batal
+              </Button>
+              <Button type="button" onClick={() => void downloadExport()} disabled={exportBusy}>
+                {exportBusy ? "Menyiapkan file…" : "Unduh .xlsx"}
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-4" aria-busy={exportBusy}>
+            {actorRole === "superadmin" ? (
+              <label className="field-label">
+                Cakupan akun
+                <RadixSelectField
+                  value={exportScope}
+                  onValueChange={(value) => changeExportScope(value as UserWorkbookScope)}
+                  placeholder="Pilih cakupan"
+                  options={[
+                    { value: "managed", label: "Guru dan siswa" },
+                    { value: "all", label: "Semua akun" },
+                  ]}
+                  disabled={exportBusy}
+                />
+              </label>
+            ) : null}
+            <label className="field-label">
+              Cari nama atau identitas
+              <input
+                className="field-input"
+                type="search"
+                value={exportSearch}
+                onChange={(event) => setExportSearch(event.target.value)}
+                placeholder="Nama, NIS, NIP, atau username"
+                disabled={exportBusy}
+              />
+            </label>
+            <label className="field-label">
+              Peran
+              <RadixSelectField
+                value={exportRole || "all"}
+                onValueChange={(value) => setExportRole(value === "all" ? "" : value as ExportRole)}
+                placeholder="Semua peran"
+                options={[
+                  { value: "all", label: "Semua peran dalam cakupan" },
+                  ...exportableRoles.map((value) => ({ value, label: exportRoleLabels[value] })),
+                ]}
+                disabled={exportBusy}
+              />
+            </label>
+            <section className="rounded-xl border border-border bg-surface-muted p-4" aria-live="polite">
+              <p className="font-semibold">Ringkasan ekspor</p>
+              <p className="mt-1 text-sm text-muted">
+                Cakupan {exportScope === "all" ? "semua akun" : "akun yang dikelola"}; peran {exportRole ? exportRoleLabels[exportRole] : "semua"}; pencarian {exportSearch.trim() ? `“${exportSearch.trim()}”` : "tanpa kata kunci"}.
+              </p>
+              <p className="mt-2 text-xs text-muted">Jumlah akun tidak ditaksir dari halaman tabel. Kelas siswa mengikuti penempatan administratif saat file dibuat; selain siswa atau siswa tanpa kelas, kolom Kelas kosong.</p>
+              <Button type="button" variant="secondary" className="mt-3" onClick={resetExportFilters} disabled={exportBusy}>
+                Gunakan filter direktori
+              </Button>
+            </section>
+            {exportError ? <p className="text-sm text-danger" role="alert">{exportError}</p> : null}
+          </div>
         </FormDialog>
       ) : null}
     </div>

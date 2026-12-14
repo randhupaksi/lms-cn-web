@@ -1,10 +1,13 @@
 "use client";
 import { ActionButton } from "@/components/ui/action-button";
-import { Pencil, Trash2, UserRoundMinus, UserRoundCheck } from "lucide-react";
+import { ArrowRightLeft, Pencil, Trash2, UserRoundMinus, UserRoundCheck } from "lucide-react";
 
 import { useState, type FormEvent } from "react";
 import axios from "axios";
+import Link from "next/link";
+import type { Route } from "next";
 import type { ApiErrorPayload, User, UserRole } from "@/types/api";
+import type { ClassGroup } from "@/types/lms";
 import {
   useDeleteUser,
   useToggleUser,
@@ -12,6 +15,7 @@ import {
   useUsers,
 } from "@/features/users/use-users";
 import { DataTable, DataTableShell } from "@/components/ui/data-table";
+import { ProfileInitials } from "@/components/ui/profile-initials";
 import { DataTableSkeleton } from "@/components/ui/skeleton";
 import { Pagination } from "@/components/ui/pagination";
 import { AsyncFeedback } from "@/components/async-feedback";
@@ -19,19 +23,25 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
 import { RadixSelectField } from "@/components/ui/radix-select";
 import { useToast } from "@/providers/toast-provider";
 import { useAuth } from "@/providers/auth-provider";
+import { useClassGroups } from "@/features/academics/use-academics";
+import { ClassGroupPicker } from "./class-group-picker";
 
-type EditableRole = Extract<UserRole, "teacher" | "student">;
-type EditableField = "full_name" | "identifier" | "role" | "new_password";
+type EditableRole = Extract<
+  UserRole,
+  "teacher" | "student" | "admin" | "curriculum" | "principal"
+>;
+type EditableField = "full_name" | "identifier" | "role" | "new_password" | "class_group_id";
 type FieldErrors = Partial<Record<EditableField, string>>;
 type EditForm = {
   full_name: string;
   identifier: string;
   role: EditableRole;
   new_password: string;
+  class_group_id: string;
 };
 
 const emptyEditForm: EditForm = {
@@ -39,6 +49,7 @@ const emptyEditForm: EditForm = {
   identifier: "",
   role: "student",
   new_password: "",
+  class_group_id: "",
 };
 
 function getUserFieldErrors(error: unknown): FieldErrors {
@@ -49,6 +60,7 @@ function getUserFieldErrors(error: unknown): FieldErrors {
     "identifier",
     "role",
     "new_password",
+    "class_group_id",
   ];
   const result: FieldErrors = {};
   for (const field of fields) {
@@ -61,39 +73,85 @@ function getUserFieldErrors(error: unknown): FieldErrors {
   if (payload?.code === "ACADEMIC_ROLE_LOCKED" && !result.role) {
     result.role = "Role tidak dapat diubah karena akun masih memiliki relasi atau riwayat akademik.";
   }
+  if (payload?.code === "CLASS_ASSIGNMENT_ROLE_CONFLICT" && !result.class_group_id) {
+    result.class_group_id = "Lepaskan penetapan kelas siswa sebelum mengubah peran akun.";
+  }
   return result;
+}
+
+const teacherStudentRoles: EditableRole[] = ["teacher", "student"];
+const adminDirectoryRoles: EditableRole[] = [
+  "teacher",
+  "student",
+  "admin",
+  "curriculum",
+  "principal",
+];
+const roleLabels: Record<EditableRole, string> = {
+  teacher: "Guru",
+  student: "Siswa",
+  admin: "Admin",
+  curriculum: "Kurikulum",
+  principal: "Kepala Sekolah",
+};
+
+function editableRolesFor(actorRole?: UserRole): EditableRole[] {
+  return actorRole === "admin" ? adminDirectoryRoles : teacherStudentRoles;
 }
 
 function canEditDirectoryUser(
   user: User,
+  actorRole?: UserRole,
 ): user is User & { role: EditableRole } {
-  return user.role === "teacher" || user.role === "student";
+  return editableRolesFor(actorRole).includes(user.role as EditableRole);
 }
 
-export function UserDirectory() {
+export function UserDirectory({
+  onFiltersChange,
+  targetClassGroupId = "",
+}: {
+  onFiltersChange?: (filters: { search: string; role: string }) => void;
+  targetClassGroupId?: string;
+} = {}) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("all");
+  const [classGroupFilter, setClassGroupFilter] = useState("all");
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [editForm, setEditForm] = useState<EditForm>(emptyEditForm);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
   const [statusUser, setStatusUser] = useState<User | null>(null);
+  const [confirmClassChange, setConfirmClassChange] = useState(false);
+  const [placementNotice, setPlacementNotice] = useState<{
+    userName: string;
+    fromClassGroupId: string;
+    toClassGroupId: string;
+    remainsStudent: boolean;
+  } | null>(null);
   const actor = useAuth().user;
+  const editableRoles = editableRolesFor(actor?.role);
+  const canManageClassAssignment = actor?.role === "admin" || actor?.role === "superadmin";
+  const classGroups = useClassGroups(canManageClassAssignment);
+  const targetClassGroupExists = Boolean(
+    targetClassGroupId && classGroups.data?.some((group) => group.id === targetClassGroupId),
+  );
   const { success: notifySuccess } = useToast();
   const users = useUsers({
     search,
     role: role === "all" ? undefined : role,
+    class_group_id: classGroupFilter === "all" ? undefined : classGroupFilter,
     scope: "managed",
     page,
-    per_page: 15,
+    per_page: pageSize,
   });
   const toggle = useToggleUser();
   const updateUser = useUpdateUser();
   const deleteUser = useDeleteUser();
 
-  function openEditor(user: User) {
-    if (!canEditDirectoryUser(user)) return;
+  function openEditor(user: User, placementTargetClassGroupId?: string) {
+    if (!canEditDirectoryUser(user, actor?.role) || user.id === actor?.id) return;
     updateUser.reset();
     setFieldErrors({});
     setEditingUser(user);
@@ -102,6 +160,10 @@ export function UserDirectory() {
       identifier: user.identifier,
       role: user.role,
       new_password: "",
+      class_group_id:
+        user.role === "student" && placementTargetClassGroupId
+          ? placementTargetClassGroupId
+          : user.assigned_class_group_id ?? "",
     });
   }
 
@@ -118,34 +180,86 @@ export function UserDirectory() {
     if (updateUser.isError) updateUser.reset();
   }
 
-  function submitEdit(event: FormEvent) {
-    event.preventDefault();
-    if (!editingUser || updateUser.isPending) return;
+  function saveEdit() {
+    if (!editingUser || editingUser.id === actor?.id || updateUser.isPending) return;
     setFieldErrors({});
     updateUser.reset();
+    const currentClassGroupId = editingUser.assigned_class_group_id ?? "";
+    const nextClassGroupId =
+      editingUser.role === "student" && editForm.role !== "student"
+        ? ""
+        : editForm.class_group_id;
     updateUser.mutate(
       {
         id: editingUser.id,
         identifier: editForm.identifier,
         full_name: editForm.full_name,
         ...(editForm.role !== editingUser.role ? { role: editForm.role } : {}),
+        ...(nextClassGroupId !== currentClassGroupId
+          ? { class_group_id: nextClassGroupId }
+          : {}),
         ...(editForm.new_password
           ? { new_password: editForm.new_password }
           : {}),
       },
       {
         onSuccess: () => {
+          if (editingUser.role === "student" && nextClassGroupId !== currentClassGroupId) {
+            setPlacementNotice({
+              userName: editingUser.full_name,
+              fromClassGroupId: currentClassGroupId,
+              toClassGroupId: nextClassGroupId,
+              remainsStudent: editForm.role === "student",
+            });
+          }
+          setConfirmClassChange(false);
           setEditingUser(null);
           setEditForm(emptyEditForm);
-          notifySuccess("Pengguna berhasil diperbarui.");
+          notifySuccess(
+            editingUser.role === "student" && nextClassGroupId !== currentClassGroupId
+              ? editForm.role === "student"
+                ? "Penempatan kelas diperbarui. Akses ke Course kini mengikuti rombel dan tahun ajaran aktif; histori belajar tetap tersimpan."
+                : "Penempatan rombel dilepas karena peran akun berubah. Histori belajar tetap tersimpan."
+              : "Pengguna berhasil diperbarui.",
+          );
         },
         onError: (error) => setFieldErrors(getUserFieldErrors(error)),
       },
     );
   }
 
+  function submitEdit(event: FormEvent) {
+    event.preventDefault();
+    if (!editingUser || editingUser.id === actor?.id || updateUser.isPending) return;
+    const currentClassGroupId = editingUser.assigned_class_group_id ?? "";
+    const nextClassGroupId =
+      editingUser.role === "student" && editForm.role !== "student"
+        ? ""
+        : editForm.class_group_id;
+    if (
+      canManageClassAssignment &&
+      editingUser.role === "student" &&
+      nextClassGroupId !== currentClassGroupId
+    ) {
+      setConfirmClassChange(true);
+      return;
+    }
+    saveEdit();
+  }
+
+  function classGroupLabel(id: string, groups: ClassGroup[]) {
+    if (!id) return "Tanpa kelas";
+    const group = groups.find((item) => item.id === id);
+    if (!group) return "Kelas tidak ditemukan";
+    return [
+      group.name,
+      group.grade_level ? `Tingkat ${group.grade_level}` : undefined,
+      group.academic_year_name,
+    ].filter(Boolean).join(" · ");
+  }
+
   function openDelete(user: User) {
-    if (!canEditDirectoryUser(user)) return;
+    if (!canEditDirectoryUser(user, actor?.role) || user.id === actor?.id) return;
     deleteUser.reset();
     setDeleteTarget(user);
   }
@@ -157,7 +271,7 @@ export function UserDirectory() {
   }
 
   function confirmDelete() {
-    if (!deleteTarget || deleteUser.isPending) return;
+    if (!deleteTarget || deleteTarget.id === actor?.id || deleteUser.isPending) return;
     deleteUser.mutate(
       { id: deleteTarget.id },
       {
@@ -176,7 +290,7 @@ export function UserDirectory() {
   }
 
   function confirmStatusChange() {
-    if (!statusUser) return;
+    if (!statusUser || statusUser.id === actor?.id) return;
     const nextStatus =
       statusUser.status === "active" ? "inactive" : "active";
     toggle.mutate(
@@ -196,37 +310,99 @@ export function UserDirectory() {
 
   return (
     <DataTableShell>
-      <FilterBar>
-        <label className="field-label">
-          Cari pengguna
-          <input
-            className="field-input"
-            type="search"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage(1);
-            }}
+      <FilterBar
+        search={
+          <FilterSearch
+            label="Cari pengguna"
             placeholder="Cari nama, NIS, NIP, atau username…"
-          />
-        </label>
-        <label className="field-label">
-          Peran
-          <RadixSelectField
-            value={role}
-            onValueChange={(value) => {
-              setRole(value);
+            value={search}
+            onValueChange={(nextSearch) => {
+              setSearch(nextSearch);
               setPage(1);
+              onFiltersChange?.({ search: nextSearch, role: role === "all" ? "" : role });
             }}
-            placeholder="Semua peran"
-            options={[
-              { value: "all", label: "Semua peran" },
-              { value: "teacher", label: "Guru" },
-              { value: "student", label: "Siswa" },
-            ]}
           />
-        </label>
-      </FilterBar>
+        }
+        filters={[
+          <label className="field-label" key="role">
+            Peran
+            <RadixSelectField
+              value={role}
+              onValueChange={(value) => {
+                setRole(value);
+                setPage(1);
+                onFiltersChange?.({ search, role: value === "all" ? "" : value });
+              }}
+              placeholder="Semua peran"
+              options={[
+                { value: "all", label: "Semua peran" },
+                ...editableRoles.map((value) => ({
+                  value,
+                  label: roleLabels[value],
+                })),
+              ]}
+            />
+          </label>,
+          <label className="field-label" key="class-group">
+            Kelas
+            <RadixSelectField
+              value={classGroupFilter}
+              onValueChange={(value) => {
+                setClassGroupFilter(value);
+                setPage(1);
+              }}
+              placeholder="Semua kelas"
+              searchable
+              disabled={classGroups.isLoading || classGroups.isError}
+              options={[
+                { value: "all", label: "Semua kelas" },
+                ...(classGroups.data ?? []).map((group) => ({
+                  value: group.id,
+                  label: classGroupLabel(group.id, classGroups.data ?? []),
+                })),
+              ]}
+            />
+          </label>,
+        ] as const}
+      />
+      {targetClassGroupId ? (
+        <section className="mb-4 rounded-xl border border-primary/20 bg-primary-soft p-4" aria-live="polite">
+          <p className="font-semibold">
+            Kelas tujuan: {classGroups.isLoading ? "Memuat kelas…" : classGroupLabel(targetClassGroupId, classGroups.data ?? [])}
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            Impor akun tidak menentukan rombel. Tempatkan siswa yang sesuai ke kelas tahun ajaran aktif agar akses Course otomatis mengikuti penempatan ini; riwayat lama tetap tersimpan.
+          </p>
+          {classGroups.isError ? (
+            <p className="mt-2 text-sm text-danger" role="alert">
+              Konteks kelas belum dapat dimuat. Muat ulang halaman sebelum mengubah penempatan.
+            </p>
+          ) : null}
+          {!classGroups.isLoading && !classGroups.isError && !targetClassGroupExists ? (
+            <p className="mt-2 text-sm text-danger" role="alert">
+              Kelas tujuan tidak ditemukan atau tidak lagi tersedia. Buka kembali detail rombel untuk memilih tujuan yang valid.
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+      {placementNotice ? (
+        <section className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-primary/20 bg-primary-soft p-4" role="status">
+          <div>
+            <p className="font-semibold">Penempatan kelas {placementNotice.userName} diperbarui</p>
+            <p className="mt-1 text-sm text-muted">
+              {classGroupLabel(placementNotice.fromClassGroupId, classGroups.data ?? [])} → {classGroupLabel(placementNotice.toClassGroupId, classGroups.data ?? [])}. {placementNotice.remainsStudent ? "Akses ke Course aktif kini mengikuti penempatan baru." : "Akses Course sebagai siswa berakhir bersama perubahan peran."} Riwayat materi, submission, nilai, dan attempt tetap tersimpan; peserta ujian terbit tidak berubah.
+            </p>
+          </div>
+          {placementNotice.toClassGroupId ? (
+            <Link
+              href={`/admin/academics?view=class&classGroupId=${encodeURIComponent(placementNotice.toClassGroupId)}` as Route}
+              className="button-secondary inline-flex items-center justify-center"
+            >
+              Tinjau course kelas baru
+            </Link>
+          ) : null}
+        </section>
+      ) : null}
       {users.isLoading ? (
         <DataTableSkeleton
           label="Memuat direktori pengguna"
@@ -253,9 +429,23 @@ export function UserDirectory() {
           <tbody>
             {users.data?.data.map((user) => (
               <tr key={user.id}>
-                <td className="font-semibold">{user.full_name}</td>
+                <td className="font-semibold">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <ProfileInitials name={user.full_name} />
+                    <span className="min-w-0">
+                      <span className="block">{user.full_name}</span>
+                      {user.role === "student" && (actor?.role === "admin" || actor?.role === "superadmin") ? (
+                        <span className="mt-1 block text-xs font-normal text-muted">
+                          {user.assigned_class_group_id
+                            ? classGroupLabel(user.assigned_class_group_id, classGroups.data ?? [])
+                            : "Belum ditempatkan ke rombel"}
+                        </span>
+                      ) : null}
+                    </span>
+                  </div>
+                </td>
                 <td>{user.identifier}</td>
-                <td className="capitalize">{user.role}</td>
+                <td>{roleLabels[user.role as EditableRole] ?? user.role}</td>
                 <td>
                   <span
                     className={`status-badge ${user.status === "active" ? "status-active" : ""}`}
@@ -265,18 +455,36 @@ export function UserDirectory() {
                 </td>
                 <td className="action-column">
                   <div className="record-actions">
-                    {canEditDirectoryUser(user) &&
+                    {canEditDirectoryUser(user, actor?.role) &&
                     (actor?.role === "admin" || actor?.role === "superadmin") ? (
                       <ActionButton
                         icon={Pencil}
                         tone="info"
                         label={`Edit Pengguna ${user.full_name}`}
                         aria-haspopup="dialog"
+                        disabled={user.id === actor?.id}
                         aria-expanded={editingUser?.id === user.id}
                         aria-controls={
                           editingUser?.id === user.id ? "user-edit-form" : undefined
                         }
                         onClick={() => openEditor(user)}
+                      />
+                    ) : null}
+                    {canManageClassAssignment &&
+                    user.role === "student" &&
+                    targetClassGroupId ? (
+                      <ActionButton
+                        icon={ArrowRightLeft}
+                        tone="info"
+                        label={`Pindahkan ${user.full_name} ke ${classGroupLabel(targetClassGroupId, classGroups.data ?? [])}`}
+                        disabled={
+                          user.id === actor?.id ||
+                          !targetClassGroupExists ||
+                          user.assigned_class_group_id === targetClassGroupId ||
+                          classGroups.isLoading ||
+                          classGroups.isError
+                        }
+                        onClick={() => openEditor(user, targetClassGroupId)}
                       />
                     ) : null}
                     <ActionButton
@@ -287,6 +495,7 @@ export function UserDirectory() {
                       }
                       label={`${user.status === "active" ? "Nonaktifkan" : "Aktifkan"} akun ${user.full_name}`}
                       tone={user.status === "active" ? "warning" : "success"}
+                      disabled={user.id === actor?.id}
                       pending={toggle.isPending && statusUser?.id === user.id}
                       aria-haspopup="dialog"
                       aria-expanded={statusUser?.id === user.id}
@@ -295,7 +504,7 @@ export function UserDirectory() {
                         setStatusUser(user);
                       }}
                     />
-                    {canEditDirectoryUser(user) &&
+                    {canEditDirectoryUser(user, actor?.role) &&
                     (actor?.role === "admin" || actor?.role === "superadmin") ? (
                       <ActionButton
                         icon={Trash2}
@@ -303,6 +512,7 @@ export function UserDirectory() {
                         label={`Hapus pengguna ${user.full_name}`}
                         pending={deleteUser.isPending && deleteTarget?.id === user.id}
                         aria-haspopup="dialog"
+                        disabled={user.id === actor?.id}
                         aria-expanded={deleteTarget?.id === user.id}
                         onClick={() => openDelete(user)}
                       />
@@ -365,7 +575,9 @@ export function UserDirectory() {
                   (editForm.full_name === editingUser.full_name &&
                     editForm.identifier === editingUser.identifier &&
                     editForm.role === editingUser.role &&
-                    editForm.new_password === "")
+                    editForm.new_password === "" &&
+                    editForm.class_group_id ===
+                      (editingUser.assigned_class_group_id ?? ""))
                 }
               >
                 {updateUser.isPending ? "Menyimpan." : "Simpan perubahan"}
@@ -445,10 +657,10 @@ export function UserDirectory() {
                 }
                 placeholder="Pilih peran"
                 disabled={updateUser.isPending}
-                options={[
-                  { value: "teacher", label: "Guru" },
-                  { value: "student", label: "Siswa" },
-                ]}
+                options={editableRoles.map((value) => ({
+                  value,
+                  label: roleLabels[value],
+                }))}
               />
               {fieldErrors.role ? (
                 <span
@@ -460,6 +672,31 @@ export function UserDirectory() {
                 </span>
               ) : null}
             </label>
+            {canManageClassAssignment && editForm.role === "student" ? (
+              <div className="min-w-0">
+                <ClassGroupPicker
+                  value={editForm.class_group_id}
+                  classGroups={classGroups.data ?? []}
+                  onChange={(class_group_id) =>
+                    changeEditField("class_group_id", class_group_id)
+                  }
+                  disabled={updateUser.isPending}
+                  loading={classGroups.isLoading}
+                  loadError={classGroups.isError}
+                  onRetry={() => void classGroups.refetch()}
+                  clearable
+                  fieldError={fieldErrors.class_group_id}
+                />
+              </div>
+            ) : null}
+            {canManageClassAssignment &&
+            editingUser.role === "student" &&
+            editingUser.assigned_class_group_id &&
+            editForm.role !== "student" ? (
+              <p className="md:col-span-2 rounded-[var(--radius-sm)] border border-warning/30 bg-warning-soft px-3 py-2 text-sm text-warning" role="status">
+                Perubahan peran ini akan melepaskan penempatan rombel dan akses Course sebagai siswa. Riwayat akademik serta peserta ujian yang sudah diterbitkan tetap tersimpan.
+              </p>
+            ) : null}
             <label className="field-label">
               Password baru (opsional)
               <input
@@ -509,6 +746,40 @@ export function UserDirectory() {
         </FormDialog>
       )}
       <ConfirmationDialog
+        open={confirmClassChange}
+        onOpenChange={(open) => {
+          if (!updateUser.isPending) setConfirmClassChange(open);
+        }}
+        title="Konfirmasi perubahan kelas siswa?"
+        description={
+          editingUser ? (
+            <>
+              Kelas administratif <strong>{editingUser.full_name}</strong> akan berubah dari{" "}
+              <strong> {classGroupLabel(editingUser.assigned_class_group_id ?? "", classGroups.data ?? [])}</strong> ke
+              <strong> {classGroupLabel(editForm.role === "student" ? editForm.class_group_id : "", classGroups.data ?? [])}</strong>.
+              {editForm.role !== editingUser.role ? <> Peran akun juga akan berubah menjadi <strong>{roleLabels[editForm.role]}</strong>.</> : null}
+              {editingUser.role === "student" && editForm.role !== "student" ? (
+                <>Perubahan peran ini akan melepaskan akses Course yang bergantung pada status siswa dan penempatan rombel. Materi, pengumpulan tugas, progres, nilai, dan attempt lama tetap tersimpan. Peserta ujian yang sudah dipublikasikan tidak berubah otomatis.</>
+              ) : (
+                <>Akses siswa ke Course aktif akan mengikuti rombel dan tahun ajaran yang dipilih. Materi, pengumpulan tugas, progres, nilai, dan attempt lama tetap tersimpan. Peserta ujian yang sudah dipublikasikan tidak berubah otomatis.</>
+              )}
+            </>
+          ) : "Perubahan kelas belum dapat dikonfirmasi."
+        }
+        icon={ArrowRightLeft}
+        confirmLabel="Simpan perubahan kelas"
+        pendingLabel="Menyimpan…"
+        pending={updateUser.isPending}
+        confirmDisabled={!editingUser}
+        onConfirm={saveEdit}
+      >
+        {updateUser.isError ? (
+          <p className="mt-4 rounded-xl border border-danger/20 bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">
+            {getApiErrorMessage(updateUser.error, "Penempatan belum berubah. Pilihan tetap tersimpan; coba lagi.")}
+          </p>
+        ) : null}
+      </ConfirmationDialog>
+      <ConfirmationDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => {
           if (!open) closeDelete();
@@ -521,12 +792,9 @@ export function UserDirectory() {
               Akun target: <strong>{deleteTarget?.full_name}</strong> (username: {deleteTarget?.identifier}).
             </span>
             <span className="mt-2 block">
-              Penghapusan bersifat permanen dan mengakhiri sesi aktif akun. Ini berbeda dari
-              Nonaktif: akun tidak dapat dipulihkan dengan mengaktifkannya kembali.
-            </span>
-            <span className="mt-2 block">
-              Relasi atau riwayat akademik tidak dihapus berantai. Jika masih ada,
-              server akan menolak penghapusan; gunakan Nonaktif agar riwayat tetap tersimpan.
+              Akun ini akan dihapus secara permanen dan tidak dapat dipulihkan. Penghapusan
+              akan mengakhiri seluruh sesi aktif pengguna. Pastikan akun yang dipilih sudah
+              benar sebelum melanjutkan.
             </span>
           </>
         }
@@ -600,7 +868,13 @@ export function UserDirectory() {
       <Pagination
         page={users.data?.meta.page ?? page}
         totalPages={users.data?.meta.total_pages ?? 1}
+        totalItems={users.data?.meta.total ?? 0}
+        pageSize={pageSize}
         onPageChange={setPage}
+        onPageSizeChange={(value) => {
+          setPageSize(value);
+          setPage(1);
+        }}
         disabled={users.isFetching}
         label="Navigasi halaman pengguna"
       />

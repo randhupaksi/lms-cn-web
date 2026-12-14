@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Monitor, UserRoundPlus } from "lucide-react";
-import type { User, UserRole } from "@/types/api";
+import axios from "axios";
+import type { ApiErrorPayload, User, UserRole } from "@/types/api";
 import { Button } from "@/components/ui/button";
 import { RadixSelectField } from "@/components/ui/radix-select";
 import { FormDialog } from "@/components/ui/form-dialog";
@@ -9,6 +10,8 @@ import { ErrorState } from "@/components/data-state";
 import { SessionRowsSkeleton } from "@/components/ui/skeleton-patterns";
 import { useAuth } from "@/providers/auth-provider";
 import { useToast } from "@/providers/toast-provider";
+import { useClassGroups } from "@/features/academics/use-academics";
+import { ClassGroupPicker } from "./class-group-picker";
 import {
   useCreateUser,
   useUpdateManagedUser,
@@ -37,7 +40,7 @@ function createRolesFor(actorRole?: UserRole): CreateUserRole[] {
   if (actorRole === "principal") {
     return ["curriculum", "admin", "teacher", "student"];
   }
-  if (actorRole === "admin") return ["teacher", "student"];
+  if (actorRole === "admin") return ["teacher", "student", "admin", "curriculum"];
   return [];
 }
 const when = (value: string) =>
@@ -76,21 +79,24 @@ export function CreateManagedUser({
   const { success: notifySuccess } = useToast();
   const actorRole = useAuth().user?.role;
   const availableRoles = createRolesFor(actorRole);
+  const canManageClassAssignment = actorRole === "admin" || actorRole === "superadmin";
+  const classGroups = useClassGroups(canManageClassAssignment);
   const [form, setForm] = useState({
     identifier: "",
     full_name: "",
     role: (actorRole === "admin" ? "teacher" : "admin") as CreateUserRole,
     temporary_password: "",
+    class_group_id: "",
   });
   const identifierLabel =
     form.role === "student"
-      ? "NIS atau username"
+      ? "Username siswa"
       : form.role === "teacher" || form.role === "curriculum"
         ? "NIP atau username"
         : "Username";
   const identifierPlaceholder =
     form.role === "student"
-      ? "Masukkan NIS siswa"
+      ? "Masukkan username siswa"
       : form.role === "teacher" || form.role === "curriculum"
         ? "Masukkan NIP guru"
         : "Masukkan username akun";
@@ -98,9 +104,18 @@ export function CreateManagedUser({
     actorRole === "superadmin"
       ? "Buat Guru, Siswa, Kurikulum, Kepala Sekolah, atau Admin. Password sementara wajib diganti saat login pertama."
       : "Buat Guru, Siswa, Kurikulum, atau Admin. Password sementara wajib diganti saat login pertama.";
+  const classGroupError = axios.isAxiosError<ApiErrorPayload>(mutation.error)
+    ? mutation.error.response?.data?.errors?.class_group_id?.[0]
+    : undefined;
   function submit(e: FormEvent) {
     e.preventDefault();
-    mutation.mutate(form, {
+    const { class_group_id, ...user } = form;
+    mutation.mutate({
+      ...user,
+      ...(canManageClassAssignment && form.role === "student" && class_group_id
+        ? { class_group_id }
+        : {}),
+    }, {
       onSuccess: () => {
         notifySuccess("Akun sekolah berhasil dibuat.");
         onCreated();
@@ -165,7 +180,11 @@ export function CreateManagedUser({
             placeholder="Pilih peran untuk akun ini"
             value={form.role}
             onValueChange={(value) =>
-              setForm({ ...form, role: value as typeof form.role })
+              setForm((current) => ({
+                ...current,
+                role: value as typeof current.role,
+                class_group_id: value === "student" ? current.class_group_id : "",
+              }))
             }
             options={availableRoles.map((role) => ({
               value: role,
@@ -173,6 +192,21 @@ export function CreateManagedUser({
             }))}
           />
         </label>
+        {canManageClassAssignment && form.role === "student" ? (
+          <div className="min-w-0">
+            <ClassGroupPicker
+              value={form.class_group_id}
+              classGroups={classGroups.data ?? []}
+              onChange={(class_group_id) =>
+                setForm((current) => ({ ...current, class_group_id }))
+              }
+              loading={classGroups.isLoading}
+              loadError={classGroups.isError}
+              onRetry={() => void classGroups.refetch()}
+              fieldError={classGroupError}
+            />
+          </div>
+        ) : null}
         <label className="field-label">
           Kata sandi sementara
           <input
@@ -210,11 +244,27 @@ export function UserInspector({
 }) {
   const [name, setName] = useState(user.full_name);
   const [identifier, setIdentifier] = useState(user.identifier);
+  const [classGroupID, setClassGroupID] = useState(user.assigned_class_group_id ?? "");
+  const actorRole = useAuth().user?.role;
+  const canManageClassAssignment = actorRole === "admin" || actorRole === "superadmin";
+  const classGroups = useClassGroups(canManageClassAssignment);
   const update = useUpdateManagedUser();
   const sessions = useUserSessions(user.id, showSessions);
+  const classGroupError = axios.isAxiosError<ApiErrorPayload>(update.error)
+    ? update.error.response?.data?.errors?.class_group_id?.[0]
+    : undefined;
   function submit(e: FormEvent) {
     e.preventDefault();
-    update.mutate({ id: user.id, identifier, full_name: name });
+    update.mutate({
+      id: user.id,
+      identifier,
+      full_name: name,
+      ...(canManageClassAssignment &&
+      user.role === "student" &&
+      classGroupID !== (user.assigned_class_group_id ?? "")
+        ? { class_group_id: classGroupID }
+        : {}),
+    });
   }
   return (
     <aside className="governance-section access-inspector">
@@ -249,8 +299,21 @@ export function UserInspector({
             required
           />
         </label>
+        {canManageClassAssignment && user.role === "student" ? (
+          <ClassGroupPicker
+            value={classGroupID}
+            classGroups={classGroups.data ?? []}
+            onChange={setClassGroupID}
+            disabled={update.isPending}
+            loading={classGroups.isLoading}
+            loadError={classGroups.isError}
+            onRetry={() => void classGroups.refetch()}
+            clearable
+            fieldError={classGroupError}
+          />
+        ) : null}
         <Button type="submit" variant="secondary" disabled={update.isPending}>
-          Simpan identitas
+          Simpan perubahan
         </Button>
         <Feedback mutation={update} />
       </form>

@@ -30,6 +30,7 @@ export type User = {
   status: UserStatus;
   must_change_password: boolean;
   class_groups?: StudentClassGroup[];
+  assigned_class_group_id?: string | null;
   created_at: string;
   updated_at: string;
 };

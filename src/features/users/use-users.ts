@@ -21,18 +21,30 @@ export function useToggleUser() {
 }
 
 export function useUpdateUser() {
-  return useGovernedUserMutation(
-    (input: {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
       id: string;
       identifier: string;
       full_name: string;
-      role?: Extract<UserRole, "teacher" | "student">;
+      role?: Extract<UserRole, "teacher" | "student" | "admin" | "curriculum" | "principal">;
       new_password?: string;
+      class_group_id?: string;
     }) => {
       const { id, ...body } = input;
       return service.updateUser(id, body);
     },
-  );
+    onSuccess: async (_result, input) => {
+      const invalidations = [
+        client.invalidateQueries({ queryKey: userKeys.all }),
+        client.invalidateQueries({ queryKey: ["governance"] }),
+      ];
+      if (input.class_group_id !== undefined) {
+        invalidations.push(client.invalidateQueries({ queryKey: ["class-groups"] }));
+      }
+      await Promise.all(invalidations);
+    },
+  });
 }
 
 export function useDeleteUser() {
@@ -104,9 +116,10 @@ export const useRevokeUserSessions = () =>
   useGovernedUserMutation(service.revokeUserSessions);
 export const useUpdateManagedUser = () =>
   useGovernedUserMutation(
-    (input: { id: string; identifier: string; full_name: string }) =>
+    (input: { id: string; identifier: string; full_name: string; class_group_id?: string }) =>
       service.updateUser(input.id, {
         identifier: input.identifier,
         full_name: input.full_name,
+        ...(input.class_group_id !== undefined ? { class_group_id: input.class_group_id } : {}),
       }),
   );

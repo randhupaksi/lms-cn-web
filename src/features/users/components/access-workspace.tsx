@@ -7,7 +7,7 @@ import {
   LogOut,
   Monitor,
   Plus,
-  Search,
+
   ShieldCheck,
   UserRoundCheck,
   UserRoundMinus,
@@ -24,9 +24,12 @@ import {
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/ui/action-button";
+import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
 import { RadixSelectField } from "@/components/ui/radix-select";
+import { useClassGroups } from "@/features/academics/use-academics";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Pagination } from "@/components/ui/pagination";
+import { ProfileInitials } from "@/components/ui/profile-initials";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ErrorState } from "@/components/data-state";
 import { UserWorkbookActions } from "./user-workbook-actions";
@@ -42,12 +45,22 @@ export function AccessWorkspace() {
   const [notice, setNotice] = useState("");
   const { user: actor } = useAuth();
   const isSuperadmin = actor?.role === "superadmin";
+  const canViewClassGroups = isSuperadmin || actor?.role === "principal";
+  const classGroups = useClassGroups(canViewClassGroups);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
+  const [classGroupFilter, setClassGroupFilter] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [creating, setCreating] = useState(false);
   const [inspected, setInspected] = useState("");
-  const query = useUsers({ search, role, page, per_page: 15 });
+  const query = useUsers({
+    search,
+    role,
+    class_group_id: classGroupFilter || undefined,
+    page,
+    per_page: pageSize,
+  });
   const selected = query.data?.data.find((user) => user.id === inspected);
   const [action, setAction] = useState<{
     user: User;
@@ -164,47 +177,75 @@ export function AccessWorkspace() {
           {notice}
         </p>
       )}
-      <div
-        className="governance-tabs"
-        role="group"
-        aria-label="Filter peran pengguna"
-      >
-        {[
-          "",
-          ...(isSuperadmin ? ["superadmin", "principal"] : []),
-          "curriculum",
-          "admin",
-          "teacher",
-          "student",
-        ].map((value) => (
-          <button
-            key={value}
-            aria-pressed={role === value}
-            onClick={() => {
-              setRole(value);
+      <FilterBar
+        search={
+          <FilterSearch
+            label="Cari pengguna"
+            placeholder="Cari nama atau identitas…"
+            value={search}
+            onValueChange={(value) => {
+              setSearch(value);
               setPage(1);
               setInspected("");
             }}
-          >
-            {value ? labels[value as UserRole] : "Semua pengguna"}
-          </button>
-        ))}
-      </div>
+          />
+        }
+        filters={[
+          <label className="field-label" key="role">
+            Peran
+            <RadixSelectField
+              ariaLabel="Filter peran pengguna"
+              value={role || "all"}
+              onValueChange={(value) => {
+                setRole(value === "all" ? "" : value);
+                setPage(1);
+                setInspected("");
+              }}
+              placeholder="Semua pengguna"
+              options={[
+                { value: "all", label: "Semua pengguna" },
+                ...(isSuperadmin
+                  ? [
+                      { value: "superadmin", label: labels.superadmin },
+                      { value: "principal", label: labels.principal },
+                    ]
+                  : []),
+                { value: "curriculum", label: labels.curriculum },
+                { value: "admin", label: labels.admin },
+                { value: "teacher", label: labels.teacher },
+                { value: "student", label: labels.student },
+              ]}
+            />
+          </label>,
+          <label className="field-label" key="class-group">
+            Kelas
+            <RadixSelectField
+              ariaLabel="Filter kelas pengguna"
+              value={classGroupFilter || "all"}
+              onValueChange={(value) => {
+                setClassGroupFilter(value === "all" ? "" : value);
+                setPage(1);
+                setInspected("");
+              }}
+              placeholder="Semua kelas"
+              searchable
+              disabled={!canViewClassGroups || classGroups.isLoading || classGroups.isError}
+              options={[
+                { value: "all", label: "Semua kelas" },
+                ...(classGroups.data ?? []).map((group) => ({
+                  value: group.id,
+                  label: group.academic_year_name
+                    ? group.name + " · " + group.academic_year_name
+                    : group.name,
+                })),
+              ]}
+            />
+          </label>,
+        ] as const}
+      />
       <div className={`access-layout ${selected ? "has-inspector" : ""}`}>
         <section className="governance-section">
           <div className="governance-toolbar">
-            <label className="governance-search">
-              <Search size={17} aria-hidden="true" />
-              <input
-                value={search}
-                aria-label="Cari pengguna"
-                placeholder="Cari nama atau identitas…"
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
             <span className="text-sm text-muted">
               {query.data?.meta.total ?? "—"} pengguna
             </span>
@@ -245,19 +286,24 @@ export function AccessWorkspace() {
                   {query.data.data.map((user) => (
                     <tr key={user.id} data-inspected={inspected === user.id}>
                       <td>
-                        <button
-                          className="access-user-link"
-                          onClick={() =>
-                            setInspected(inspected === user.id ? "" : user.id)
-                          }
-                          aria-expanded={inspected === user.id}
-                        >
-                          {user.full_name}
-                        </button>
-                        <p className="text-xs text-muted mt-1">
-                          {user.identifier}
-                          {user.id === actor?.id ? " · Anda" : ""}
-                        </p>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <ProfileInitials name={user.full_name} />
+                          <div className="min-w-0">
+                            <button
+                              className="access-user-link"
+                              onClick={() =>
+                                setInspected(inspected === user.id ? "" : user.id)
+                              }
+                              aria-expanded={inspected === user.id}
+                            >
+                              {user.full_name}
+                            </button>
+                            <p className="text-xs text-muted mt-1">
+                              {user.identifier}
+                              {user.id === actor?.id ? " · Anda" : ""}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td>{labels[user.role]}</td>
                       <td>
@@ -327,7 +373,13 @@ export function AccessWorkspace() {
               <Pagination
                 page={page}
                 totalPages={query.data.meta.total_pages}
+                totalItems={query.data.meta.total}
+                pageSize={pageSize}
                 onPageChange={setPage}
+                onPageSizeChange={(value) => {
+                  setPageSize(value);
+                  setPage(1);
+                }}
                 disabled={query.isFetching}
               />
             </>

@@ -12,6 +12,7 @@ export type CreateUserInput = {
   full_name: string;
   role: Exclude<UserRole, "superadmin">;
   temporary_password: string;
+  class_group_id?: string;
 };
 export async function listUsers(params?: {
   search?: string;
@@ -36,9 +37,10 @@ export async function updateUser(
   input: Partial<{
     identifier: string;
     full_name: string;
-    role: Extract<UserRole, "teacher" | "student">;
+    role: Extract<UserRole, "teacher" | "student" | "admin" | "curriculum" | "principal">;
     new_password: string;
     status: UserStatus;
+    class_group_id: string;
   }>,
 ) {
   const { data } = await apiClient.patch<ApiEnvelope<User>>(
