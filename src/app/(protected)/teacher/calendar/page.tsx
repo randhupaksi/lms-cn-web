@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import { LearningCalendarWorkspace } from "@/features/learning/components/learning-calendar-workspace";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Kalender belajar · Guru" };
-export default function TeacherLearningCalendarPage() { return <LearningCalendarWorkspace mode="teacher" />; }
+export default function TeacherLearningCalendarRedirect() {
+  redirect("/dashboard");
+}

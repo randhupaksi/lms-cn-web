@@ -1,0 +1,91 @@
+.workspace {
+  display: grid;
+  gap: 1.35rem;
+  min-width: 0;
+}
+
+.contextNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  border: 1px solid hsl(var(--primary) / 0.14);
+  border-radius: var(--radius-md);
+  background: hsl(var(--primary-soft) / 0.34);
+  padding: 0.95rem 1.1rem;
+  color: hsl(var(--primary));
+}
+
+.contextNote svg { flex: 0 0 auto; margin-top: 0.1rem; }
+.contextNote p { margin: 0; color: hsl(var(--muted)); font-size: 0.85rem; line-height: 1.6; }
+.section { display: grid; gap: 1rem; min-width: 0; }
+.sectionHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.sectionHeading h3 { margin: 0; font-size: 0.95rem; font-weight: 750; }
+.sectionHeading p { max-width: 50rem; margin-top: 0.3rem; }
+.holidaySectionHeading > button { flex: 0 0 auto; }
+.planGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: 1rem; }
+.planCard { display: grid; align-content: start; gap: 1rem; min-width: 0; padding: 1.1rem; }
+.planCardHeader { display: flex; align-items: flex-start; gap: 0.8rem; }
+.planIcon { display: grid; width: 2.65rem; height: 2.65rem; flex: 0 0 auto; place-items: center; border: 1px solid hsl(var(--primary) / 0.18); border-radius: 0.85rem; background: hsl(var(--primary-soft) / 0.45); color: hsl(var(--primary)); }
+.planCardTitle { min-width: 0; flex: 1; }
+.planCardTitle h3 { overflow-wrap: anywhere; margin: 0.2rem 0; font-size: 1rem; font-weight: 750; }
+.planCardTitle p:last-child { margin: 0; color: hsl(var(--muted)); font-size: 0.83rem; }
+.planCardHeader > .status-badge { flex: 0 0 auto; }
+.slotList { display: grid; gap: 0.4rem; border: 1px solid hsl(var(--border)); border-radius: var(--radius-sm); background: hsl(var(--surface)); padding: 0.65rem 0.8rem; }
+.slotRow { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; color: hsl(var(--muted)); font-size: 0.84rem; }
+.slotRow strong { display: inline-flex; align-items: center; gap: 0.4rem; color: hsl(var(--foreground)); font-variant-numeric: tabular-nums; }
+.planFooter { display: grid; gap: 0.7rem; color: hsl(var(--muted)); font-size: 0.76rem; line-height: 1.55; }
+.planFooter > div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.planFooter button, .overrideTable button { min-height: 2.35rem; font-size: 0.78rem; }
+.slotEditor { display: grid; gap: 0.8rem; border: 1px solid hsl(var(--border)); border-radius: var(--radius-md); background: hsl(var(--surface) / 0.62); padding: 1rem; }
+.slotEditorRow { display: grid; grid-template-columns: minmax(9rem, 1.3fr) minmax(7rem, 0.8fr) minmax(7rem, 0.8fr) auto; align-items: end; gap: 0.75rem; }
+.slotEditorRow > button { min-height: var(--control-height); }
+.historyList { display: grid; gap: 0.85rem; margin: 0; padding: 0; list-style: none; }
+.historyList li { display: grid; gap: 0.15rem; border-inline-start: 2px solid hsl(var(--primary) / 0.28); padding: 0.35rem 0.8rem; }
+.historyList strong { font-size: 0.87rem; }
+.historyList span { color: hsl(var(--muted)); font-size: 0.79rem; }
+.scheduleRange { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 1px solid hsl(var(--border)); padding: 0 0 1rem; }
+.scheduleRange > div:first-child { display: grid; gap: 0.2rem; }
+.scheduleRange strong { font-size: 0.94rem; font-weight: 700; }
+.rangeActions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.rangeActions button { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; }
+.teacherScheduleGrid { display: grid; gap: 0.9rem; }
+.teacherDay { display: grid; gap: 0.75rem; padding: 1rem; }
+.teacherDayHeader { display: flex; align-items: center; gap: 0.75rem; border-bottom: 1px solid hsl(var(--border)); padding-bottom: 0.75rem; }
+.teacherDayIcon { display: grid; width: 2.4rem; height: 2.4rem; flex: 0 0 auto; place-items: center; border: 1px solid hsl(var(--primary) / 0.18); border-radius: 0.75rem; background: hsl(var(--primary-soft) / 0.45); color: hsl(var(--primary)); }
+.teacherDayHeader h2 { margin: 0.1rem 0 0; font-size: 0.95rem; font-weight: 750; }
+.dayCount { margin-left: auto; border: 1px solid hsl(var(--border)); border-radius: 999px; background: hsl(var(--surface)); padding: 0.28rem 0.65rem; color: hsl(var(--muted)); font-size: 0.73rem; font-weight: 700; }
+.teacherEvents { display: grid; gap: 0.5rem; }
+.teacherEvent { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; align-items: start; gap: 0.9rem; border: 1px solid hsl(var(--border)); border-radius: var(--radius-sm); background: hsl(var(--card)); padding: 0.85rem; }
+.eventTime { display: grid; gap: 0.12rem; color: hsl(var(--muted)); font-size: 0.79rem; font-variant-numeric: tabular-nums; }
+.eventTime strong { color: hsl(var(--foreground)); font-size: 0.91rem; }
+.eventContent { min-width: 0; }
+.eventLabels { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: hsl(var(--primary)); font-size: 0.72rem; font-weight: 750; }
+.eventContent h3 { margin: 0.25rem 0 0.1rem; font-size: 0.96rem; font-weight: 750; }
+.eventContent p { margin: 0; color: hsl(var(--muted)); font-size: 0.82rem; }
+.eventContent small { display: block; margin-top: 0.45rem; color: hsl(var(--muted)); font-size: 0.76rem; }
+.eventTag { display: inline-flex; align-items: center; gap: 0.25rem; border: 1px solid hsl(var(--primary) / 0.15); border-radius: 999px; background: hsl(var(--primary-soft) / 0.35); padding: 0.18rem 0.45rem; color: hsl(var(--primary)); }
+.eventClock { margin-top: 0.15rem; color: hsl(var(--muted)); }
+.holidayEvent { display: flex; align-items: flex-start; gap: 0.7rem; border: 1px solid hsl(var(--warning) / 0.24); border-radius: var(--radius-sm); background: hsl(var(--warning-soft) / 0.38); padding: 0.8rem; color: hsl(var(--warning)); }
+.holidayEvent div { display: grid; gap: 0.15rem; }
+.holidayEvent strong { color: hsl(var(--foreground)); font-size: 0.85rem; }
+.holidayEvent span { color: hsl(var(--muted)); font-size: 0.78rem; }
+
+@media (max-width: 760px) {
+  .sectionHeading { align-items: flex-start; flex-direction: column; }
+  .holidaySectionHeading > button { align-self: flex-end; }
+  .scheduleRange { align-items: flex-start; flex-direction: column; }
+  .slotEditorRow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+}
+
+@media (max-width: 520px) {
+  .rangeActions { width: 100%; }
+  .rangeActions button { flex: 1 1 auto; }
+  .teacherEvent { grid-template-columns: 3.7rem minmax(0, 1fr); }
+  .eventClock { display: none; }
+  .planCard { padding: 0.9rem; }
+  .planCardHeader { flex-wrap: wrap; }
+  .planCardHeader > .status-badge { margin-left: auto; }
+  .slotEditorRow { grid-template-columns: 1fr 1fr; }
+  .slotEditorRow > label:first-child { grid-column: 1 / -1; }
+  .slotEditorRow > button { justify-self: end; }
+}
