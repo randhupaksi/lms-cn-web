@@ -18,7 +18,8 @@ import {
 export function ReadinessWorkspace() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const query = useReadiness({ search, page, per_page: 15 });
+  const [pageSize, setPageSize] = useState(10);
+  const query = useReadiness({ search, page, per_page: pageSize });
   return (
     <div className="governance-workspace">
       <PageHeader
@@ -149,7 +150,13 @@ export function ReadinessWorkspace() {
             <Pagination
               page={page}
               totalPages={query.data.meta.total_pages}
+              totalItems={query.data.meta.total}
+              pageSize={pageSize}
               onPageChange={setPage}
+              onPageSizeChange={(value) => {
+                setPageSize(value);
+                setPage(1);
+              }}
               disabled={query.isFetching}
             />
           </>

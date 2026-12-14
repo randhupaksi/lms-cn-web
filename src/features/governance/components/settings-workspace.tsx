@@ -177,7 +177,7 @@ export function SettingsWorkspace() {
       <PageHeader
         eyebrow="Pengaturan sekolah"
         title="Identitas yang terjaga, perubahan yang tercatat"
-        description="Kelola profil dan informasi bantuan sekolah. Setiap penyimpanan membentuk versi baru."
+        description="Kelola identitas sekolah dan informasi bantuan dengan riwayat perubahan yang tercatat."
         actions={
           <ActionButton
             icon={RefreshCw}

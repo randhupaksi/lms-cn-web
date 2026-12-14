@@ -2,7 +2,7 @@
 
 Each product domain owns its UI, hooks, schemas, service contracts, and types
 inside an isolated feature. Current modules are `auth`, `users`, `academics`,
-`questions`, `exams`, `attempts`, `results`, `audit`, `monitoring`, `materials`,
+`schedules`, `questions`, `exams`, `attempts`, `results`, `audit`, `monitoring`, `materials`,
 `assignments`, `learning`, `practice`, `analytics`, and `governance`.
 
 Feature boundaries:

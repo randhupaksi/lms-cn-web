@@ -7,7 +7,9 @@ import { useAuth } from "@/providers/auth-provider";
 import { QualityWorkspaceSkeleton } from "./governance-skeletons";
 
 export function QualityWorkspace() {
-  const principal = useAuth().user?.role === "principal";
+  const role = useAuth().user?.role;
+  const principal = role === "principal";
+  const curriculum = role === "curriculum";
   const query = useQuality();
   const groups = query.data ?? [];
   const total = groups.reduce((n, g) => n + g.count, 0);
@@ -16,7 +18,11 @@ export function QualityWorkspace() {
       <PageHeader
         eyebrow="Mutu data"
         title="Kelengkapan yang bisa ditindaklanjuti"
-        description="Temukan keterkaitan akademik yang belum lengkap, lalu koordinasikan perbaikannya."
+        description={
+          curriculum
+            ? "Tinjau kelengkapan pada course dalam penugasan Anda."
+            : "Temukan keterkaitan akademik yang belum lengkap, lalu koordinasikan perbaikannya."
+        }
         icon={Database}
       />
       <QueryState query={query} skeleton={<QualityWorkspaceSkeleton />} />
@@ -68,9 +74,11 @@ export function QualityWorkspace() {
                 <WorkspaceLink
                   href={
                     group.key.startsWith("exams")
-                      ? principal
-                        ? "/principal/exams"
-                        : "/superadmin/exams"
+                      ? curriculum
+                        ? "/curriculum/exams"
+                        : principal
+                          ? "/principal/exams"
+                          : "/superadmin/exams"
                       : group.key.startsWith("courses")
                         ? "/admin/academics"
                         : principal

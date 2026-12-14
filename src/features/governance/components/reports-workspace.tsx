@@ -11,6 +11,7 @@ import {
   useReportFilters,
   useSchoolReports,
 } from "../use-governance";
+import { useAuth } from "@/providers/auth-provider";
 import { MutationFeedback, QueryState } from "./governance-shared";
 import {
   FieldOptionsSkeleton,
@@ -18,20 +19,26 @@ import {
 } from "./governance-skeletons";
 
 export function ReportsWorkspace() {
+  const curriculum = useAuth().user?.role === "curriculum";
   const [year, setYear] = useState("");
   const [classId, setClassId] = useState("");
   const [page, setPage] = useState(1);
-  const filters = useReportFilters();
+  const [pageSize, setPageSize] = useState(25);
+  const filters = useReportFilters(!curriculum);
   const params = { year_id: year || undefined, class_id: classId || undefined };
-  const query = useSchoolReports({ ...params, page });
+  const query = useSchoolReports({ ...params, page, per_page: pageSize });
   const download = useExportSchoolReports();
   return (
     <div className="governance-workspace">
       <PageHeader
         eyebrow="Laporan sekolah"
         title="Pembelajaran dalam angka"
-        description="Bandingkan partisipasi, pengumpulan, dan hasil yang telah dipublikasikan di setiap course."
-        actions={
+        description={
+          curriculum
+            ? "Lihat ringkasan pembelajaran untuk course dalam penugasan Anda."
+            : "Bandingkan partisipasi, pengumpulan, dan hasil yang dipublikasikan di tiap course."
+        }
+        actions={!curriculum ? (
           <Button
             variant="secondary"
             disabled={download.isPending || !query.data?.meta.total}
@@ -40,71 +47,85 @@ export function ReportsWorkspace() {
             <Download size={17} aria-hidden="true" />
             {download.isPending ? "Menyiapkan…" : "Ekspor CSV"}
           </Button>
-        }
+        ) : undefined}
       />
       <div className="governance-guidance">
         <ChartNoAxesCombined size={23} aria-hidden="true" />
         <p>
-          Rerata menggunakan persentase hasil ujian yang sudah dipublikasikan.
-          Tanda — berarti belum ada hasil yang dapat dihitung. Ekspor mencakup
-          seluruh course sesuai filter.
+          {curriculum
+            ? "Rerata memakai persentase hasil ujian yang sudah dipublikasikan pada course dalam penugasan Anda. Tanda - berarti belum ada hasil yang dapat dihitung."
+            : "Rerata menggunakan persentase hasil ujian yang sudah dipublikasikan. Tanda - berarti belum ada hasil yang dapat dihitung. Ekspor mencakup seluruh course sesuai filter."}
         </p>
       </div>
       <section className="governance-section">
         <div className="governance-toolbar report-filter">
-          <label className="field-label">
-            Tahun ajaran
-            <RadixSelectField
-              placeholder="Semua tahun ajaran"
-              value={year || "all"}
-              onValueChange={(value) => {
-                setYear(value === "all" ? "" : value);
-                setClassId("");
-                setPage(1);
-              }}
-              options={[
-                { value: "all", label: "Semua tahun ajaran" },
-                ...(filters.years.data ?? []).map((item) => ({
-                  value: item.id,
-                  label: item.name,
-                })),
-              ]}
-            />
-          </label>
-          <label className="field-label">
-            Kelas
-            <RadixSelectField
-              placeholder="Semua kelas"
-              value={classId || "all"}
-              onValueChange={(value) => {
-                setClassId(value === "all" ? "" : value);
-                setPage(1);
-              }}
-              options={[
-                { value: "all", label: "Semua kelas" },
-                ...(filters.classes.data ?? [])
-                  .filter((item) => !year || item.academic_year_id === year)
-                  .map((item) => ({ value: item.id, label: item.name })),
-              ]}
-            />
-          </label>
-          <span className="text-sm text-muted">
-            {query.data?.meta.total ?? "—"} course
-          </span>
+          {curriculum ? (
+            <span className="text-sm text-muted">
+              {query.data?.meta.total ?? "-"} course dalam penugasan Anda
+            </span>
+          ) : (
+            <>
+              <label className="field-label">
+                Tahun ajaran
+                <RadixSelectField
+                  placeholder="Semua tahun ajaran"
+                  value={year || "all"}
+                  onValueChange={(value) => {
+                    setYear(value === "all" ? "" : value);
+                    setClassId("");
+                    setPage(1);
+                  }}
+                  options={[
+                    { value: "all", label: "Semua tahun ajaran" },
+                    ...(filters.years.data ?? []).map((item) => ({
+                      value: item.id,
+                      label: item.name,
+                    })),
+                  ]}
+                />
+              </label>
+              <label className="field-label">
+                Kelas
+                <RadixSelectField
+                  placeholder="Semua kelas"
+                  value={classId || "all"}
+                  onValueChange={(value) => {
+                    setClassId(value === "all" ? "" : value);
+                    setPage(1);
+                  }}
+                  options={[
+                    { value: "all", label: "Semua kelas" },
+                    ...(filters.classes.data ?? [])
+                      .filter((item) => !year || item.academic_year_id === year)
+                      .map((item) => ({ value: item.id, label: item.name })),
+                  ]}
+                />
+              </label>
+              <span className="text-sm text-muted">
+                {query.data?.meta.total ?? "-"} course
+              </span>
+            </>
+          )}
         </div>
-        <QueryState
-          query={filters.years}
-          skeleton={<FieldOptionsSkeleton label="Memuat pilihan tahun ajaran" />}
-        />
-        <QueryState
-          query={filters.classes}
-          skeleton={<FieldOptionsSkeleton label="Memuat pilihan kelas" />}
-        />
+        {!curriculum ? (
+          <>
+            <QueryState
+              query={filters.years}
+              skeleton={<FieldOptionsSkeleton label="Memuat pilihan tahun ajaran" />}
+            />
+            <QueryState
+              query={filters.classes}
+              skeleton={<FieldOptionsSkeleton label="Memuat pilihan kelas" />}
+            />
+          </>
+        ) : null}
         <QueryState query={query} skeleton={<ReportsTableSkeleton />} />
-        <MutationFeedback
-          mutation={download}
-          success="Laporan CSV siap diunduh."
-        />
+        {!curriculum ? (
+          <MutationFeedback
+            mutation={download}
+            success="Laporan CSV siap diunduh."
+          />
+        ) : null}
         {query.data && (
           <>
             <DataTable caption="Laporan pembelajaran per course" className="report-table">
@@ -163,7 +184,13 @@ export function ReportsWorkspace() {
             <Pagination
               page={page}
               totalPages={query.data.meta.total_pages}
+              totalItems={query.data.meta.total}
+              pageSize={pageSize}
               onPageChange={setPage}
+              onPageSizeChange={(value) => {
+                setPageSize(value);
+                setPage(1);
+              }}
               disabled={query.isFetching}
             />
           </>

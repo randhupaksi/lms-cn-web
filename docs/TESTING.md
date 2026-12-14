@@ -81,8 +81,14 @@ administration:
 | Account workbook | Template and export download; a rejected preview blocks import; a corrected file imports; both preview and import send a multipart file. |
 | Course workbook | A teacher uploads a course workbook as a multipart file and sees the draft summary. |
 | Academic structure | A subject is added, a record still in use is refused and kept, and an unused one is deleted. |
-| Course members | Superadmin and admin read only the teacher lists their role allows, filter students by class, and save the roster. |
+| Course members | Superadmin and admin can read the assigned teachers and the active student roster derived from each student's current class placement; student roster edits are handled through user placement. |
 | Academic breadcrumb | The default curriculum view and its breadcrumb agree. |
+
+`tests/e2e/schedules.spec.ts` checks the manager's weekly schedule form against
+synthetic course membership and verifies that a teacher sees their schedule
+without manager controls. API conflict, holiday, override, and membership
+rules are exercised separately by the API unit and opt-in MySQL workflow
+tests.
 
 `tests/e2e/breadcrumbs.spec.ts` covers role-aware parents on exam detail and
 receipt routes.

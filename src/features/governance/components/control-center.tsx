@@ -38,8 +38,8 @@ export function ControlCenter() {
           <p className="eyebrow">Citra Negara · Pusat kendali</p>
           <h1>{principal ? "Kepemimpinan sekolah" : "Tata kelola sekolah"}</h1>
           <p>
-            Selamat datang, {user?.full_name}. Lihat kesiapan sekolah dan
-            tentukan langkah berikutnya.
+            Pantau kesiapan sekolah dan tentukan langkah berikutnya dari pusat
+            kendali.
           </p>
         </div>
         <div className="command-heading-meta">

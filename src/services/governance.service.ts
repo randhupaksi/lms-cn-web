@@ -86,6 +86,63 @@ export type ReportFilter = {
   year_id?: string;
   class_id?: string;
   page?: number;
+  per_page?: number;
+};
+export type SystemReportFilter = ReportFilter & { months?: 6 | 12 };
+export type SystemReportActivityPoint = {
+  month: string;
+  exam_attempts: number;
+  practice_attempts: number;
+  assignment_submissions: number;
+  material_completions: number;
+};
+export type SystemReportContentState = { kind: string; status: string; count: number };
+export type SystemReportSubmissionState = { kind: string; status: string; count: number };
+export type SystemReportMonthlyAccount = { month: string; created: number };
+export type SystemReportClass = {
+  id: string;
+  name: string;
+  year_name: string;
+  active_students: number;
+  active_courses: number;
+  published_exams: number;
+  exam_attempts: number;
+  average_score: number | null;
+};
+export type SystemReportCourseActivity = {
+  id: string;
+  name: string;
+  class_name: string;
+  activity_count: number;
+};
+export type SystemReport = {
+  generated_at: string;
+  period: { months: number; from_month: string; to_month: string };
+  summary: {
+    active_users: number;
+    inactive_users: number;
+    active_courses: number;
+    published_exams: number;
+    pending_grading: number;
+  };
+  role_counts: { role: string; active: number; inactive: number }[];
+  exam_states: { key: string; count: number }[];
+  activity_trend: SystemReportActivityPoint[];
+  monthly_accounts: SystemReportMonthlyAccount[];
+  content_states: SystemReportContentState[];
+  submission_states: SystemReportSubmissionState[];
+  result_summary: {
+    total: number;
+    below_reference: number;
+    meets_reference: number;
+    passing_reference: number;
+    average_score: number | null;
+  };
+  score_bands: { band: string; count: number }[];
+  classes: SystemReportClass[];
+  course_activity: SystemReportCourseActivity[];
+  courses: CourseReport[];
+  course_meta: { page: number; page_size: number; total: number; total_pages: number };
 };
 
 async function get<T>(path: string, params?: object) {
@@ -113,6 +170,8 @@ export const getSettings = () => get<SchoolSettings>("settings");
 export const getSettingHistory = () => get<SettingChange[]>("settings/history");
 export const getReports = (params: ReportFilter) =>
   list<CourseReport>("reports", params);
+export const getSystemReport = (params: SystemReportFilter) =>
+  get<SystemReport>("system-reports", params);
 export async function saveSettings(input: SettingsInput) {
   await apiClient.put("/governance/settings", input);
 }

@@ -60,7 +60,7 @@ components/        # business-agnostic shell and access presentation
 
 Only add folders when the domain needs them. Avoid empty abstractions.
 
-Implemented feature modules are `auth`, `users`, `academics`, `questions`,
+Implemented feature modules are `auth`, `users`, `academics`, `schedules`, `questions`,
 `exams`, `attempts`, `results`, `audit`, `monitoring`, `materials`,
 `assignments`, `learning`, `practice`, `analytics`, and `governance`. Grading
 workflows are owned by the results and exam features where the UI consumes
@@ -78,12 +78,13 @@ parentheses organize layouts without changing the browser URL.
 | `/` and `/login` | The public landing page introduces the learning flow at `/`; login and its route-level loading state are public at `/login`. |
 | `/dashboard` | Role-selected dashboard, owned by `features/analytics`. |
 | `/admin/academics`; `/admin/users`, `/principal/users`, `/superadmin/users` | Academic structure and account-access workspaces. |
-| `/teacher/questions`, `/teacher/exams`, `/teacher/exams/[examId]` | Question authoring and exam setup. |
+| `/admin/schedules`; `/teacher/schedule` | Academic managers maintain course teaching plans and date changes; teachers read their own effective schedule. |
+| `/teacher/exams`, `/teacher/exams/[examId]` | Exam setup, contextual question authoring and course-scoped question selection. |
 | `/curriculum/exams`, `/principal/exams`, `/superadmin/exams`; their `calendar`, `quality`, and `reports` routes | School coordination and governance workspaces. Principal and superadmin also have `settings`; principal and superadmin have account workspaces above. |
 | `/student/exams`, `/student/attempts/[attemptId]`, `/student/receipts/[attemptId]` | Exam discovery, focused attempt, and submission receipt. |
 | `/student/materials`, `/teacher/materials`; `/student/assignments`, `/teacher/assignments` | Reading, course materials, submissions, rubrics, and teacher feedback. |
 | `/student/practice`, `/teacher/practice` | Formative quizzes, student attempts, answer review, and teacher authoring. |
-| `/student/announcements`, `/teacher/announcements`; `/student/calendar`, `/teacher/calendar` | Course notices and role-scoped learning events. |
+| `/student/announcements`, `/teacher/announcements`; `/student/calendar` | Course notices and the student learning calendar. |
 | `/teacher/learning-insights` | Aggregate progress for courses assigned to the teacher. |
 | `/student/results`, `/teacher/results` | Student results and staff result review/publication. |
 | `/admin/monitoring`, `/teacher/monitoring`, `/admin/audit` | Exam monitoring and administrative audit history. |

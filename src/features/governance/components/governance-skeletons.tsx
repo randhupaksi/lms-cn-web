@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   DataTableSkeleton,
   SkeletonBlock,
@@ -308,6 +309,386 @@ export function ReportsTableSkeleton() {
         { label: "Perlu dinilai", kind: "numeric", align: "right" },
       ]}
     />
+  );
+}
+
+export function SystemReportsSkeleton() {
+  return (
+    <SkeletonRegion label="Memuat laporan sistem">
+      <SystemReportsContentSkeleton />
+    </SkeletonRegion>
+  );
+}
+
+export function SystemReportsFilterSkeleton() {
+  return (
+    <section className="governance-section system-report-filter-skeleton" aria-hidden="true">
+      <header className="governance-section-heading">
+        <div className="governance-skeleton-heading-copy">
+          <SkeletonBlock className="governance-skeleton-eyebrow" />
+          <SkeletonBlock className="governance-skeleton-title" />
+        </div>
+        <SkeletonBlock className="governance-skeleton-action" />
+      </header>
+      <div className="system-report-filter-skeleton-fields">
+        {[0, 1, 2].map((item) => (
+          <div className="governance-skeleton-field" key={item}>
+            <SkeletonBlock className="governance-skeleton-meta" />
+            <SkeletonBlock className="governance-skeleton-control" />
+          </div>
+        ))}
+      </div>
+      <SkeletonBlock className="system-report-filter-skeleton-scope" />
+    </section>
+  );
+}
+
+export function SystemReportsGuidanceSkeleton() {
+  return (
+    <div className="governance-guidance system-report-guidance-skeleton" aria-hidden="true">
+      <SkeletonBlock className="system-report-guidance-skeleton-icon" />
+      <span>
+        <SkeletonBlock className="governance-skeleton-line" />
+        <SkeletonBlock className="governance-skeleton-line-short" />
+      </span>
+    </div>
+  );
+}
+
+type SystemReportChartKind =
+  | "roles"
+  | "monthly-accounts"
+  | "activity-trend"
+  | "course-activity"
+  | "content-states"
+  | "submission-states"
+  | "exam-lifecycle"
+  | "result-threshold"
+  | "score-bands"
+  | "class-comparison";
+
+function SystemReportChartHeadingSkeleton({ action = false }: { action?: boolean }) {
+  return (
+    <header className="governance-section-heading">
+      <div className="governance-skeleton-heading-copy">
+        <SkeletonBlock className="governance-skeleton-eyebrow" />
+        <SkeletonBlock className="governance-skeleton-title" />
+      </div>
+      {action ? <SkeletonBlock className="governance-skeleton-meta system-report-skeleton-chart-action" /> : null}
+    </header>
+  );
+}
+
+function SystemReportDonutSkeleton({ rows, plainLast = false }: { rows: number; plainLast?: boolean }) {
+  return (
+    <div className="system-report-skeleton-donut-layout">
+      <div className="system-report-skeleton-donut">
+        <span className="system-report-skeleton-donut-center">
+          <SkeletonBlock className="governance-skeleton-number-small" />
+          <SkeletonBlock className="governance-skeleton-meta" />
+        </span>
+      </div>
+      <div className="system-report-skeleton-legend">
+        {Array.from({ length: rows }, (_, item) => (
+          <div key={item}>
+            <span>
+              {plainLast && item === rows - 1 ? null : <SkeletonBlock className="system-report-skeleton-dot" />}
+              <SkeletonBlock className="governance-skeleton-line" />
+            </span>
+            <span className="system-report-skeleton-legend-values">
+              <SkeletonBlock className="governance-skeleton-number-small" />
+              <SkeletonBlock className="governance-skeleton-meta" />
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SystemReportMonthlyChartSkeleton() {
+  return (
+    <div className="system-report-skeleton-monthly-chart">
+      <div className="system-report-skeleton-axis">
+        {[0, 1, 2].map((item) => <SkeletonBlock className="governance-skeleton-meta" key={item} />)}
+      </div>
+      <div className="system-report-skeleton-monthly-plot">
+        <div className="system-report-skeleton-gridlines">
+          {[0, 1, 2].map((item) => <span key={item} />)}
+        </div>
+        <div className="system-report-skeleton-bars">
+          {Array.from({ length: 12 }, (_, item) => <SkeletonBlock className="system-report-skeleton-bar" key={item} />)}
+        </div>
+        <div className="system-report-skeleton-month-labels">
+          {Array.from({ length: 6 }, (_, item) => <SkeletonBlock className="governance-skeleton-meta" key={item} />)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SystemReportActivityTrendSkeleton() {
+  return (
+    <div className="system-report-skeleton-trend">
+      <div className="system-report-skeleton-axis">
+        {[0, 1, 2].map((item) => <SkeletonBlock className="governance-skeleton-meta" key={item} />)}
+      </div>
+      <div className="system-report-skeleton-trend-plot">
+        {[0, 1, 2].map((item) => <span className="system-report-skeleton-trend-gridline" key={item} />)}
+        <svg viewBox="0 0 100 56" preserveAspectRatio="none" aria-hidden="true">
+          <polyline points="0,43 16,36 32,39 48,20 64,29 80,15 100,18" />
+          <polyline points="0,35 16,40 32,27 48,34 64,18 80,24 100,10" />
+          <polyline points="0,49 16,44 32,47 48,38 64,42 80,32 100,36" />
+          <polyline points="0,27 16,20 32,31 48,24 64,30 80,18 100,25" />
+        </svg>
+        <div className="system-report-skeleton-month-labels">
+          {Array.from({ length: 6 }, (_, item) => <SkeletonBlock className="governance-skeleton-meta" key={item} />)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SystemReportRankedRowsSkeleton({ rows, secondary = false }: { rows: number; secondary?: boolean }) {
+  return (
+    <div className="system-report-skeleton-ranked-rows">
+      {Array.from({ length: rows }, (_, item) => (
+        <div className="system-report-skeleton-ranked-row" key={item}>
+          <span>
+            <SkeletonBlock className="governance-skeleton-line" />
+            {secondary ? <SkeletonBlock className="governance-skeleton-meta" /> : null}
+          </span>
+          <div className="system-report-skeleton-track"><SkeletonBlock className="system-report-skeleton-track-fill" /></div>
+          <SkeletonBlock className="governance-skeleton-number-small" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SystemReportStackedRowsSkeleton({ rows, secondary = false }: { rows: number; secondary?: boolean }) {
+  return (
+    <div className="system-report-skeleton-stacked-rows">
+      <div className="system-report-skeleton-summary-legend">
+        {Array.from({ length: secondary ? 5 : 4 }, (_, item) => (
+          <span key={item}>
+            <SkeletonBlock className="system-report-skeleton-dot" />
+            <SkeletonBlock className="governance-skeleton-meta" />
+          </span>
+        ))}
+      </div>
+      {Array.from({ length: rows }, (_, item) => (
+        <div className="system-report-skeleton-stacked-row" key={item}>
+          <SkeletonBlock className="governance-skeleton-line" />
+          <div className="system-report-skeleton-segments">
+            {[0, 1, 2, 3].map((segment) => <SkeletonBlock key={segment} />)}
+          </div>
+          <SkeletonBlock className="governance-skeleton-number-small" />
+          {secondary ? <SkeletonBlock className="governance-skeleton-meta system-report-skeleton-row-detail" /> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SystemReportLifecycleSkeleton() {
+  return (
+    <div className="system-report-skeleton-lifecycle">
+      <div className="system-report-skeleton-segments">
+        {[0, 1, 2, 3].map((item) => <SkeletonBlock key={item} />)}
+      </div>
+      <div className="system-report-skeleton-lifecycle-legend">
+        {[0, 1, 2, 3].map((item) => (
+          <span key={item}>
+            <SkeletonBlock className="system-report-skeleton-dot" />
+            <SkeletonBlock className="governance-skeleton-meta" />
+            <SkeletonBlock className="governance-skeleton-number-small" />
+          </span>
+        ))}
+      </div>
+      <SkeletonBlock className="governance-skeleton-line system-report-skeleton-footnote" />
+    </div>
+  );
+}
+
+function SystemReportScoreBandsSkeleton() {
+  return (
+    <div className="system-report-skeleton-score-bands">
+      {Array.from({ length: 5 }, (_, item) => (
+        <div key={item}>
+          <SkeletonBlock className="governance-skeleton-meta" />
+          <div className="system-report-skeleton-track"><SkeletonBlock className="system-report-skeleton-track-fill" /></div>
+          <SkeletonBlock className="governance-skeleton-number-small" />
+        </div>
+      ))}
+      <SkeletonBlock className="governance-skeleton-line system-report-skeleton-footnote" />
+    </div>
+  );
+}
+
+function SystemReportChartSkeleton({ kind }: { kind: SystemReportChartKind }) {
+  const hasAction = kind === "roles" || kind === "monthly-accounts" || kind === "course-activity" || kind === "exam-lifecycle" || kind === "result-threshold";
+  let visualization: ReactNode = null;
+
+  switch (kind) {
+    case "roles":
+      visualization = <SystemReportDonutSkeleton rows={6} />;
+      break;
+    case "monthly-accounts":
+      visualization = <SystemReportMonthlyChartSkeleton />;
+      break;
+    case "activity-trend":
+      visualization = <SystemReportActivityTrendSkeleton />;
+      break;
+    case "course-activity":
+      visualization = <SystemReportRankedRowsSkeleton rows={5} secondary />;
+      break;
+    case "content-states":
+      visualization = <SystemReportStackedRowsSkeleton rows={3} />;
+      break;
+    case "submission-states":
+      visualization = <SystemReportStackedRowsSkeleton rows={3} secondary />;
+      break;
+    case "exam-lifecycle":
+      visualization = <SystemReportLifecycleSkeleton />;
+      break;
+    case "result-threshold":
+      visualization = <SystemReportDonutSkeleton rows={3} plainLast />;
+      break;
+    case "score-bands":
+      visualization = <SystemReportScoreBandsSkeleton />;
+      break;
+    case "class-comparison":
+      visualization = <SystemReportRankedRowsSkeleton rows={5} secondary />;
+      break;
+  }
+
+  return (
+    <section className="governance-section system-report-chart-skeleton" aria-hidden="true">
+      <SystemReportChartHeadingSkeleton action={hasAction} />
+      {visualization}
+    </section>
+  );
+}
+
+function SystemReportGroupHeadingSkeleton() {
+  return (
+    <header className="system-report-skeleton-section-heading">
+      <SkeletonBlock className="governance-skeleton-eyebrow" />
+      <SkeletonBlock className="governance-skeleton-title" />
+      <SkeletonBlock className="governance-skeleton-line" />
+    </header>
+  );
+}
+
+function SystemReportCourseTableSkeleton() {
+  const columns = ["Course / kelas", "Siswa", "Guru", "Ujian", "Attempt selesai", "Hasil publik", "Rerata", "Di bawah referensi", "Tugas", "Perlu dinilai"];
+  return (
+    <section className="governance-section system-report-table-skeleton" aria-hidden="true">
+      <header className="governance-section-heading">
+        <div className="governance-skeleton-heading-copy">
+          <SkeletonBlock className="governance-skeleton-eyebrow" />
+          <SkeletonBlock className="governance-skeleton-title" />
+        </div>
+        <SkeletonBlock className="governance-skeleton-meta" />
+      </header>
+      <div className="system-report-table-skeleton-copy">
+        <SkeletonBlock className="governance-skeleton-line" />
+        <SkeletonBlock className="governance-skeleton-line-short" />
+      </div>
+      <div className="min-w-0">
+        <div className="table-scroll">
+          <table className="data-table skeleton-data-table report-table">
+            <thead>
+              <tr>
+                {columns.map((column, index) => (
+                  <th className={index > 0 ? "numeric-cell" : undefined} key={column} scope="col">
+                    <SkeletonBlock className="skeleton-table-heading" />
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: 5 }, (_, row) => (
+                <tr key={row}>
+                  {columns.map((column, index) => (
+                    index === 0 ? (
+                      <th key={`${row}-${column}`} scope="row">
+                        <span className="skeleton-cell-stack">
+                          <SkeletonBlock className="skeleton-cell-text" />
+                          <SkeletonBlock className="skeleton-cell-text-short" />
+                        </span>
+                      </th>
+                    ) : (
+                      <td className="numeric-cell" key={`${row}-${column}`}>
+                        <SkeletonBlock className="skeleton-cell-numeric" />
+                      </td>
+                    )
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className="system-report-skeleton-pagination">
+        <SkeletonBlock className="governance-skeleton-meta" />
+        <span>
+          <SkeletonBlock className="governance-skeleton-control" />
+          <SkeletonBlock className="governance-skeleton-action" />
+          <SkeletonBlock className="governance-skeleton-action" />
+        </span>
+      </div>
+    </section>
+  );
+}
+
+export function SystemReportsContentSkeleton() {
+  return (
+    <div className="system-report-skeleton">
+      <div className="command-metrics">
+        {[0, 1, 2, 3].map((item) => <CommandMetricSkeleton key={item} />)}
+      </div>
+      <div className="system-report-skeleton-nav" aria-hidden="true">
+        {[0, 1, 2, 3].map((item) => <SkeletonBlock className="system-report-skeleton-nav-item" key={item} />)}
+      </div>
+
+      <section className="system-report-skeleton-group">
+        <SystemReportGroupHeadingSkeleton />
+        <div className="system-report-skeleton-chart-grid">
+          <SystemReportChartSkeleton kind="roles" />
+          <SystemReportChartSkeleton kind="monthly-accounts" />
+          <SystemReportChartSkeleton kind="activity-trend" />
+          <SystemReportChartSkeleton kind="course-activity" />
+        </div>
+      </section>
+
+      <section className="system-report-skeleton-group">
+        <SystemReportGroupHeadingSkeleton />
+        <div className="system-report-skeleton-chart-grid">
+          <SystemReportChartSkeleton kind="content-states" />
+          <SystemReportChartSkeleton kind="submission-states" />
+        </div>
+      </section>
+
+      <section className="system-report-skeleton-group">
+        <SystemReportGroupHeadingSkeleton />
+        <div className="system-report-skeleton-chart-grid">
+          <SystemReportChartSkeleton kind="exam-lifecycle" />
+          <SystemReportChartSkeleton kind="result-threshold" />
+          <SystemReportChartSkeleton kind="score-bands" />
+        </div>
+      </section>
+
+      <section className="system-report-skeleton-group">
+        <SystemReportGroupHeadingSkeleton />
+        <div className="system-report-skeleton-chart-grid">
+          <SystemReportChartSkeleton kind="class-comparison" />
+        </div>
+      </section>
+
+      <SystemReportCourseTableSkeleton />
+    </div>
   );
 }
 

@@ -1,5 +1,6 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import * as service from "@/services/governance.service";
 import {
   listAcademicYears,
@@ -7,6 +8,10 @@ import {
 } from "@/services/academics.service";
 
 const root = ["governance"] as const;
+function retryGovernanceRead(failureCount: number, error: unknown) {
+  if (axios.isAxiosError(error) && error.response?.status === 403) return false;
+  return failureCount < 1;
+}
 export function useGovernanceOverview() {
   return useQuery({
     queryKey: [...root, "overview"],
@@ -18,6 +23,7 @@ export function useQuality() {
   return useQuery({
     queryKey: [...root, "quality"],
     queryFn: service.getQuality,
+    retry: retryGovernanceRead,
   });
 }
 export function useReadiness(params: {
@@ -28,6 +34,7 @@ export function useReadiness(params: {
   return useQuery({
     queryKey: [...root, "exams", params],
     queryFn: () => service.getExams(params),
+    retry: retryGovernanceRead,
   });
 }
 export function useAgenda(from: string, to: string) {
@@ -52,17 +59,27 @@ export function useSchoolReports(params: service.ReportFilter) {
   return useQuery({
     queryKey: [...root, "reports", params],
     queryFn: () => service.getReports(params),
+    retry: retryGovernanceRead,
   });
 }
-export function useReportFilters() {
+export function useSystemReport(params: service.SystemReportFilter) {
+  return useQuery({
+    queryKey: [...root, "system-report", params],
+    queryFn: () => service.getSystemReport(params),
+    retry: retryGovernanceRead,
+  });
+}
+export function useReportFilters(enabled = true) {
   return {
     years: useQuery({
       queryKey: ["academic-years"],
       queryFn: listAcademicYears,
+      enabled,
     }),
     classes: useQuery({
       queryKey: ["class-groups"],
       queryFn: () => listClassGroups(),
+      enabled,
     }),
   };
 }
