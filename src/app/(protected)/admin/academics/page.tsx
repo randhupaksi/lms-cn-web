@@ -12,7 +12,7 @@ export default async function AcademicsPage({
 }) {
   const { view } = await searchParams;
   const initialView =
-    view === "structure" || view === "members" ? view : "courses";
+    view === "structure" || view === "members" || view === "class" ? view : "courses";
   return (
     <AcademicsWorkspace
       initialView={initialView}

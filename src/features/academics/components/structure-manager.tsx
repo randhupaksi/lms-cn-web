@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { BookOpenCheck, CalendarDays, Pencil, Plus, Trash2, UsersRound } from "lucide-react";
+import { BookOpenCheck, CalendarDays, Eye, Pencil, Plus, Trash2, UsersRound } from "lucide-react";
 import type { AcademicYear, ClassGroup, Subject } from "@/types/lms";
 import { Button } from "@/components/ui/button";
 import { ActionButton } from "@/components/ui/action-button";
@@ -11,6 +11,8 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { DatePickerField } from "@/components/ui/date-picker";
 import { RadixSelectField } from "@/components/ui/radix-select";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
 import { getApiErrorMessage } from "@/lib/api-error";
 import {
   useAcademicData,
@@ -35,6 +37,7 @@ type FormState = {
   academic_year_id: string;
   grade_level: number;
   code: string;
+  is_active: boolean;
 };
 const categoryLabels: Record<AcademicCategory, string> = {
   years: "Tahun ajaran",
@@ -43,15 +46,17 @@ const categoryLabels: Record<AcademicCategory, string> = {
 };
 const blankForm = (): FormState => ({
   name: "", starts_on: "", ends_on: "", status: "active",
-  academic_year_id: "", grade_level: 12, code: "",
+  academic_year_id: "", grade_level: 12, code: "", is_active: true,
 });
 
 export function StructureManager({
   category,
   onCategoryChange,
+  onOpenClassGroup,
 }: {
   category: AcademicCategory;
   onCategoryChange: (category: AcademicCategory) => void;
+  onOpenClassGroup?: (classGroupId: string) => void;
 }) {
   const data = useAcademicData();
   const createYear = useCreateAcademicYear();
@@ -66,6 +71,12 @@ export function StructureManager({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [target, setTarget] = useState<StructureRecord | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<StructureRecord | null>(null);
+  const [classSearch, setClassSearch] = useState("");
+  const [classYearFilter, setClassYearFilter] = useState("all");
+  const [classGradeFilter, setClassGradeFilter] = useState("all");
+  const [subjectSearch, setSubjectSearch] = useState("");
+  const [subjectSearchField, setSubjectSearchField] = useState("all");
+  const [subjectStatusFilter, setSubjectStatusFilter] = useState("all");
   const [form, setForm] = useState<FormState>(blankForm);
   const [notice, setNotice] = useState("");
 
@@ -74,6 +85,29 @@ export function StructureManager({
     : category === "classes"
       ? data.classes.data ?? []
       : data.subjects.data ?? [];
+  const parentYearName = (id: string) => data.years.data?.find((year) => year.id === id)?.name ?? "Tahun ajaran tidak ditemukan";
+  const normalizedClassSearch = classSearch.trim().toLocaleLowerCase("id");
+  const normalizedSubjectSearch = subjectSearch.trim().toLocaleLowerCase("id");
+  const visibleRows = rows.filter((record) => {
+    if (category === "classes" && "academic_year_id" in record) {
+      const yearName = parentYearName(record.academic_year_id).toLocaleLowerCase("id");
+      const matchesSearch = !normalizedClassSearch ||
+        record.name.toLocaleLowerCase("id").includes(normalizedClassSearch) ||
+        yearName.includes(normalizedClassSearch);
+      return matchesSearch &&
+        (classYearFilter === "all" || record.academic_year_id === classYearFilter) &&
+        (classGradeFilter === "all" || String(record.grade_level) === classGradeFilter);
+    }
+    if (category === "subjects" && "code" in record) {
+      const matchesSearch = !normalizedSubjectSearch ||
+        (subjectSearchField !== "code" && record.name.toLocaleLowerCase("id").includes(normalizedSubjectSearch)) ||
+        (subjectSearchField !== "name" && record.code.toLocaleLowerCase("id").includes(normalizedSubjectSearch));
+      const matchesStatus = subjectStatusFilter === "all" ||
+        (subjectStatusFilter === "active" ? record.is_active !== false : record.is_active === false);
+      return matchesSearch && matchesStatus;
+    }
+    return true;
+  });
   const query = category === "years" ? data.years : category === "classes" ? data.classes : data.subjects;
   const isPending = createYear.isPending || updateYear.isPending || createClass.isPending || updateClass.isPending || createSubject.isPending || updateSubject.isPending;
   const activeError = category === "years"
@@ -93,7 +127,13 @@ export function StructureManager({
     resetMutations();
     setNotice("");
     setTarget(null);
-    setForm(blankForm());
+    const activeYears = (data.years.data ?? []).filter((year) => year.status === "active");
+    setForm({
+      ...blankForm(),
+      ...(category === "classes" && activeYears.length === 1
+        ? { academic_year_id: activeYears[0].id }
+        : {}),
+    });
     setDialogOpen(true);
   }
 
@@ -110,7 +150,7 @@ export function StructureManager({
       ...(category === "classes" && "academic_year_id" in record
         ? { academic_year_id: record.academic_year_id, grade_level: record.grade_level }
         : {}),
-      ...(category === "subjects" && "code" in record ? { code: record.code } : {}),
+      ...(category === "subjects" && "code" in record ? { code: record.code, is_active: record.is_active ?? true } : {}),
     });
     setDialogOpen(true);
   }
@@ -139,7 +179,7 @@ export function StructureManager({
       else createClass.mutate(input, { onSuccess });
     } else {
       const input = { code: form.code.trim(), name: form.name.trim() };
-      if (target) updateSubject.mutate({ id: target.id, input }, { onSuccess });
+      if (target) updateSubject.mutate({ id: target.id, input: { ...input, is_active: form.is_active } }, { onSuccess });
       else createSubject.mutate(input, { onSuccess });
     }
   }
@@ -156,7 +196,7 @@ export function StructureManager({
     ? getApiErrorMessage(deleteMutation.error, "Data belum dapat dihapus karena masih digunakan.")
     : null;
   const Icon = category === "years" ? CalendarDays : category === "classes" ? UsersRound : BookOpenCheck;
-  const parentYearName = (id: string) => data.years.data?.find((year) => year.id === id)?.name ?? "Tahun ajaran tidak ditemukan";
+  const classGrades = [...new Set((data.classes.data ?? []).map((group) => group.grade_level))].sort((a, b) => a - b);
 
   return (
     <section className="space-y-5">
@@ -174,29 +214,118 @@ export function StructureManager({
             <h2 className="section-title">{categoryLabels[category]}</h2>
             <p className="mt-1 text-sm text-muted">Kelola data yang menjadi dasar course.</p>
           </div>
-          <Button onClick={openCreate}><Plus aria-hidden="true" size={16} />Tambah {categoryLabels[category].toLowerCase()}</Button>
+          {category === "years" ? <Button onClick={openCreate}><Plus aria-hidden="true" size={16} />Tambah {categoryLabels[category].toLowerCase()}</Button> : null}
         </div>
+        {category === "classes" ? (
+          <FilterBar
+            search={
+              <FilterSearch
+                label="Cari kelas"
+                placeholder="Cari nama kelas atau tahun ajaran…"
+                value={classSearch}
+                onValueChange={setClassSearch}
+              />
+            }
+            actions={<Button onClick={openCreate}><Plus aria-hidden="true" size={16} />Tambah kelas</Button>}
+            filters={[
+              <label className="field-label" key="year">
+                Tahun ajaran
+                <RadixSelectField
+                  ariaLabel="Filter tahun ajaran kelas"
+                  value={classYearFilter}
+                  onValueChange={setClassYearFilter}
+                  placeholder="Semua tahun ajaran"
+                  searchable
+                  options={[
+                    { value: "all", label: "Semua tahun ajaran" },
+                    ...(data.years.data ?? []).map((year) => ({ value: year.id, label: year.name })),
+                  ]}
+                />
+              </label>,
+              <label className="field-label" key="grade">
+                Tingkat
+                <RadixSelectField
+                  ariaLabel="Filter tingkat kelas"
+                  value={classGradeFilter}
+                  onValueChange={setClassGradeFilter}
+                  placeholder="Semua tingkat"
+                  options={[
+                    { value: "all", label: "Semua tingkat" },
+                    ...classGrades.map((grade) => ({ value: String(grade), label: `Tingkat ${grade}` })),
+                  ]}
+                />
+              </label>,
+            ]}
+          />
+        ) : null}
+        {category === "subjects" ? (
+          <FilterBar
+            search={
+              <FilterSearch
+                label="Cari mata pelajaran"
+                placeholder={subjectSearchField === "code" ? "Cari kode mata pelajaran…" : subjectSearchField === "name" ? "Cari nama mata pelajaran…" : "Cari nama atau kode mata pelajaran…"}
+                value={subjectSearch}
+                onValueChange={setSubjectSearch}
+              />
+            }
+            actions={<Button onClick={openCreate}><Plus aria-hidden="true" size={16} />Tambah mata pelajaran</Button>}
+            filters={[
+              <label className="field-label" key="status">
+                Status
+                <RadixSelectField
+                  ariaLabel="Filter status mata pelajaran"
+                  value={subjectStatusFilter}
+                  onValueChange={setSubjectStatusFilter}
+                  placeholder="Semua status"
+                  options={[
+                    { value: "all", label: "Semua status" },
+                    { value: "active", label: "Aktif" },
+                    { value: "inactive", label: "Nonaktif" },
+                  ]}
+                />
+              </label>,
+              <label className="field-label" key="search-field">
+                Cari berdasarkan
+                <RadixSelectField
+                  ariaLabel="Bidang pencarian mata pelajaran"
+                  value={subjectSearchField}
+                  onValueChange={setSubjectSearchField}
+                  placeholder="Nama dan kode"
+                  options={[
+                    { value: "all", label: "Nama dan kode" },
+                    { value: "name", label: "Nama" },
+                    { value: "code", label: "Kode" },
+                  ]}
+                />
+              </label>,
+            ]}
+          />
+        ) : null}
         {query.isLoading ? <p className="p-5 text-sm text-muted" role="status">Memuat {categoryLabels[category].toLowerCase()}.</p> : null}
         {query.isError ? <div className="p-5"><ErrorState label={`${categoryLabels[category]} belum dapat dimuat.`} onRetry={() => void query.refetch()} /></div> : null}
         {!query.isLoading && !query.isError && rows.length === 0 ? (
           <div className="p-5"><EmptyState title={`Belum ada ${categoryLabels[category].toLowerCase()}`} description="Tambahkan data untuk mulai menyusun struktur akademik." /></div>
         ) : null}
-        {rows.length > 0 ? (
+        {!query.isLoading && !query.isError && rows.length > 0 && visibleRows.length === 0 ? (
+          <div className="p-5"><EmptyState title={`${categoryLabels[category]} tidak ditemukan`} description="Ubah kata kunci atau filter untuk melihat data lainnya." /></div>
+        ) : null}
+        {visibleRows.length > 0 ? (
           <DataTable caption={`Daftar ${categoryLabels[category].toLowerCase()}`}>
             <thead><tr>
               <th>{category === "subjects" ? "Kode" : "Nama"}</th>
               {category === "years" ? <><th>Periode</th><th>Status</th></> : null}
               {category === "classes" ? <><th>Tingkat</th><th>Tahun ajaran</th></> : null}
-              {category === "subjects" ? <th>Nama mata pelajaran</th> : null}
+              {category === "subjects" ? <><th>Nama mata pelajaran</th><th>Status</th></> : null}
               <th className="action-column">Aksi</th>
             </tr></thead>
-            <tbody>{rows.map((record) => (
+            <tbody>{visibleRows.map((record) => (
               <tr key={record.id}>
                 {category === "subjects" && "code" in record ? <td className="font-semibold">{record.code}</td> : <td className="font-semibold">{record.name}</td>}
                 {category === "years" && "starts_on" in record ? <><td>{record.starts_on.slice(0, 10)} – {record.ends_on.slice(0, 10)}</td><td>{record.status === "active" ? "Aktif" : "Nonaktif"}</td></> : null}
                 {category === "classes" && "academic_year_id" in record ? <><td>{record.grade_level}</td><td>{parentYearName(record.academic_year_id)}</td></> : null}
-                {category === "subjects" && "code" in record ? <td>{record.name}</td> : null}
+                {category === "subjects" && "code" in record ? <><td>{record.name}</td><td><StatusBadge tone={record.is_active === false ? "neutral" : "success"}>{record.is_active === false ? "Nonaktif" : "Aktif"}</StatusBadge></td></> : null}
                 <td className="action-column"><div className="record-actions">
+                  {category === "classes" && onOpenClassGroup ? <ActionButton icon={Eye} tone="success" label={`Buka detail ${record.name}`} onClick={() => onOpenClassGroup(record.id)} /> : null}
                   <ActionButton icon={Pencil} tone="info" label={`Edit ${record.name}`} onClick={() => openEdit(record)} />
                   <ActionButton icon={Trash2} tone="danger" label={`Hapus ${record.name}`} onClick={() => { resetMutations(); setDeleteTarget(record); }} />
                 </div></td>
@@ -219,19 +348,20 @@ export function StructureManager({
         >
           <form id="academic-structure-form" className="form-grid" onSubmit={handleSubmit}>
             {category === "years" ? <>
-              <label className="field-label md:col-span-2">Nama tahun ajaran<input className="field-input" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} maxLength={80} required /></label>
+              <label className="field-label md:col-span-2">Nama tahun ajaran<input className="field-input" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Contoh: 2026/2027" maxLength={80} required /></label>
               <label className="field-label">Mulai<DatePickerField label="Mulai tahun ajaran" value={form.starts_on} onChange={(starts_on) => setForm({ ...form, starts_on })} required /></label>
               <label className="field-label">Selesai<DatePickerField label="Selesai tahun ajaran" value={form.ends_on} onChange={(ends_on) => setForm({ ...form, ends_on })} required /></label>
               <label className="field-label md:col-span-2">Status<RadixSelectField value={form.status} onValueChange={(status) => setForm({ ...form, status: status as FormState["status"] })} placeholder="Pilih status" options={[{ value: "active", label: "Aktif" }, { value: "inactive", label: "Nonaktif" }]} /></label>
             </> : null}
             {category === "classes" ? <>
               {target ? <div className="md:col-span-2"><span className="field-label">Tahun ajaran</span><p className="mt-2 text-sm">{parentYearName(form.academic_year_id)}</p></div> : data.years.data?.length ? <label className="field-label md:col-span-2">Tahun ajaran<RadixSelectField value={form.academic_year_id} onValueChange={(academic_year_id) => setForm({ ...form, academic_year_id })} placeholder="Pilih tahun ajaran" options={data.years.data.map((year) => ({ value: year.id, label: year.name }))} /></label> : <p className="md:col-span-2 text-sm text-muted">Tambahkan tahun ajaran terlebih dahulu sebelum membuat kelas.</p>}
-              <label className="field-label">Nama kelas<input className="field-input" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} maxLength={80} required /></label>
+              <label className="field-label">Nama kelas<input className="field-input" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Contoh: X IPA 1" maxLength={80} required /></label>
               <label className="field-label">Tingkat<input className="field-input" type="number" min={1} max={12} value={form.grade_level} onChange={(event) => setForm({ ...form, grade_level: Number(event.target.value) })} required /></label>
             </> : null}
             {category === "subjects" ? <>
-              <label className="field-label">Kode<input className="field-input" value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value })} maxLength={32} required /></label>
-              <label className="field-label">Nama<input className="field-input" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} maxLength={120} required /></label>
+              <label className="field-label">Kode<input className="field-input" value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value })} placeholder="Contoh: MAT" maxLength={32} required /></label>
+              <label className="field-label">Nama<input className="field-input" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Contoh: Matematika Terapan" maxLength={120} required /></label>
+              {target ? <label className="field-label md:col-span-2">Status mata pelajaran<RadixSelectField value={form.is_active ? "active" : "inactive"} onValueChange={(value) => setForm({ ...form, is_active: value === "active" })} placeholder="Pilih status" options={[{ value: "active", label: "Aktif — tersedia untuk course dan jadwal baru" }, { value: "inactive", label: "Nonaktif — tersimpan, tidak untuk jadwal baru" }]} /></label> : null}
             </> : null}
             {fieldError ? <p className="feedback-message feedback-message-error md:col-span-2" role="alert">{fieldError}</p> : null}
           </form>

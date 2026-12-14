@@ -1,3 +1,5 @@
+import type { User } from "@/types/api";
+
 export type AcademicYear = {
   id: string;
   name: string;
@@ -10,8 +12,10 @@ export type ClassGroup = {
   academic_year_id: string;
   name: string;
   grade_level: number;
+  academic_year_name?: string;
+  academic_year_status?: AcademicYear["status"];
 };
-export type Subject = { id: string; code: string; name: string };
+export type Subject = { id: string; code: string; name: string; is_active?: boolean };
 export type Course = {
   id: string;
   name: string;
@@ -19,6 +23,104 @@ export type Course = {
   academic_year: AcademicYear;
   class_group: ClassGroup;
   subject: Subject;
+};
+
+export type ScheduleCourseSummary = {
+  id: string;
+  name: string;
+  status: string;
+  academic_year_id: string;
+  academic_year_name: string;
+  class_group_id: string;
+  class_group_name: string;
+  subject_id: string;
+  subject_code: string;
+  subject_name: string;
+};
+export type ScheduleTeacherSummary = { id: string; identifier: string; full_name: string };
+export type ScheduleSlot = { id: string; weekday: number; starts_at: string; ends_at: string };
+export type SchedulePlan = {
+  id: string;
+  course: ScheduleCourseSummary;
+  teacher: ScheduleTeacherSummary;
+  effective_from: string;
+  effective_until: string | null;
+  is_active: boolean;
+  slots: ScheduleSlot[];
+  created_at: string;
+  updated_at: string;
+};
+export type SchoolHoliday = { id: string; name: string; starts_on: string; ends_on: string; is_active: boolean };
+export type ScheduleOverride = {
+  id: string;
+  slot_id: string;
+  course: ScheduleCourseSummary;
+  teacher: ScheduleTeacherSummary;
+  original_date: string;
+  original_starts_at: string;
+  original_ends_at: string;
+  override_type: "cancelled" | "rescheduled" | "substitute";
+  replacement_date: string | null;
+  replacement_starts_at: string | null;
+  replacement_ends_at: string | null;
+  substitute_teacher: ScheduleTeacherSummary | null;
+  reason: string;
+  status: "active" | "cancelled";
+  created_at: string;
+  updated_at: string;
+};
+export type ScheduleOverrideEvent = {
+  id: string;
+  action: "created" | "updated" | "cancelled";
+  actor_name: string;
+  before: unknown;
+  after: unknown;
+  created_at: string;
+};
+export type TeacherScheduleOccurrence = {
+  id: string;
+  date: string;
+  starts_at: string;
+  ends_at: string;
+  kind: "regular" | "rescheduled" | "substitute" | "holiday";
+  is_substitute: boolean;
+  course: ScheduleCourseSummary;
+  teacher: ScheduleTeacherSummary;
+  holiday_name?: string;
+};
+export type AcademicRosterStudent = Pick<
+  User,
+  "id" | "identifier" | "full_name" | "status"
+>;
+export type HomeroomTeacherSummary = Pick<
+  User,
+  "id" | "identifier" | "full_name" | "role" | "status"
+>;
+export type ClassGroupCourseOverview = {
+  course: Course;
+  teachers: HomeroomTeacherSummary[];
+  students: AcademicRosterStudent[];
+};
+export type CourseRosterLegacyMember = { student: User; reason: string };
+export type CourseRosterTransition = {
+  newly_eligible: User[];
+  legacy_members_without_access: CourseRosterLegacyMember[];
+};
+export type CourseMembers = {
+  teachers: User[];
+  students: User[];
+  roster_source: "class_placement";
+  roster_transition?: CourseRosterTransition;
+};
+export type ClassGroupOverview = {
+  class_group: ClassGroup;
+  homeroom_teacher: HomeroomTeacherSummary | null;
+  students: AcademicRosterStudent[];
+  courses: ClassGroupCourseOverview[];
+};
+export type TeacherHomeroomClass = {
+  class_group: ClassGroup;
+  students: AcademicRosterStudent[];
 };
 
 export type QuestionOption = {
@@ -33,6 +135,7 @@ export type Question = {
   author_id: string;
   type: "single_choice";
   stem: string;
+  explanation?: string;
   default_points: number;
   category: string;
   tags: string[];

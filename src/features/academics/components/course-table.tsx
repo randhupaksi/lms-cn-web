@@ -1,86 +1,176 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { BookOpenCheck, CalendarDays, Pencil, Plus, Trash2, UsersRound, type LucideIcon } from "lucide-react";
-import type { Course } from "@/types/lms";
+import { BookOpenCheck, Pencil, Plus, Trash2, UsersRound, type LucideIcon } from "lucide-react";
+import type { ClassGroup, Course } from "@/types/lms";
 import { DataTable, DataTableShell } from "@/components/ui/data-table";
 import { ActionButton } from "@/components/ui/action-button";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState } from "@/components/data-state";
 import { DataTableSkeleton } from "@/components/ui/skeleton";
 import { useAcademicData, useCourses, useCreateCourse, useDeleteCourse, useUpdateCourse } from "@/features/academics/use-academics";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { RadixSelectField } from "@/components/ui/radix-select";
 import { getApiErrorMessage } from "@/lib/api-error";
-const PAGE_SIZE = 20;
-type CourseForm = { name: string; academic_year_id: string; class_group_id: string; subject_id: string; status: "active" | "archived" };
+const PAGE_SIZE = 25;
+type CourseForm = { class_group_id: string; subject_id: string; status: "active" | "archived" };
 export function CourseTable({
   onManageMembers,
   onManageStructure,
+  initialClassGroupId = "",
+  autoOpenForClass = false,
+  onCloseCreateForClass,
 }: {
-  onManageMembers?: (courseId: string) => void;
+  onManageMembers?: (courseId: string, classGroupId?: string) => void;
   onManageStructure?: (category: "years" | "classes" | "subjects") => void;
+  initialClassGroupId?: string;
+  autoOpenForClass?: boolean;
+  onCloseCreateForClass?: () => void;
 }) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [search, setSearch] = useState("");
+  const [academicYearFilter, setAcademicYearFilter] = useState("all");
+  const [classGroupFilter, setClassGroupFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Course | null>(null);
   const [deleting, setDeleting] = useState<Course | null>(null);
   const [notice, setNotice] = useState("");
-  const [form, setForm] = useState<CourseForm>({ name: "", academic_year_id: "", class_group_id: "", subject_id: "", status: "active" });
+  const [form, setForm] = useState<CourseForm>({ class_group_id: "", subject_id: "", status: "active" });
+
   const academic = useAcademicData();
   const createCourse = useCreateCourse();
   const updateCourse = useUpdateCourse();
   const deleteCourse = useDeleteCourse();
-  const courses = useCourses({ search, page, per_page: PAGE_SIZE });
+  const courses = useCourses({
+    search,
+    page,
+    per_page: pageSize,
+    academic_year_id: academicYearFilter === "all" ? undefined : academicYearFilter,
+    class_group_id: classGroupFilter === "all" ? undefined : classGroupFilter,
+    status: statusFilter === "all" ? undefined : statusFilter as "active" | "archived",
+  });
   const isPending = createCourse.isPending || updateCourse.isPending;
   const activeError = editing ? updateCourse.error : createCourse.error;
-  const availableClasses = academic.classes.data?.filter((item) => item.academic_year_id === form.academic_year_id) ?? [];
-  function openCreate() {
+  const classContext = academic.classes.data?.find((item) => item.id === initialClassGroupId);
+  const activeForm =
+    !editing && autoOpenForClass && classContext
+      ? { ...form, class_group_id: classContext.id }
+      : form;
+  const isDialogOpen = dialogOpen || Boolean(autoOpenForClass && classContext);
+  const contextYearIsActive = classContext?.academic_year_status === "active";
+  const availableClasses = academic.classes.data?.filter((item) => item.academic_year_status === "active") ?? [];
+  const selectedClassGroup = availableClasses.find((item) => item.id === activeForm.class_group_id) ?? classContext;
+  const selectedSubject = academic.subjects.data?.find((item) => item.id === activeForm.subject_id && item.is_active !== false);
+  const generatedCourseTitle =
+    selectedClassGroup && selectedSubject
+      ? selectedSubject.name + " · " + selectedClassGroup.name
+      : "";
+  const activeSubjects = academic.subjects.data?.filter((item) => item.is_active !== false) ?? [];
+  function openCreate(classGroup?: ClassGroup) {
     createCourse.reset(); updateCourse.reset();
     setNotice("");
     setEditing(null);
-    setForm({ name: "", academic_year_id: "", class_group_id: "", subject_id: "", status: "active" });
+    setForm({
+      class_group_id: classGroup?.id ?? "",
+      subject_id: "",
+      status: "active",
+    });
     setDialogOpen(true);
+  }
+  function closeForm() {
+    if (isPending) return;
+    const clearCreateContext = !editing && Boolean(initialClassGroupId);
+    setDialogOpen(false);
+    setEditing(null);
+    if (clearCreateContext) onCloseCreateForClass?.();
   }
   function openEdit(item: Course) {
     createCourse.reset(); updateCourse.reset();
     setNotice("");
     setEditing(item);
-    setForm({ name: item.name, academic_year_id: item.academic_year.id, class_group_id: item.class_group.id, subject_id: item.subject.id, status: item.status === "archived" ? "archived" : "active" });
+    setForm({ class_group_id: item.class_group.id, subject_id: item.subject.id, status: item.status === "archived" ? "archived" : "active" });
     setDialogOpen(true);
   }
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isPending) return;
     if (editing) {
-      updateCourse.mutate({ id: editing.id, input: { name: form.name.trim(), status: form.status } }, { onSuccess: () => { setNotice("Course berhasil diperbarui."); setDialogOpen(false); setEditing(null); } });
+      updateCourse.mutate({ id: editing.id, input: { status: activeForm.status } }, { onSuccess: () => { setNotice("Course berhasil diperbarui."); setDialogOpen(false); setEditing(null); } });
     } else {
-      createCourse.mutate({ name: form.name.trim(), academic_year_id: form.academic_year_id, class_group_id: form.class_group_id, subject_id: form.subject_id }, { onSuccess: () => { setNotice("Course berhasil ditambahkan."); setDialogOpen(false); } });
+      createCourse.mutate({ class_group_id: activeForm.class_group_id, subject_id: activeForm.subject_id }, { onSuccess: (created) => {
+        setNotice("Course berhasil ditambahkan.");
+        setDialogOpen(false);
+        if (initialClassGroupId) onManageMembers?.(created.id, activeForm.class_group_id);
+      } });
     }
   }
   return (
     <DataTableShell>
-      <FilterBar>
-        <label className="field-label">
-          Cari course
-          <input
-            className="field-input"
-            type="search"
+      <FilterBar
+        search={
+          <FilterSearch
+            label="Cari course"
+            placeholder="Cari nama course, mata pelajaran, atau kelas…"
             value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
+            onValueChange={(value) => {
+              setSearch(value);
               setPage(1);
             }}
-            placeholder="Cari nama course, mata pelajaran, atau kelas…"
           />
-        </label>
-        <div className="ml-auto flex items-end">
-          <Button onClick={openCreate}><Plus aria-hidden="true" size={16} />Tambah course</Button>
-        </div>
-      </FilterBar>
+        }
+        actions={<Button onClick={() => openCreate(classContext)}><Plus aria-hidden="true" size={16} />Tambah course</Button>}
+        filters={[
+          <label className="field-label" key="academic-year">
+            Tahun ajaran
+            <RadixSelectField
+              ariaLabel="Filter tahun ajaran course"
+              value={academicYearFilter}
+              onValueChange={(value) => { setAcademicYearFilter(value); setPage(1); }}
+              placeholder="Semua tahun ajaran"
+              searchable
+              options={[
+                { value: "all", label: "Semua tahun ajaran" },
+                ...(academic.years.data ?? []).map((year) => ({ value: year.id, label: year.name })),
+              ]}
+            />
+          </label>,
+          <label className="field-label" key="class-group">
+            Kelas
+            <RadixSelectField
+              ariaLabel="Filter kelas course"
+              value={classGroupFilter}
+              onValueChange={(value) => { setClassGroupFilter(value); setPage(1); }}
+              placeholder="Semua kelas"
+              searchable
+              options={[
+                { value: "all", label: "Semua kelas" },
+                ...(academic.classes.data ?? []).map((group) => ({
+                  value: group.id,
+                  label: [group.name, group.academic_year_name].filter(Boolean).join(" · "),
+                })),
+              ]}
+            />
+          </label>,
+          <label className="field-label" key="status">
+            Status
+            <RadixSelectField
+              ariaLabel="Filter status course"
+              value={statusFilter}
+              onValueChange={(value) => { setStatusFilter(value); setPage(1); }}
+              placeholder="Semua status"
+              options={[
+                { value: "all", label: "Semua status" },
+                { value: "active", label: "Aktif" },
+                { value: "archived", label: "Diarsipkan" },
+              ]}
+            />
+          </label>,
+        ]}
+      />
       {notice ? <p className="feedback-message feedback-message-success px-4" role="status">{notice}</p> : null}
       {courses.isLoading ? (
         <div className="p-5">
@@ -142,7 +232,7 @@ export function CourseTable({
                 <td>{item.status === "archived" ? "Diarsipkan" : "Aktif"}</td>
                 <td className="action-column">
                   <div className="record-actions">
-                    {onManageMembers ? <ActionButton icon={UsersRound} tone="success" label={`Kelola anggota ${item.name}`} onClick={() => onManageMembers(item.id)} /> : null}
+                    {onManageMembers ? <ActionButton icon={UsersRound} tone="success" label={`Kelola anggota ${item.name}`} onClick={() => onManageMembers(item.id, item.class_group.id)} /> : null}
                     <ActionButton icon={Pencil} tone="info" label={`Edit ${item.name}`} onClick={() => openEdit(item)} />
                     <ActionButton icon={Trash2} tone="danger" label={`Hapus ${item.name}`} onClick={() => { deleteCourse.reset(); setDeleting(item); }} />
                   </div>
@@ -156,29 +246,38 @@ export function CourseTable({
         <Pagination
           page={page}
           totalPages={courses.data.meta.total_pages}
+          totalItems={courses.data.meta.total}
+          pageSize={pageSize}
           onPageChange={setPage}
+          onPageSizeChange={(value) => {
+            setPageSize(value);
+            setPage(1);
+          }}
         />
       ) : null}
-      {dialogOpen ? (
+      {isDialogOpen ? (
         <FormDialog
           id="course-record-form-dialog"
           icon={BookOpenCheck}
           eyebrow={editing ? "Edit course" : "Course baru"}
           title={editing ? "Edit course" : "Tambah course"}
-          description={editing ? "Nama dan status dapat diubah; relasi akademik tetap mengikuti data course yang ada." : "Pilih tahun ajaran, kelas, dan mata pelajaran untuk course ini."}
-          onClose={() => { if (!isPending) { setDialogOpen(false); setEditing(null); } }}
+          description={editing ? "Nama Course mengikuti mata pelajaran dan kelas yang terhubung. Status dapat diubah." : initialClassGroupId ? "Pilih mata pelajaran untuk rombel ini. Siswa aktif di rombel akan otomatis mendapat akses setelah Course dibuat." : "Pilih kelas dan mata pelajaran untuk membuat Course."}
+          onClose={closeForm}
           dismissible={!isPending}
-          footer={<><Button variant="secondary" onClick={() => { setDialogOpen(false); setEditing(null); }} disabled={isPending}>Batal</Button><Button form="course-record-form" type="submit" disabled={isPending || (!editing && (!form.name.trim() || !form.academic_year_id || !form.class_group_id || !form.subject_id))}>{isPending ? "Menyimpan." : "Simpan"}</Button></>}
+          footer={<><Button variant="secondary" onClick={closeForm} disabled={isPending}>Batal</Button><Button form="course-record-form" type="submit" disabled={isPending || (!editing && (!activeForm.class_group_id || !activeForm.subject_id || Boolean(initialClassGroupId && (!classContext || !contextYearIsActive))))}>{isPending ? "Menyimpan…" : "Simpan"}</Button></>}
         >
           <form id="course-record-form" className="form-grid" onSubmit={handleSubmit}>
-            <label className="field-label md:col-span-2">Nama course<input className="field-input" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} maxLength={160} required /></label>
+            <div className="field-label md:col-span-2">Nama Course (otomatis)<p className="field-input mt-2 min-h-11 bg-muted/30" aria-live="polite">{editing?.name ?? (generatedCourseTitle || (activeForm.class_group_id ? "Pilih mata pelajaran" : "Pilih kelas dan mata pelajaran"))}</p></div>
             {editing ? <>
               <div className="md:col-span-2 rounded-md border border-border p-3 text-sm text-muted">{editing.academic_year.name} · {editing.class_group.name} · {editing.subject.code} — {editing.subject.name}</div>
-              <label className="field-label md:col-span-2">Status<RadixSelectField value={form.status} onValueChange={(status) => setForm({ ...form, status: status as CourseForm["status"] })} placeholder="Pilih status" options={[{ value: "active", label: "Aktif" }, { value: "archived", label: "Diarsipkan" }]} /></label>
+              <label className="field-label md:col-span-2">Status<RadixSelectField value={activeForm.status} onValueChange={(status) => setForm({ ...activeForm, status: status as CourseForm["status"] })} placeholder="Pilih status" options={[{ value: "active", label: "Aktif" }, { value: "archived", label: "Diarsipkan" }]} /></label>
             </> : <>
-              {academic.years.isLoading ? <p className="md:col-span-2 text-sm text-muted" role="status">Memuat tahun ajaran.</p> : academic.years.isError ? <p className="md:col-span-2 text-sm text-muted" role="alert">Tahun ajaran belum dapat dimuat. Coba lagi setelah data tersedia.</p> : !academic.years.data?.length ? <PrerequisiteNotice title="Tahun ajaran belum tersedia" action="Kelola tahun ajaran" onAction={() => { setDialogOpen(false); onManageStructure?.("years"); }} icon={CalendarDays} /> : <label className="field-label md:col-span-2">Tahun ajaran<RadixSelectField value={form.academic_year_id} onValueChange={(academic_year_id) => setForm({ ...form, academic_year_id, class_group_id: "" })} placeholder="Pilih tahun ajaran" options={academic.years.data.map((year) => ({ value: year.id, label: year.name }))} /></label>}
-              {form.academic_year_id ? academic.classes.isLoading ? <p className="md:col-span-2 text-sm text-muted" role="status">Memuat kelas.</p> : academic.classes.isError ? <p className="md:col-span-2 text-sm text-muted" role="alert">Daftar kelas belum dapat dimuat.</p> : availableClasses.length === 0 ? <PrerequisiteNotice title="Kelas belum tersedia untuk tahun ajaran ini" action="Kelola kelas" onAction={() => { setDialogOpen(false); onManageStructure?.("classes"); }} icon={UsersRound} /> : <label className="field-label">Kelas<RadixSelectField value={form.class_group_id} onValueChange={(class_group_id) => setForm({ ...form, class_group_id })} placeholder="Pilih kelas" options={availableClasses.map((item) => ({ value: item.id, label: item.name }))} /></label> : null}
-              {academic.subjects.isLoading ? <p className="text-sm text-muted" role="status">Memuat mata pelajaran.</p> : academic.subjects.isError ? <p className="text-sm text-muted" role="alert">Mata pelajaran belum dapat dimuat.</p> : !academic.subjects.data?.length ? <PrerequisiteNotice title="Mata pelajaran belum tersedia" action="Kelola mata pelajaran" onAction={() => { setDialogOpen(false); onManageStructure?.("subjects"); }} icon={BookOpenCheck} /> : <label className="field-label">Mata pelajaran<RadixSelectField value={form.subject_id} onValueChange={(subject_id) => setForm({ ...form, subject_id })} placeholder="Pilih mata pelajaran" options={academic.subjects.data.map((item) => ({ value: item.id, label: `${item.code} — ${item.name}` }))} /></label>}
+              {initialClassGroupId ? (
+                classContext ? <div className="md:col-span-2 rounded-md border border-border bg-background p-3 text-sm"><span className="font-semibold">Konteks rombel</span><p className="mt-1 text-muted">{classContext.name} · Tingkat {classContext.grade_level} · {classContext.academic_year_name ?? academic.years.data?.find((year) => year.id === classContext.academic_year_id)?.name ?? (academic.years.isLoading ? "Memuat tahun ajaran…" : "Tahun ajaran belum tersedia")}</p>{contextYearIsActive ? <p className="mt-2 text-xs text-muted">Siswa aktif yang ditempatkan pada rombel ini otomatis menjadi peserta Course. Penugasan guru tetap diatur setelah Course tersimpan.</p> : <p className="mt-2 text-xs text-danger" role="status">Tahun ajaran rombel ini nonaktif. Aktifkan tahun ajaran sebelum membuat Course baru.</p>}</div> : academic.classes.isError ? <div className="md:col-span-2 rounded-md border border-border p-3 text-sm" role="alert"><p>Konteks rombel belum dapat dimuat.</p><Button type="button" variant="secondary" size="compact" className="mt-2" onClick={() => void academic.classes.refetch()}>Coba lagi</Button></div> : <p className="md:col-span-2 text-sm text-muted" role="status">Memuat konteks rombel…</p>
+              ) : <>
+                {academic.classes.isLoading ? <p className="md:col-span-2 text-sm text-muted" role="status">Memuat kelas.</p> : academic.classes.isError ? <p className="md:col-span-2 text-sm text-muted" role="alert">Daftar kelas belum dapat dimuat.</p> : availableClasses.length === 0 ? <PrerequisiteNotice title="Belum ada kelas di tahun ajaran aktif" action="Kelola kelas" onAction={() => { setDialogOpen(false); onManageStructure?.("classes"); }} icon={UsersRound} /> : <label className="field-label">Kelas<RadixSelectField searchable value={activeForm.class_group_id} onValueChange={(class_group_id) => setForm({ ...form, class_group_id })} placeholder="Pilih kelas" options={availableClasses.map((item) => ({ value: item.id, label: [item.name, item.academic_year_name ?? academic.years.data?.find((year) => year.id === item.academic_year_id)?.name].filter(Boolean).join(" · ") }))} /></label>}
+              </>}
+              {academic.subjects.isLoading ? <p className="text-sm text-muted" role="status">Memuat mata pelajaran.</p> : academic.subjects.isError ? <p className="text-sm text-muted" role="alert">Mata pelajaran belum dapat dimuat.</p> : !activeSubjects.length ? <PrerequisiteNotice title="Belum ada mata pelajaran aktif" action="Kelola mata pelajaran" onAction={() => { setDialogOpen(false); onManageStructure?.("subjects"); }} icon={BookOpenCheck} /> : <label className="field-label">Mata pelajaran<RadixSelectField value={activeForm.subject_id} onValueChange={(subject_id) => setForm({ ...form, subject_id })} placeholder="Pilih mata pelajaran" options={activeSubjects.map((item) => ({ value: item.id, label: item.code + " — " + item.name }))} /></label>}
             </>}
             {activeError ? <p className="feedback-message feedback-message-error md:col-span-2" role="alert">{getApiErrorMessage(activeError, "Course belum dapat disimpan.")}</p> : null}
           </form>

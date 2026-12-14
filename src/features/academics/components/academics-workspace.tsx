@@ -5,12 +5,13 @@ import type { Route } from "next";
 import { useRouter, useSearchParams } from "next/navigation";
 import { RoleBoundary } from "@/components/role-boundary";
 import { CourseAssignments } from "@/features/academics/components/course-assignments";
+import { ClassGroupDetail } from "@/features/academics/components/class-group-detail";
 import { CourseTable } from "@/features/academics/components/course-table";
 import { StructureManager, type AcademicCategory } from "@/features/academics/components/structure-manager";
 import { PageHeader } from "@/components/ui/page-header";
-import { Layers, List, School, UsersRound } from "lucide-react";
+import { Layers, List, School } from "lucide-react";
 
-type AcademicsView = "courses" | "structure" | "members";
+type AcademicsView = "courses" | "structure" | "members" | "class";
 const legacyCategories: Record<string, AcademicCategory | "courses"> = {
   "academic-year-form": "years",
   "academic-class-form": "classes",
@@ -33,7 +34,8 @@ export function AcademicsWorkspace({
       ? "courses"
       : requestedView === "courses" ||
     requestedView === "structure" ||
-    requestedView === "members"
+    requestedView === "members" ||
+    requestedView === "class"
       ? requestedView
       : initialView;
   const rawCategory = searchParams.get("category");
@@ -50,16 +52,32 @@ export function AcademicsWorkspace({
     else url.searchParams.delete("category");
     router.replace(`${url.pathname}${url.search}` as Route, { scroll: false });
   }, [legacyDestination, router]);
-  function selectView(nextView: AcademicsView, nextCategory: AcademicCategory = category, courseId?: string) {
+  function selectView(
+    nextView: AcademicsView,
+    nextCategory: AcademicCategory = category,
+    courseId?: string,
+    nextClassGroupId?: string,
+    openCourseForm = false,
+    replace = false,
+  ) {
     const url = new URL(window.location.href);
     url.searchParams.set("view", nextView);
     url.searchParams.delete("focus");
-    if (nextView === "structure") url.searchParams.set("category", nextCategory);
+    if (nextView === "structure" || nextView === "class") url.searchParams.set("category", nextCategory);
     else url.searchParams.delete("category");
+    if ((nextView === "members" || nextView === "class" || nextView === "courses") && nextClassGroupId) {
+      url.searchParams.set("classGroupId", nextClassGroupId);
+    } else {
+      url.searchParams.delete("classGroupId");
+    }
     if (nextView === "members" && courseId) url.searchParams.set("courseId", courseId);
     else url.searchParams.delete("courseId");
+    if (nextView === "courses" && openCourseForm) url.searchParams.set("newCourse", "1");
+    else url.searchParams.delete("newCourse");
     url.hash = "";
-    router.replace(`${url.pathname}${url.search}` as Route, { scroll: false });
+    const destination = `${url.pathname}${url.search}` as Route;
+    if (replace) router.replace(destination, { scroll: false });
+    else router.push(destination, { scroll: false });
   }
   return (
     <RoleBoundary allow={["superadmin", "principal", "curriculum", "admin"]}>
@@ -70,7 +88,7 @@ export function AcademicsWorkspace({
           description="Susun tahun ajaran, kelas, mata pelajaran, dan course sebagai fondasi seluruh aktivitas LMS."
           icon={School}
         />
-        <div
+        {view !== "class" ? <div
           className="view-switcher"
           role="group"
           aria-label="Tampilan akademik"
@@ -78,7 +96,6 @@ export function AcademicsWorkspace({
           {[
             { key: "courses", label: "Daftar course", icon: List },
             { key: "structure", label: "Kelola struktur", icon: Layers },
-            { key: "members", label: "Guru & siswa course", icon: UsersRound },
           ].map(({ key, label, icon: Icon }) => (
             <button
               type="button"
@@ -91,10 +108,13 @@ export function AcademicsWorkspace({
               {label}
             </button>
           ))}
-        </div>
+        </div> : null}
         {view === "courses" ? (
           <CourseTable
-            onManageMembers={(courseId) => selectView("members", category, courseId)}
+            initialClassGroupId={searchParams.get("classGroupId") ?? ""}
+            autoOpenForClass={searchParams.get("newCourse") === "1"}
+            onCloseCreateForClass={() => selectView("courses", category, undefined, searchParams.get("classGroupId") ?? undefined, false, true)}
+            onManageMembers={(courseId, classGroupId) => selectView("members", category, courseId, classGroupId)}
             onManageStructure={(nextCategory) => selectView("structure", nextCategory)}
           />
         ) : null}
@@ -102,10 +122,22 @@ export function AcademicsWorkspace({
           <StructureManager
             category={category}
             onCategoryChange={(nextCategory) => selectView("structure", nextCategory)}
+            onOpenClassGroup={(classGroupId) => selectView("class", "classes", undefined, classGroupId)}
           />
         ) : null}
         {view === "members" ? (
-          <CourseAssignments initialCourseId={searchParams.get("courseId") ?? ""} />
+          <CourseAssignments
+            initialCourseId={searchParams.get("courseId") ?? ""}
+            initialClassGroupId={searchParams.get("classGroupId") ?? ""}
+          />
+        ) : null}
+        {view === "class" ? (
+          <ClassGroupDetail
+            classGroupId={searchParams.get("classGroupId") ?? ""}
+            onCreateCourse={(classGroupId) => selectView("courses", category, undefined, classGroupId, true)}
+            onReviewCourses={(classGroupId) => selectView("members", category, undefined, classGroupId)}
+            onManageCourse={(courseId, classGroupId) => selectView("members", category, courseId, classGroupId)}
+          />
         ) : null}
       </div>
     </RoleBoundary>

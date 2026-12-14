@@ -2,14 +2,10 @@ import { BookOpenCheck } from "lucide-react";
 import type { RadixSelectEmptyState } from "@/components/ui/radix-select";
 import type { UserRole } from "@/types/api";
 
-const courseSetupHref = {
-  pathname: "/admin/academics",
-  query: { view: "courses" },
-} as const;
-
 export function courseSelectEmptyState(
   role: UserRole | null | undefined,
   purpose: string,
+  classGroupId?: string,
 ): RadixSelectEmptyState {
   const canManageCourses =
     role === "curriculum" ||
@@ -32,8 +28,16 @@ export function courseSelectEmptyState(
     description:
       "Tambahkan course terlebih dahulu. Setelah tersimpan, course akan muncul di pilihan ini.",
     action: {
-      label: "Tambah atau kelola course",
-      href: courseSetupHref,
+      label: classGroupId ? "Buat course untuk rombel ini" : "Tambah atau kelola course",
+      href: classGroupId
+        ? {
+            pathname: "/admin/academics",
+            query: { view: "courses", classGroupId, newCourse: "1" },
+          }
+        : {
+            pathname: "/admin/academics",
+            query: { view: "courses" },
+          },
     },
   };
 }

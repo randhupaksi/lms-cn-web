@@ -1,10 +1,13 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as service from "@/services/academics.service";
+import * as userService from "@/services/users.service";
 import type { Course } from "@/types/lms";
 export const academicKeys = {
   years: ["academic-years"] as const,
   classes: ["class-groups"] as const,
+  classGroupOverview: (id: string) => ["class-groups", id, "overview"] as const,
+  teacherHomeroom: (userId: string) => ["teacher-homeroom", userId] as const,
   subjects: ["subjects"] as const,
   courses: ["courses"] as const,
   members: (courseId: string) => ["courses", courseId, "members"] as const,
@@ -35,10 +38,35 @@ export function useCourses(params: service.CourseListFilter = {}) {
     queryFn: () => service.listCourses(params),
   });
 }
-export function useClassGroups() {
+export function useClassGroups(enabled = true) {
   return useQuery({
     queryKey: academicKeys.classes,
     queryFn: () => service.listClassGroups(),
+    enabled,
+  });
+}
+export function useClassGroupOverview(classGroupId: string) {
+  return useQuery({
+    queryKey: academicKeys.classGroupOverview(classGroupId),
+    queryFn: () => service.getClassGroupOverview(classGroupId),
+    enabled: Boolean(classGroupId),
+  });
+}
+export function useTeacherHomeroom(userId: string) {
+  return useQuery({
+    queryKey: academicKeys.teacherHomeroom(userId),
+    queryFn: service.listTeacherHomeroomClasses,
+    enabled: Boolean(userId),
+  });
+}
+export function useStudentDirectory(
+  params: { search?: string; page?: number; per_page?: number },
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: ["users", { role: "student", ...params }],
+    queryFn: () => userService.listUsers({ role: "student", ...params }),
+    enabled,
   });
 }
 export function useAllCourses() {
@@ -58,8 +86,8 @@ export function useAllCourses() {
     },
   });
 }
-function useInvalidatingMutation<T>(
-  mutationFn: (input: T) => Promise<unknown>,
+function useInvalidatingMutation<TInput, TResult = unknown>(
+  mutationFn: (input: TInput) => Promise<TResult>,
   key: readonly string[],
 ) {
   const client = useQueryClient();
@@ -68,8 +96,8 @@ function useInvalidatingMutation<T>(
     onSuccess: () => client.invalidateQueries({ queryKey: key }),
   });
 }
-function useInvalidatingMutationFor<T>(
-  mutationFn: (input: T) => Promise<unknown>,
+function useInvalidatingMutationFor<TInput, TResult = unknown>(
+  mutationFn: (input: TInput) => Promise<TResult>,
   keys: readonly (readonly string[])[],
 ) {
   const client = useQueryClient();
@@ -96,7 +124,7 @@ export function useCreateSubject() {
   return useInvalidatingMutation(service.createSubject, academicKeys.subjects);
 }
 export function useCreateCourse() {
-  return useInvalidatingMutation(service.createCourse, academicKeys.courses);
+  return useInvalidatingMutationFor(service.createCourse, [academicKeys.courses, ["class-groups"]]);
 }
 
 export function useUpdateAcademicYear() {
@@ -129,11 +157,11 @@ export function useDeleteSubject() {
 export function useUpdateCourse() {
   return useInvalidatingMutationFor<{ id: string; input: Parameters<typeof service.updateCourse>[1] }>(
     ({ id, input }) => service.updateCourse(id, input),
-    [academicKeys.courses],
+    [academicKeys.courses, ["class-groups"]],
   );
 }
 export function useDeleteCourse() {
-  return useInvalidatingMutationFor<string>(service.deleteCourse, [academicKeys.courses]);
+  return useInvalidatingMutationFor<string>(service.deleteCourse, [academicKeys.courses, ["class-groups"]]);
 }
 
 export function useCourseMembers(courseId: string) {
@@ -144,18 +172,44 @@ export function useCourseMembers(courseId: string) {
   });
 }
 
-export function useAssignCourseMembers(courseId: string) {
+export function useUpdateCourseMembers(courseId: string) {
   const client = useQueryClient();
-  const refresh = () =>
-    client.invalidateQueries({ queryKey: academicKeys.members(courseId) });
+  const refresh = () => Promise.all([
+    client.invalidateQueries({ queryKey: academicKeys.members(courseId) }),
+    client.invalidateQueries({ queryKey: ["class-groups"] }),
+  ]);
   return {
     teachers: useMutation({
-      mutationFn: (ids: string[]) => service.assignTeachers(courseId, ids),
-      onSuccess: refresh,
-    }),
-    students: useMutation({
-      mutationFn: (ids: string[]) => service.assignStudents(courseId, ids),
+      mutationFn: (delta: service.CourseMemberDelta) => service.updateCourseTeachers(courseId, delta),
       onSuccess: refresh,
     }),
   };
+}
+
+function useHomeroomMutation<T>(
+  mutationFn: (input: T) => Promise<unknown>,
+) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["class-groups"] }),
+        client.invalidateQueries({ queryKey: ["teacher-homeroom"] }),
+      ]);
+    },
+  });
+}
+
+export function useAssignClassGroupHomeroom() {
+  return useHomeroomMutation(
+    ({ classGroupId, teacherId }: { classGroupId: string; teacherId: string }) =>
+      service.assignClassGroupHomeroom(classGroupId, teacherId),
+  );
+}
+
+export function useRemoveClassGroupHomeroom() {
+  return useHomeroomMutation((classGroupId: string) =>
+    service.removeClassGroupHomeroom(classGroupId),
+  );
 }
