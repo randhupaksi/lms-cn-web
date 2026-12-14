@@ -16,6 +16,12 @@ export function useCreatePracticeQuiz() {
     onSuccess: () => client.invalidateQueries({ queryKey: listKey }),
   });
 }
+export function usePreviewPracticeWorkbook() {
+  return useMutation({
+    mutationFn: ({ courseId, file }: { courseId: string; file: File }) =>
+      service.previewPracticeWorkbook(courseId, file),
+  });
+}
 export function useLoadPracticeQuiz() {
   return useMutation({ mutationFn: service.getPracticeQuiz });
 }

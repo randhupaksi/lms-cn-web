@@ -2,7 +2,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
   ArrowRight,
   BookCheck,
   CheckCircle2,
@@ -10,19 +9,24 @@ import {
   Pencil,
   Plus,
   Send,
+  FileSpreadsheet,
 } from "lucide-react";
 import { AsyncFeedback } from "@/components/async-feedback";
 import { EmptyState, ErrorState } from "@/components/data-state";
 import { RoleBoundary } from "@/components/role-boundary";
+import { BackAction } from "@/components/ui/back-action";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { RadixSelectField } from "@/components/ui/radix-select";
+import { FilterBar } from "@/components/ui/filter-bar";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   courseSelectEmptyState,
   useAllCourses,
 } from "@/features/academics";
 import { useMaterials } from "@/features/materials";
+import { useQuestions } from "@/features/questions";
+import { PracticeWorkbookPanel } from "@/features/practice/components/practice-workbook-panel";
 import {
   useCreatePracticeQuiz,
   useLoadPracticeQuiz,
@@ -36,9 +40,17 @@ import type {
   PracticeAttempt,
   PracticeQuestionInput,
   PracticeQuiz,
+  PracticeQuizInput,
 } from "@/services/practice.service";
+import type { Question } from "@/types/lms";
 import { useToast } from "@/providers/toast-provider";
 import { useAuth } from "@/providers/auth-provider";
+import {
+  readSessionDraft,
+  removeSessionDraft,
+  sessionDraftKey,
+  writeSessionDraft,
+} from "@/lib/session-drafts";
 
 type DraftQuestion = {
   prompt: string;
@@ -46,6 +58,7 @@ type DraftQuestion = {
   points: number;
   options: string[];
   correct: number;
+  sourceQuestionId?: string;
 };
 const emptyQuestion = (): DraftQuestion => ({
   prompt: "",
@@ -62,8 +75,51 @@ const emptyQuiz = {
   position: 1,
   max_attempts: 3,
 };
+function hasQuestionDraftContent(question: DraftQuestion) {
+  return Boolean(
+    question.prompt.trim() ||
+      question.explanation.trim() ||
+      question.options.some((option) => option.trim()) ||
+      question.points !== 1,
+  );
+}
+type PracticeAnswersDraft = Record<string, string>;
+
+function readPracticeAnswers(key: string): PracticeAnswersDraft | null {
+  const value = readSessionDraft<unknown>(key);
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return Object.fromEntries(
+    Object.entries(value).filter((entry): entry is [string, string] =>
+      typeof entry[1] === "string",
+    ),
+  );
+}
+
+function practiceAnswerDraftKey(
+  userId: string | undefined,
+  quiz: Pick<PracticeQuiz, "course_id" | "id">,
+  attemptId: string,
+) {
+  return sessionDraftKey(
+    "practice",
+    userId,
+    quiz.course_id,
+    quiz.id,
+    attemptId,
+  );
+}
 
 export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
+  const { user } = useAuth();
+  return (
+    <PracticeWorkspaceContent
+      key={`${mode}:${user?.id ?? "signed-out"}`}
+      mode={mode}
+    />
+  );
+}
+
+function PracticeWorkspaceContent({ mode }: { mode: "teacher" | "student" }) {
   const teacher = mode === "teacher";
   const { success } = useToast();
   const { user } = useAuth();
@@ -75,9 +131,12 @@ export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
   const [questions, setQuestions] = useState<DraftQuestion[]>([
     emptyQuestion(),
   ]);
+  const [bankQuestionPickerOpen, setBankQuestionPickerOpen] = useState(false);
+  const [bankQuestionSearch, setBankQuestionSearch] = useState("");
   const [selectedQuiz, setSelectedQuiz] = useState<PracticeQuiz>();
   const [attempt, setAttempt] = useState<PracticeAttempt>();
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [practiceDraftMessage, setPracticeDraftMessage] = useState("");
   const [formError, setFormError] = useState("");
   const quizzes = usePracticeQuizzes(
     courseFilter === "all" ? undefined : courseFilter,
@@ -86,6 +145,11 @@ export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
     quizForm.course_id || undefined,
     { per_page: 100 },
     Boolean(quizForm.course_id),
+  );
+  const bankQuestions = useQuestions(
+    quizForm.course_id || undefined,
+    { search: bankQuestionSearch, status: "active", page: 1, per_page: 100 },
+    teacher && Boolean(quizForm.course_id) && bankQuestionPickerOpen,
   );
   const create = useCreatePracticeQuiz();
   const loadQuiz = useLoadPracticeQuiz();
@@ -165,6 +229,57 @@ export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
       update.mutate({ id: editingQuizId, input }, { onSuccess: finishSave });
     else create.mutate(input, { onSuccess: finishSave });
   }
+  async function appendWorkbookQuestions(importedQuestions: PracticeQuestionInput[]) {
+    setFormError("");
+    if (!quizForm.course_id || !quizForm.title.trim()) {
+      const message = "Pilih Course dan isi judul kuis sebelum menambahkan soal dari Excel.";
+      setFormError(message);
+      throw new Error(message);
+    }
+    const currentDraftQuestions = questions.filter(hasQuestionDraftContent);
+    const currentInputs: PracticeQuestionInput[] = currentDraftQuestions.map((question) => ({
+      prompt: question.prompt.trim(),
+      explanation: question.explanation.trim(),
+      points: question.points,
+      options: question.options
+        .map((content, index) => ({
+          content: content.trim(),
+          is_correct: index === question.correct,
+        }))
+        .filter((option) => option.content),
+    }));
+    const combinedQuestions = [...currentInputs, ...importedQuestions];
+    if (combinedQuestions.length > 50) {
+      const message = "Kuis maksimal berisi 50 soal. Hapus atau kurangi soal sebelum menambahkan workbook ini.";
+      setFormError(message);
+      throw new Error(message);
+    }
+    if (combinedQuestions.reduce((total, question) => total + question.points, 0) > 10000) {
+      const message = "Total poin kuis tidak boleh melebihi 10.000.";
+      setFormError(message);
+      throw new Error(message);
+    }
+    const input: PracticeQuizInput = {
+      ...quizForm,
+      material_id: quizForm.material_id || null,
+      questions: combinedQuestions,
+    };
+    if (editingQuizId) {
+      await update.mutateAsync({ id: editingQuizId, input });
+    } else {
+      const created = await create.mutateAsync(input);
+      setEditingQuizId(created.id);
+    }
+    const appendedDrafts: DraftQuestion[] = importedQuestions.map((question) => ({
+      prompt: question.prompt,
+      explanation: question.explanation,
+      points: question.points,
+      options: question.options.map((option) => option.content),
+      correct: Math.max(0, question.options.findIndex((option) => option.is_correct)),
+    }));
+    setQuestions([...currentDraftQuestions, ...appendedDrafts]);
+    success(importedQuestions.length + " soal valid ditambahkan ke draft Kuis Latihan.");
+  }
   function editDraft(id: string) {
     loadQuiz.mutate(id, {
       onSuccess: (quiz) => {
@@ -204,15 +319,103 @@ export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
     setEditingQuizId(null);
     setQuizForm(emptyQuiz);
     setQuestions([emptyQuestion()]);
+    setBankQuestionPickerOpen(false);
+    setBankQuestionSearch("");
     setFormError("");
     setFormOpen(true);
+  }
+  function addBankQuestion(question: Question) {
+    if (questions.length >= 50) {
+      setFormError("Kuis maksimal berisi 50 soal.");
+      return;
+    }
+    if (questions.some((item) => item.sourceQuestionId === question.id)) {
+      setFormError("Soal ini sudah ditambahkan ke draft kuis.");
+      return;
+    }
+    const correct = question.options.findIndex((option) => option.is_correct);
+    if (question.options.length < 2 || question.options.length > 6 || correct < 0) {
+      setFormError("Soal ini belum sesuai format latihan. Latihan mendukung 2–6 opsi dan satu kunci.");
+      return;
+    }
+    setFormError("");
+    setQuestions((current) => {
+      const withoutStarter =
+        current.length === 1 &&
+        !current[0].prompt.trim() &&
+        current[0].options.every((option) => !option.trim())
+          ? []
+          : current;
+      return [
+        ...withoutStarter,
+        {
+          prompt: question.stem,
+          explanation: question.explanation ?? "",
+          points: question.default_points,
+          options: question.options.map((option) => option.content),
+          correct,
+          sourceQuestionId: question.id,
+        },
+      ];
+    });
   }
   function begin(quiz: PracticeQuiz) {
     setSelectedQuiz(quiz);
     setAttempt(undefined);
     setAnswers({});
-    start.mutate(quiz.id, { onSuccess: (result) => setAttempt(result) });
+    setPracticeDraftMessage("");
+    start.mutate(quiz.id, {
+      onSuccess: (result) => {
+        const answerKey = practiceAnswerDraftKey(user?.id, quiz, result.id);
+        if (result.status === "submitted") {
+          removeSessionDraft(answerKey);
+          setAttempt(result);
+          return;
+        }
+
+        const saved = readPracticeAnswers(answerKey);
+        const optionsByQuestion = new Map(
+          result.questions.map((question) => [
+            question.id,
+            new Set(question.options.map((option) => option.id)),
+          ]),
+        );
+        const restored = Object.fromEntries(
+          Object.entries(saved ?? {}).filter(
+            ([questionId, optionId]) =>
+              optionsByQuestion.get(questionId)?.has(optionId),
+          ),
+        );
+        const answersSaved = writeSessionDraft(answerKey, restored);
+        setAnswers(restored);
+        setPracticeDraftMessage(
+          Object.keys(restored).length
+            ? "Jawaban yang tersimpan dipulihkan."
+            : answersSaved
+              ? "Percobaan tersimpan di sesi tab ini. Jawaban akan disimpan saat dipilih."
+              : "Browser tidak dapat menyimpan jawaban sementara. Jangan muat ulang halaman sebelum mengirim.",
+        );
+        setAttempt(result);
+      },
+    });
   }
+
+  function chooseAnswer(questionId: string, optionId: string) {
+    const next = { ...answers, [questionId]: optionId };
+    setAnswers(next);
+    if (!selectedQuiz || !attempt || !user?.id) return;
+
+    const answerSaved = writeSessionDraft(
+      practiceAnswerDraftKey(user.id, selectedQuiz, attempt.id),
+      next,
+    );
+    setPracticeDraftMessage(
+      answerSaved
+        ? "Jawaban tersimpan sementara di sesi tab ini dan dihapus setelah dikirim, logout, atau tujuh hari."
+        : "Browser tidak dapat menyimpan jawaban sementara. Jangan muat ulang halaman sebelum mengirim.",
+    );
+  }
+
   function sendAnswers(event: FormEvent) {
     event.preventDefault();
     if (!attempt) return;
@@ -226,7 +429,17 @@ export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
           }),
         ),
       },
-      { onSuccess: setAttempt },
+      {
+        onSuccess: (result) => {
+          if (selectedQuiz) {
+            removeSessionDraft(
+              practiceAnswerDraftKey(user?.id, selectedQuiz, attempt.id),
+            );
+          }
+          setPracticeDraftMessage("");
+          setAttempt(result);
+        },
+      },
     );
   }
 
@@ -242,8 +455,8 @@ export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
           title={teacher ? "Kuis latihan" : "Latihan pemahaman"}
           description={
             teacher
-              ? "Buat latihan formatif yang membantu siswa menguji pemahaman tanpa mengubah nilai ujian resmi."
-              : "Coba kuis formatif dari materi course Anda. Nilai dan pembahasan baru ditampilkan setelah jawaban dikirim."
+              ? "Buat kuis formatif untuk menguji pemahaman tanpa mengubah nilai ujian resmi."
+              : "Kerjakan kuis course, lalu lihat nilai dan pembahasannya setelah jawaban dikirim."
           }
           icon={teacher ? CircleHelp : BookCheck}
           actions={
@@ -372,6 +585,68 @@ export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
                   />
                 </label>
               </div>
+              <section className="space-y-3 rounded-md border border-border bg-card-soft p-4" aria-labelledby="practice-bank-question-heading">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 id="practice-bank-question-heading" className="font-semibold">Gunakan soal dari Bank Soal</h3>
+                    <p className="mt-1 text-sm text-muted">Soal disalin ke draft latihan. Perubahan pada Bank Soal tidak mengubah salinan ini.</p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setBankQuestionPickerOpen((open) => !open)}
+                    disabled={!quizForm.course_id}
+                    aria-expanded={bankQuestionPickerOpen}
+                    aria-controls="practice-bank-question-picker"
+                  >
+                    <FileSpreadsheet size={16} aria-hidden="true" />
+                    {bankQuestionPickerOpen ? "Tutup daftar soal" : "Pilih dari Bank Soal"}
+                  </Button>
+                </div>
+                {!quizForm.course_id ? <p className="text-sm text-muted">Pilih course sebelum memilih soal.</p> : null}
+                {bankQuestionPickerOpen ? (
+                  <div id="practice-bank-question-picker" className="space-y-3">
+                    <label className="field-label">
+                      Cari soal bank
+                      <input
+                        className="field-input"
+                        type="search"
+                        value={bankQuestionSearch}
+                        onChange={(event) => setBankQuestionSearch(event.target.value)}
+                        placeholder="Cari pertanyaan"
+                      />
+                    </label>
+                    {bankQuestions.isLoading ? <p className="text-sm text-muted" role="status">Memuat soal Bank Soal.</p> : null}
+                    {bankQuestions.isError ? <ErrorState label="Bank Soal course belum dapat dimuat." onRetry={() => void bankQuestions.refetch()} /> : null}
+                    {!bankQuestions.isLoading && !bankQuestions.isError && bankQuestions.data?.data.length === 0 ? <EmptyState title="Tidak ada soal yang cocok" description="Coba kata pencarian lain atau tambahkan soal ke Bank Soal course ini." /> : null}
+                    {bankQuestions.data?.data.length ? (
+                      <ul className="max-h-64 space-y-2 overflow-y-auto" aria-label="Soal aktif dari Bank Soal">
+                        {bankQuestions.data.data.map((question) => {
+                          const added = questions.some((item) => item.sourceQuestionId === question.id);
+                          return (
+                            <li key={question.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card p-3">
+                              <div className="min-w-0 flex-1">
+                                <p className="font-semibold">{question.stem}</p>
+                                <p className="mt-1 text-xs text-muted">{question.options.length} opsi · {question.default_points} poin{question.explanation ? " · ada pembahasan" : ""}</p>
+                              </div>
+                              <Button type="button" variant="secondary" size="compact" onClick={() => addBankQuestion(question)} disabled={added || questions.length >= 50}>
+                                {added ? "Ditambahkan" : "Tambahkan"}
+                              </Button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : null}
+                  </div>
+                ) : null}
+              </section>
+              <PracticeWorkbookPanel
+                key={quizForm.course_id || "no-course"}
+                courseId={quizForm.course_id}
+                questionCount={questions.filter(hasQuestionDraftContent).length}
+                disabled={create.isPending || update.isPending}
+                onConfirmImport={appendWorkbookQuestions}
+              />
               {questions.map((question, qIndex) => (
                 <fieldset className="practice-question-editor" key={qIndex}>
                   <legend>Soal {qIndex + 1}</legend>
@@ -572,7 +847,7 @@ export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
             </form>
           </section>
         ) : null}
-        <div className="filter-bar">
+        <FilterBar>
           <label className="field-label">
             Course
             <RadixSelectField
@@ -585,7 +860,7 @@ export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
               ]}
             />
           </label>
-        </div>
+        </FilterBar>
         {courses.isError ? (
           <ErrorState
             label="Daftar course belum dapat dimuat."
@@ -686,14 +961,17 @@ export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
                         onClick={() => begin(quiz)}
                         disabled={
                           start.isPending ||
-                          (quiz.attempt_count ?? 0) >= quiz.max_attempts
+                          ((quiz.attempt_count ?? 0) >= quiz.max_attempts &&
+                            !quiz.has_open_attempt)
                         }
                       >
                         {start.isPending
                           ? "Menyiapkan…"
-                          : (quiz.attempt_count ?? 0) >= quiz.max_attempts
-                            ? "Kesempatan habis"
-                            : "Mulai latihan"}
+                          : quiz.has_open_attempt
+                            ? "Lanjutkan latihan"
+                            : (quiz.attempt_count ?? 0) >= quiz.max_attempts
+                              ? "Kesempatan habis"
+                              : "Mulai latihan"}
                         <ArrowRight size={15} aria-hidden="true" />
                       </Button>
                     ) : null}
@@ -715,6 +993,12 @@ export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
             className="panel practice-attempt-panel"
             aria-labelledby="practice-attempt-title"
           >
+            <BackAction
+              onBack={() => {
+                setSelectedQuiz(undefined);
+                setAttempt(undefined);
+              }}
+            />
             <div className="practice-attempt-heading">
               <span className="metric-icon">
                 <BookCheck size={20} aria-hidden="true" />
@@ -731,16 +1015,12 @@ export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
                     ? `Nilai ${attempt.score ?? 0} dari ${attempt.max_score}`
                     : "Jawab setiap soal. Pembahasan akan terbuka setelah jawaban dikirim."}
                 </p>
+                {attempt.status === "in_progress" && practiceDraftMessage ? (
+                  <p className="text-xs text-muted" role="status">
+                    {practiceDraftMessage}
+                  </p>
+                ) : null}
               </div>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setSelectedQuiz(undefined);
-                  setAttempt(undefined);
-                }}
-              >
-                <ArrowLeft size={16} aria-hidden="true" /> Kembali ke daftar
-              </Button>
             </div>
             {attempt.status === "in_progress" ? (
               <form className="space-y-4" onSubmit={sendAnswers}>
@@ -765,12 +1045,7 @@ export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
                             type="radio"
                             name={question.id}
                             checked={answers[question.id] === option.id}
-                            onChange={() =>
-                              setAnswers((current) => ({
-                                ...current,
-                                [question.id]: option.id,
-                              }))
-                            }
+                            onChange={() => chooseAnswer(question.id, option.id)}
                           />
                           <span>{option.content}</span>
                         </label>

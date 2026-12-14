@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/api/client";
 import type { ApiEnvelope, PaginatedEnvelope } from "@/types/api";
+import { downloadBlob } from "@/lib/download-blob";
 
 export type PracticeOption = {
   id: string;
@@ -24,6 +25,7 @@ export type PracticeQuiz = {
   instructions: string;
   position: number;
   max_attempts: number;
+  has_open_attempt?: boolean;
   status: "draft" | "published" | "archived";
   published_at: string | null;
   question_count: number;
@@ -37,6 +39,24 @@ export type PracticeQuestionInput = {
   explanation: string;
   points: number;
   options: { content: string; is_correct: boolean }[];
+};
+export type PracticeWorkbookIssue = { field: string; message: string };
+export type PracticeWorkbookRow = {
+  excel_row: number;
+  prompt: string;
+  options: string[];
+  answer_key: string;
+  points: number;
+  explanation: string;
+  valid: boolean;
+  issues: PracticeWorkbookIssue[];
+};
+export type PracticeWorkbookPreview = {
+  total: number;
+  valid: number;
+  invalid: number;
+  importable: boolean;
+  rows: PracticeWorkbookRow[];
 };
 export type PracticeQuizInput = {
   course_id: string;
@@ -118,6 +138,24 @@ export async function submitPracticeAttempt(
   const { data } = await apiClient.post<ApiEnvelope<PracticeAttempt>>(
     `/practice-quizzes/attempts/${id}/submit`,
     { answers },
+  );
+  return data.data;
+}
+export async function downloadPracticeWorkbookTemplate(courseId: string) {
+  const { data } = await apiClient.get<Blob>("/practice-quizzes/workbook/template", {
+    params: { course_id: courseId },
+    responseType: "blob",
+  });
+  downloadBlob(data, "citra-negara-template-soal-kuis-latihan.xlsx");
+}
+export async function previewPracticeWorkbook(courseId: string, file: File) {
+  const body = new FormData();
+  body.append("course_id", courseId);
+  body.append("file", file);
+  const { data } = await apiClient.post<ApiEnvelope<PracticeWorkbookPreview>>(
+    "/practice-quizzes/workbook/preview",
+    body,
+    { headers: { "Content-Type": "multipart/form-data" } },
   );
   return data.data;
 }

@@ -9,10 +9,12 @@ export const questionKeys = {
 export function useQuestions(
   courseId: string | undefined,
   filter: service.QuestionFilter = {},
+  enabled = true,
 ) {
   return useQuery({
     queryKey: questionKeys.filtered(courseId, filter),
     queryFn: () => service.listQuestions(courseId, filter),
+    enabled,
   });
 }
 export function useSaveQuestion() {
@@ -36,5 +38,24 @@ export function useArchiveQuestion() {
     mutationFn: service.archiveQuestion,
     onSuccess: () =>
       client.invalidateQueries({ queryKey: ["questions"] }),
+  });
+}
+
+export function usePreviewQuestionWorkbook() {
+  return useMutation({
+    mutationFn: ({ courseId, file }: { courseId: string; file: File }) =>
+      service.previewQuestionWorkbook(courseId, file),
+  });
+}
+
+export function useImportQuestionWorkbook() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ courseId, file, idempotencyKey }: {
+      courseId: string;
+      file: File;
+      idempotencyKey: string;
+    }) => service.importQuestionWorkbook(courseId, file, idempotencyKey),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["questions"] }),
   });
 }
