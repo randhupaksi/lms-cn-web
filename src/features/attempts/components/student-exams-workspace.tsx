@@ -29,7 +29,7 @@ export function StudentExamsWorkspace() {
         <PageHeader
           eyebrow="Evaluasi · Jadwal ujian"
           title="Ujian saya"
-          description="Periksa jadwal dan durasi. Siapkan koneksi serta waktu yang cukup sebelum memulai ujian."
+          description="Periksa jadwal ujian dan siapkan waktu serta koneksi sebelum mulai."
           icon={GraduationCap}
         />
         <div className="context-note">

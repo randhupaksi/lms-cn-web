@@ -1,5 +1,5 @@
 "use client";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
 import { useState } from "react";
 import { ChartNoAxesCombined } from "lucide-react";
 import { AsyncFeedback } from "@/components/async-feedback";
@@ -8,6 +8,8 @@ import { MetricGrid } from "@/components/metric-grid";
 import { RoleBoundary } from "@/components/role-boundary";
 import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/ui/action-button";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { DataTable, DataTableShell } from "@/components/ui/data-table";
 import { DataTableSkeleton } from "@/components/ui/skeleton";
 import {
@@ -18,12 +20,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import { RadixSelectField } from "@/components/ui/radix-select";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Pagination } from "@/components/ui/pagination";
+import { ProfileInitials } from "@/components/ui/profile-initials";
 import { useAllCourses } from "@/features/academics";
 import { useExamAnalytics } from "@/features/analytics";
 import { useExams } from "@/features/exams";
 import { usePublishResults, useResults } from "@/features/results/use-results";
 import { exportExamResults } from "@/services/results.service";
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 25;
 const resultStatus = {
   draft: { label: "Draft", tone: "neutral" as const },
   reviewed: { label: "Sudah ditinjau", tone: "warning" as const },
@@ -36,6 +39,11 @@ export function TeacherResultsWorkspace() {
   const [examFilter, setExamFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
+  const [summaryExam, setSummaryExam] = useState<{
+    value: string;
+    label: string;
+  } | null>(null);
   const selectedCourse = courseFilter === "all" ? undefined : courseFilter;
   const selectedExam = examFilter === "all" ? undefined : examFilter;
   const exams = useExams(selectedCourse, { page: 1, per_page: 100 });
@@ -44,9 +52,9 @@ export function TeacherResultsWorkspace() {
     exam_id: selectedExam,
     search,
     page,
-    per_page: PAGE_SIZE,
+    per_page: pageSize,
   });
-  const analytics = useExamAnalytics(selectedExam ?? "");
+  const analytics = useExamAnalytics(summaryExam?.value ?? "");
   const publish = usePublishResults(selectedExam ?? "");
   const [exportState, setExportState] = useState<{
     error: unknown;
@@ -91,62 +99,74 @@ export function TeacherResultsWorkspace() {
     value: item.id,
     label: item.title,
   }));
+  const availableExamOptions =
+    summaryExam &&
+    !examOptions.some((option) => option.value === summaryExam.value)
+      ? [summaryExam, ...examOptions]
+      : examOptions;
+  function openExamSummary(examId: string, examTitle: string) {
+    setSummaryExam({ value: examId, label: examTitle });
+    setExamFilter(examId);
+    setPage(1);
+  }
   return (
     <RoleBoundary allow={["superadmin", "principal", "curriculum", "teacher", "admin"]}>
       <div className="space-y-8">
         <PageHeader
           eyebrow="Evaluasi · Hasil ujian"
           title="Hasil ujian"
-          description="Tinjau nilai siswa dan analisis jawaban. Publikasikan hasil yang sudah siap agar dapat dilihat siswa."
+          description="Tinjau nilai dan analisis jawaban siswa, lalu publikasikan hasil yang siap."
           icon={ChartNoAxesCombined}
         />
         <section className="space-y-4">
-          <FilterBar>
-            <label className="field-label">
-              Cari siswa atau ujian
-              <input
-                className="field-input"
-                type="search"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
+          <FilterBar
+            search={
+              <FilterSearch
+                label="Cari siswa atau ujian"
                 placeholder="Cari nama atau identitas siswa, atau judul ujian…"
-              />
-            </label>
-            <label className="field-label">
-              Course
-              <RadixSelectField
-                value={courseFilter}
-                onValueChange={(v) => {
-                  setCourseFilter(v);
-                  setExamFilter("all");
+                value={search}
+                onValueChange={(value) => {
+                  setSearch(value);
                   setPage(1);
                 }}
-                placeholder="Semua course"
-                options={[
-                  { value: "all", label: "Semua course" },
-                  ...courseOptions,
-                ]}
               />
-            </label>
-            <label className="field-label">
-              Ujian
-              <RadixSelectField
-                value={examFilter}
-                onValueChange={(v) => {
-                  setExamFilter(v);
-                  setPage(1);
-                }}
-                placeholder="Semua ujian"
-                options={[
-                  { value: "all", label: "Semua ujian" },
-                  ...examOptions,
-                ]}
-              />
-            </label>
-          </FilterBar>
+            }
+            filters={[
+              <label className="field-label" key="course">
+                Course
+                <RadixSelectField
+                  value={courseFilter}
+                  onValueChange={(value) => {
+                    setCourseFilter(value);
+                    setExamFilter("all");
+                    setSummaryExam(null);
+                    setPage(1);
+                  }}
+                  placeholder="Semua course"
+                  options={[
+                    { value: "all", label: "Semua course" },
+                    ...courseOptions,
+                  ]}
+                />
+              </label>,
+              <label className="field-label" key="exam">
+                Ujian
+                <RadixSelectField
+                  value={examFilter}
+                  onValueChange={(value) => {
+                    setExamFilter(value);
+                    if (value !== summaryExam?.value) setSummaryExam(null);
+                    setPage(1);
+                  }}
+                  placeholder="Semua ujian"
+                  options={[
+                    { value: "all", label: "Semua ujian" },
+                    ...availableExamOptions,
+                  ]}
+                />
+              </label>,
+            ] as const}
+          />
           {courses.isLoading ? (
             <FilterOptionsSkeleton label="Memuat pilihan course" />
           ) : null}
@@ -165,6 +185,7 @@ export function TeacherResultsWorkspace() {
                   { label: "Nilai", kind: "numeric", align: "right" },
                   { label: "Persentase", kind: "numeric", align: "right" },
                   { label: "Status", kind: "badge" },
+                  { label: "Aksi", kind: "actions", align: "center" },
                 ]}
               />
             </DataTableShell>
@@ -239,6 +260,7 @@ export function TeacherResultsWorkspace() {
                       <th className="numeric-cell">Nilai</th>
                       <th className="numeric-cell">Persentase</th>
                       <th>Status</th>
+                      <th className="action-column">Aksi</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -258,7 +280,10 @@ export function TeacherResultsWorkspace() {
                             </span>
                           </td>
                           <td className="font-semibold">
-                            {item.student_name}
+                            <span className="inline-flex min-w-0 items-center gap-3">
+                              <ProfileInitials name={item.student_name ?? ""} />
+                              <span>{item.student_name}</span>
+                            </span>
                           </td>
                           <td>{item.identifier}</td>
                           <td className="numeric-cell">
@@ -272,6 +297,16 @@ export function TeacherResultsWorkspace() {
                               {state.label}
                             </StatusBadge>
                           </td>
+                          <td className="action-column">
+                            <ActionButton
+                              label="Lihat ringkasan ujian"
+                              icon={ChartNoAxesCombined}
+                              tone="info"
+                              onClick={() =>
+                                openExamSummary(item.exam_id, item.exam_title)
+                              }
+                            />
+                          </td>
                         </tr>
                       );
                     })}
@@ -280,94 +315,124 @@ export function TeacherResultsWorkspace() {
                 <Pagination
                   page={page}
                   totalPages={results.data.meta.total_pages}
+                  totalItems={results.data.meta.total}
+                  pageSize={pageSize}
                   onPageChange={setPage}
+                  onPageSizeChange={(value) => {
+                    setPageSize(value);
+                    setPage(1);
+                  }}
                 />
               </DataTableShell>
             </>
           ) : null}
         </section>
-        {selectedExam ? (
-          <div className="space-y-6">
-            {analytics.isLoading ? (
-              <div className="space-y-4">
-                <MetricStripSkeleton label="Menghitung ringkasan ujian" />
-                <DataTableShell>
-                  <DataTableSkeleton
-                    label="Menghitung analisis butir soal"
-                    rows={5}
-                    columns={[
-                      { label: "Soal", kind: "stack" },
-                      { label: "Dijawab", kind: "numeric", align: "right" },
-                      { label: "Benar", kind: "numeric", align: "right" },
-                      { label: "Akurasi", kind: "progress", align: "right" },
+        {summaryExam ? (
+          <FormDialog
+            id="exam-results-summary"
+            icon={ChartNoAxesCombined}
+            eyebrow="Evaluasi · Hasil ujian"
+            title={summaryExam.label}
+            description="Ringkasan capaian peserta dan analisis jawaban per soal."
+            onClose={() => setSummaryExam(null)}
+            footer={
+              <Button variant="secondary" onClick={() => setSummaryExam(null)}>
+                Tutup ringkasan
+              </Button>
+            }
+          >
+            <div className="space-y-5">
+              {analytics.isLoading ? (
+                <div className="space-y-4">
+                  <MetricStripSkeleton label="Menghitung ringkasan ujian" />
+                  <DataTableShell>
+                    <DataTableSkeleton
+                      label="Menghitung analisis butir soal"
+                      rows={5}
+                      columns={[
+                        { label: "Soal", kind: "stack" },
+                        { label: "Dijawab", kind: "numeric", align: "right" },
+                        { label: "Benar", kind: "numeric", align: "right" },
+                        { label: "Akurasi", kind: "progress", align: "right" },
+                      ]}
+                    />
+                  </DataTableShell>
+                </div>
+              ) : null}
+              {analytics.isError ? (
+                <ErrorState
+                  label="Analisis ujian belum dapat dimuat."
+                  onRetry={() => void analytics.refetch()}
+                />
+              ) : null}
+              {analytics.data ? (
+                <>
+                  <MetricGrid
+                    layout="strip"
+                    metrics={[
+                      {
+                        key: "participants",
+                        label: "Peserta",
+                        value: analytics.data.participant_count,
+                      },
+                      {
+                        key: "submitted",
+                        label: "Dikumpulkan",
+                        value: analytics.data.submitted_count,
+                      },
+                      {
+                        key: "average",
+                        label: "Rata-rata nilai",
+                        value: Number(analytics.data.average_score.toFixed(2)),
+                      },
+                      {
+                        key: "average_percent",
+                        label: "Rata-rata (%)",
+                        value: Number(analytics.data.average_percent.toFixed(2)),
+                      },
                     ]}
                   />
-                </DataTableShell>
-              </div>
-            ) : null}
-            {analytics.isError ? (
-              <ErrorState
-                label="Analisis ujian belum dapat dimuat."
-                onRetry={() => void analytics.refetch()}
-              />
-            ) : null}
-            {analytics.data ? (
-              <MetricGrid
-                metrics={[
-                  {
-                    key: "participants",
-                    label: "Peserta",
-                    value: analytics.data.participant_count,
-                  },
-                  {
-                    key: "submitted",
-                    label: "Dikumpulkan",
-                    value: analytics.data.submitted_count,
-                  },
-                  {
-                    key: "average",
-                    label: "Rata-rata",
-                    value: Number(analytics.data.average_score.toFixed(2)),
-                  },
-                  {
-                    key: "average_percent",
-                    label: "Rata-rata (%)",
-                    value: Number(analytics.data.average_percent.toFixed(2)),
-                  },
-                ]}
-              />
-            ) : null}
-            {analytics.data && analytics.data.items.length > 0 ? (
-              <DataTableShell>
-                <DataTable caption="Analisis butir soal">
-                  <thead>
-                    <tr>
-                      <th>Soal</th>
-                      <th className="numeric-cell">Dijawab</th>
-                      <th className="numeric-cell">Benar</th>
-                      <th className="numeric-cell">Akurasi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {analytics.data.items.map((item) => (
-                      <tr key={item.question_id}>
-                        <td className="max-w-xl whitespace-normal font-semibold">
-                          {item.stem}
-                        </td>
-                        <td className="numeric-cell">
-                          {item.answered_count}
-                        </td>
-                        <td className="numeric-cell">{item.correct_count}</td>
-                        <td className="numeric-cell">
-                          {item.accuracy.toFixed(1)}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </DataTable>
-              </DataTableShell>
-            ) : null}
-          </div>
+                  {analytics.data.items.length > 0 ? (
+                    <DataTableShell>
+                      <DataTable caption="Analisis butir soal">
+                        <thead>
+                          <tr>
+                            <th>Soal</th>
+                            <th className="numeric-cell">Dijawab</th>
+                            <th className="numeric-cell">Benar</th>
+                            <th className="numeric-cell">Akurasi</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {analytics.data.items.map((item) => (
+                            <tr key={item.question_id}>
+                              <td className="max-w-xl whitespace-normal font-semibold">
+                                {item.stem}
+                              </td>
+                              <td className="numeric-cell">
+                                {item.answered_count}
+                              </td>
+                              <td className="numeric-cell">
+                                {item.correct_count}
+                              </td>
+                              <td className="numeric-cell">
+                                {item.accuracy.toFixed(1)}%
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </DataTable>
+                    </DataTableShell>
+                  ) : (
+                    <EmptyState
+                      title="Belum ada analisis soal"
+                      description="Analisis per soal akan tampil setelah jawaban peserta tersedia."
+                    />
+                  )}
+                </>
+              ) : null}
+            </div>
+          </FormDialog>
         ) : null}
       </div>
     </RoleBoundary>

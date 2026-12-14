@@ -4,7 +4,7 @@ import { MonitoringWorkspace } from "@/features/monitoring/components/monitoring
 export default function AdminMonitoringPage() {
   return (
     <RoleBoundary allow={["superadmin", "principal", "curriculum", "admin"]}>
-      <MonitoringWorkspace />
+      <MonitoringWorkspace basePath="/admin/monitoring" />
     </RoleBoundary>
   );
 }

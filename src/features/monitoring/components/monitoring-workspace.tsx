@@ -1,26 +1,36 @@
 "use client";
-import { ActionButton } from "@/components/ui/action-button";
-import { FilterBar } from "@/components/ui/filter-bar";
+
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import type { Route } from "next";
+import {
+  Activity,
+  CalendarClock,
+  Radar,
+} from "lucide-react";
 import { EmptyState, ErrorState } from "@/components/data-state";
 import { MetricGrid } from "@/components/metric-grid";
-import { useAllCourses } from "@/features/academics";
-import { useExams } from "@/features/exams";
-import { useExamMonitoring } from "@/features/monitoring/use-monitoring";
-import { PageHeader } from "@/components/ui/page-header";
-import { Activity, Radar } from "lucide-react";
+import { BackAction } from "@/components/ui/back-action";
+import { ActionButton } from "@/components/ui/action-button";
 import { DataTable, DataTableShell } from "@/components/ui/data-table";
+import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
+import { PageHeader } from "@/components/ui/page-header";
+import { Pagination } from "@/components/ui/pagination";
+import { ProfileInitials } from "@/components/ui/profile-initials";
+import { RadixSelectField } from "@/components/ui/radix-select";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { DataTableSkeleton } from "@/components/ui/skeleton";
 import {
   FilterOptionsSkeleton,
   MetricStripSkeleton,
 } from "@/components/ui/skeleton-patterns";
-import { RadixSelectField } from "@/components/ui/radix-select";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { Pagination } from "@/components/ui/pagination";
+import { useAllCourses } from "@/features/academics";
+import { useExam, useExams } from "@/features/exams";
+import { useExamMonitoring } from "@/features/monitoring/use-monitoring";
+import { usePageBreadcrumbTitle } from "@/components/app-shell";
 import { formatWibDateTime } from "@/lib/date-time";
-import type { Exam } from "@/types/lms";
-const PAGE_SIZE = 20;
+
+const PAGE_SIZE = 25;
 const statusLabels: Record<string, string> = {
   not_started: "Belum mulai",
   in_progress: "Mengerjakan",
@@ -33,69 +43,97 @@ const statusTones = {
   submitted: "success",
   expired: "danger",
 } as const;
-export function MonitoringWorkspace() {
+
+type MonitoringBasePath = "/admin/monitoring" | "/teacher/monitoring";
+
+export function MonitoringWorkspace({
+  basePath,
+  examId,
+}: {
+  basePath: MonitoringBasePath;
+  examId?: string;
+}) {
+  return examId ? (
+    <MonitoringDetail examId={examId} />
+  ) : (
+    <MonitoringExamList basePath={basePath} />
+  );
+}
+
+function MonitoringExamList({ basePath }: { basePath: MonitoringBasePath }) {
+  const router = useRouter();
   const courses = useAllCourses();
   const [courseFilter, setCourseFilter] = useState("all");
   const [examSearch, setExamSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [examPage, setExamPage] = useState(1);
-  const [selectedExam, setSelectedExam] = useState<Exam | null>(null);
-  const [participantSearch, setParticipantSearch] = useState("");
-  const [participantPage, setParticipantPage] = useState(1);
+  const [examPageSize, setExamPageSize] = useState(PAGE_SIZE);
   const courseId = courseFilter === "all" ? undefined : courseFilter;
   const exams = useExams(courseId, {
     search: examSearch,
+    status: statusFilter === "all" ? undefined : statusFilter,
     page: examPage,
-    per_page: PAGE_SIZE,
+    per_page: examPageSize,
   });
-  const monitoring = useExamMonitoring(selectedExam?.id ?? "", {
-    search: participantSearch,
-    page: participantPage,
-    per_page: PAGE_SIZE,
-  });
-  const participants = monitoring.data?.data.participants ?? [];
   const courseOptions =
     courses.data?.map((item) => ({ value: item.id, label: item.name })) ?? [];
+
   return (
     <div className="space-y-8">
       <PageHeader
         eyebrow="Operasional · Monitoring"
         title="Monitoring ujian"
-        description="Pantau progres pengerjaan dan status peserta. Informasi diperbarui otomatis setiap 10 detik."
+        description="Pantau progres dan status peserta dengan pembaruan otomatis setiap 10 detik."
         icon={Activity}
       />
-      <section className="space-y-4">
-        <FilterBar>
-          <label className="field-label">
-            Cari ujian
-            <input
-              className="field-input"
-              type="search"
-              value={examSearch}
-              onChange={(e) => {
-                setExamSearch(e.target.value);
-                setExamPage(1);
-                setSelectedExam(null);
-              }}
+      <section className="space-y-4" aria-label="Daftar ujian">
+        <FilterBar
+          search={
+            <FilterSearch
+              label="Cari ujian"
               placeholder="Cari judul ujian…"
-            />
-          </label>
-          <label className="field-label">
-            Course
-            <RadixSelectField
-              value={courseFilter}
-              onValueChange={(v) => {
-                setCourseFilter(v);
+              value={examSearch}
+              onValueChange={(value) => {
+                setExamSearch(value);
                 setExamPage(1);
-                setSelectedExam(null);
               }}
-              placeholder="Semua course"
-              options={[
-                { value: "all", label: "Semua course" },
-                ...courseOptions,
-              ]}
             />
-          </label>
-        </FilterBar>
+          }
+          filters={[
+            <label className="field-label" key="course">
+              Course
+              <RadixSelectField
+                value={courseFilter}
+                onValueChange={(value) => {
+                  setCourseFilter(value);
+                  setExamPage(1);
+                }}
+                placeholder="Semua course"
+                options={[
+                  { value: "all", label: "Semua course" },
+                  ...courseOptions,
+                ]}
+              />
+            </label>,
+            <label className="field-label" key="status">
+              Status ujian
+              <RadixSelectField
+                value={statusFilter}
+                onValueChange={(value) => {
+                  setStatusFilter(value);
+                  setExamPage(1);
+                }}
+                placeholder="Semua status"
+                options={[
+                  { value: "all", label: "Semua status" },
+                  { value: "draft", label: "Draft" },
+                  { value: "published", label: "Dipublikasikan" },
+                ]}
+              />
+            </label>,
+          ] as const}
+        />
+
         {courses.isLoading ? (
           <FilterOptionsSkeleton label="Memuat pilihan course" />
         ) : null}
@@ -141,43 +179,28 @@ export function MonitoringWorkspace() {
               </thead>
               <tbody>
                 {exams.data.data.map((exam) => (
-                  <tr
-                    key={exam.id}
-                    data-selected={selectedExam?.id === exam.id}
-                  >
+                  <tr key={exam.id}>
                     <td className="font-semibold">{exam.title}</td>
                     <td>
                       {exam.course_name ??
-                        courses.data?.find(
-                          (item) => item.id === exam.course_id,
-                        )?.name}
+                        courses.data?.find((item) => item.id === exam.course_id)
+                          ?.name}
                     </td>
                     <td>
                       <StatusBadge
-                        tone={
-                          exam.status === "published" ? "success" : "neutral"
-                        }
+                        tone={exam.status === "published" ? "success" : "neutral"}
                       >
                         {exam.status}
                       </StatusBadge>
                     </td>
-                    <td>
-                      {formatWibDateTime(exam.starts_at)}
-                    </td>
+                    <td>{formatWibDateTime(exam.starts_at)}</td>
                     <td className="action-column">
                       <ActionButton
                         icon={Radar}
-                        label={
-                          selectedExam?.id === exam.id
-                            ? "Ujian sedang dipantau"
-                            : `Pantau peserta ${exam.title}`
+                        label={`Lihat monitoring ${exam.title}`}
+                        onClick={() =>
+                          router.push(`${basePath}/${exam.id}` as Route)
                         }
-                        aria-pressed={selectedExam?.id === exam.id}
-                        onClick={() => {
-                          setSelectedExam(exam);
-                          setParticipantSearch("");
-                          setParticipantPage(1);
-                        }}
                       />
                     </td>
                   </tr>
@@ -187,39 +210,90 @@ export function MonitoringWorkspace() {
             <Pagination
               page={examPage}
               totalPages={exams.data.meta.total_pages}
+              totalItems={exams.data.meta.total}
+              pageSize={examPageSize}
               onPageChange={setExamPage}
+              onPageSizeChange={(value) => {
+                setExamPageSize(value);
+                setExamPage(1);
+              }}
             />
           </DataTableShell>
         ) : null}
       </section>
-      {selectedExam ? (
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="section-title">{selectedExam.title}</h2>
-              <p className="mt-1 text-sm text-muted">
-                {selectedExam.course_name ??
-                  courses.data?.find(
-                    (item) => item.id === selectedExam.course_id,
-                  )?.name}
-              </p>
-            </div>
-            <label className="field-label">
-              Cari peserta
-              <input
-                className="field-input"
-                type="search"
-                value={participantSearch}
-                onChange={(e) => {
-                  setParticipantSearch(e.target.value);
-                  setParticipantPage(1);
-                }}
-                placeholder="Cari nama atau identitas siswa…"
-              />
-            </label>
+    </div>
+  );
+}
+
+function MonitoringDetail({ examId }: { examId: string }) {
+  const exam = useExam(examId);
+  const [participantSearch, setParticipantSearch] = useState("");
+  const [participantPage, setParticipantPage] = useState(1);
+  const [participantPageSize, setParticipantPageSize] = useState(PAGE_SIZE);
+  const monitoring = useExamMonitoring(examId, {
+    search: participantSearch,
+    page: participantPage,
+    per_page: participantPageSize,
+  });
+  const participants = monitoring.data?.data.participants ?? [];
+  usePageBreadcrumbTitle(exam.data?.title);
+
+  return (
+    <div className="space-y-8">
+      <div className="space-y-4">
+        <BackAction />
+        <PageHeader
+          eyebrow="Operasional · Monitoring ujian"
+          title={exam.data?.title ?? "Detail monitoring"}
+          description={
+            exam.data?.course_name
+              ? `Pantau progres peserta ${exam.data.course_name} dengan pembaruan tiap 10 detik.`
+              : "Pantau progres dan status peserta dengan pembaruan otomatis setiap 10 detik."
+          }
+          icon={Activity}
+        />
+      </div>
+
+      {exam.isLoading ? (
+        <div className="space-y-5">
+          <MetricStripSkeleton label="Memuat ringkasan peserta" />
+          <DataTableShell>
+            <DataTableSkeleton
+              label="Memuat status peserta ujian"
+              rows={6}
+              columns={[
+                { label: "Peserta", kind: "stack" },
+                { label: "Identitas", kind: "text" },
+                { label: "Status", kind: "badge" },
+                { label: "Terjawab", kind: "progress", align: "right" },
+                { label: "Aktivitas terakhir", kind: "text" },
+              ]}
+            />
+          </DataTableShell>
+        </div>
+      ) : null}
+      {exam.isError ? (
+        <ErrorState
+          label="Detail ujian belum dapat dimuat."
+          onRetry={() => void exam.refetch()}
+        />
+      ) : null}
+      {!exam.isLoading && !exam.isError && exam.data ? (
+        <>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+            <span className="inline-flex items-center gap-2">
+              <CalendarClock size={16} aria-hidden="true" />
+              Mulai {formatWibDateTime(exam.data.starts_at)}
+            </span>
+            <StatusBadge
+              tone={exam.data.status === "published" ? "success" : "neutral"}
+            >
+              {exam.data.status}
+            </StatusBadge>
           </div>
+
           {monitoring.isLoading ? (
-            <div className="space-y-4">
+            <div className="space-y-5">
               <MetricStripSkeleton label="Memuat ringkasan peserta" />
               <DataTableShell>
                 <DataTableSkeleton
@@ -238,12 +312,12 @@ export function MonitoringWorkspace() {
           ) : null}
           {monitoring.isError ? (
             <ErrorState
-              label="Monitoring ujian belum dapat dimuat."
+              label="Monitoring peserta belum dapat dimuat."
               onRetry={() => void monitoring.refetch()}
             />
           ) : null}
           {monitoring.data ? (
-            <>
+            <div className="space-y-5">
               <MetricGrid
                 layout="strip"
                 metrics={[
@@ -269,6 +343,17 @@ export function MonitoringWorkspace() {
                   },
                 ]}
               />
+              <FilterBar>
+                <FilterSearch
+                  label="Cari peserta"
+                  placeholder="Cari nama atau identitas siswa…"
+                  value={participantSearch}
+                  onValueChange={(value) => {
+                    setParticipantSearch(value);
+                    setParticipantPage(1);
+                  }}
+                />
+              </FilterBar>
               {participants.length === 0 ? (
                 <EmptyState
                   title="Belum ada peserta"
@@ -290,13 +375,14 @@ export function MonitoringWorkspace() {
                       {participants.map((participant) => (
                         <tr key={participant.student_id}>
                           <td className="font-semibold">
-                            {participant.student_name}
+                            <span className="inline-flex min-w-0 items-center gap-3">
+                              <ProfileInitials name={participant.student_name} />
+                              <span>{participant.student_name}</span>
+                            </span>
                           </td>
                           <td>{participant.identifier}</td>
                           <td>
-                            <StatusBadge
-                              tone={statusTones[participant.status]}
-                            >
+                            <StatusBadge tone={statusTones[participant.status]}>
                               {statusLabels[participant.status] ??
                                 participant.status}
                             </StatusBadge>
@@ -316,13 +402,19 @@ export function MonitoringWorkspace() {
                   <Pagination
                     page={participantPage}
                     totalPages={monitoring.data.meta.total_pages}
+                    totalItems={monitoring.data.meta.total}
+                    pageSize={participantPageSize}
                     onPageChange={setParticipantPage}
+                    onPageSizeChange={(value) => {
+                      setParticipantPageSize(value);
+                      setParticipantPage(1);
+                    }}
                   />
                 </DataTableShell>
               )}
-            </>
+            </div>
           ) : null}
-        </section>
+        </>
       ) : null}
     </div>
   );

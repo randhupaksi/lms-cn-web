@@ -1,18 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Settings2, ArrowLeft } from "lucide-react";
+import { FileSpreadsheet, Plus, Settings2 } from "lucide-react";
 import { MetricGrid } from "@/components/metric-grid";
 import { AsyncFeedback } from "@/components/async-feedback";
 import { EmptyState, ErrorState } from "@/components/data-state";
 import { RoleBoundary } from "@/components/role-boundary";
 import { Button } from "@/components/ui/button";
+import { BackAction } from "@/components/ui/back-action";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { useCourseMembers } from "@/features/academics";
 import { useConfigureExam, useExam } from "@/features/exams/use-exams";
-import { useQuestions } from "@/features/questions";
+import { QuestionCreateDialog, QuestionWorkbookPanel, useQuestions } from "@/features/questions";
+import type { Question } from "@/types/lms";
 import { usePageBreadcrumbTitle } from "@/components/app-shell";
 import {
   ExamConfigurationSkeleton,
@@ -26,14 +27,20 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
   const configuration = useConfigureExam(examId);
   const [questionSearch, setQuestionSearch] = useState("");
   const [questionPage, setQuestionPage] = useState(1);
+  const [questionPageSize, setQuestionPageSize] = useState(25);
+  const [questionCreateOpen, setQuestionCreateOpen] = useState(false);
+  const [questionWorkbookOpen, setQuestionWorkbookOpen] = useState(false);
+  const [createdQuestion, setCreatedQuestion] = useState<Question | null>(null);
+  const [questionAttachFailed, setQuestionAttachFailed] = useState(false);
   const [participantSearch, setParticipantSearch] = useState("");
   const [participantPage, setParticipantPage] = useState(1);
+  const [participantPageSize, setParticipantPageSize] = useState(25);
   const questions = useQuestions(exam.data?.course_id ?? "", {
     search: questionSearch,
     status: "active",
     page: questionPage,
-    per_page: 20,
-  });
+    per_page: questionPageSize,
+  }, Boolean(exam.data?.course_id));
   const members = useCourseMembers(exam.data?.course_id ?? "");
   const [questionChanges, setQuestionChanges] = useState<Record<
     string,
@@ -59,9 +66,40 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
       .includes(participantSearch.toLocaleLowerCase()),
   );
   const students = matchingStudents.slice(
-    (participantPage - 1) * 20,
-    participantPage * 20,
+    (participantPage - 1) * participantPageSize,
+    participantPage * participantPageSize,
   );
+  const listedQuestions = questions.data?.data ?? [];
+  const displayedQuestions =
+    createdQuestion &&
+    createdQuestion.course_id === exam.data?.course_id &&
+    questionSearch.trim() === "" &&
+    !listedQuestions.some((question) => question.id === createdQuestion.id)
+      ? [createdQuestion, ...listedQuestions]
+      : listedQuestions;
+
+  function addCreatedQuestion(question: Question) {
+    const next = {
+      ...questionSelection,
+      [question.id]: question.default_points,
+    };
+    setQuestionChanges(next);
+    setCreatedQuestion(question);
+    setQuestionSearch("");
+    setQuestionPage(1);
+    setQuestionCreateOpen(false);
+    setQuestionAttachFailed(false);
+    configuration.questions.mutate(
+      Object.entries(next).map(([question_id, points]) => ({
+        question_id,
+        points,
+      })),
+      {
+        onSuccess: () => setQuestionAttachFailed(false),
+        onError: () => setQuestionAttachFailed(true),
+      },
+    );
+  }
 
   if (exam.isLoading) return <ExamConfigurationSkeleton />;
   if (exam.isError || !exam.data) {
@@ -77,17 +115,15 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
   return (
     <RoleBoundary allow={["teacher", "curriculum"]}>
       <div className="space-y-8">
-        <PageHeader
-          eyebrow="Konfigurasi ujian"
-          title={exam.data.title}
-          description="Perubahan soal dan peserta hanya diizinkan saat ujian masih draft dan belum memiliki attempt."
-          icon={Settings2}
-          actions={
-            <Link className="button-secondary" href="/teacher/exams">
-              <ArrowLeft size={16} aria-hidden="true" /> Daftar ujian
-            </Link>
-          }
-        />
+        <div className="space-y-4">
+          <BackAction />
+          <PageHeader
+            eyebrow="Konfigurasi ujian"
+            title={exam.data.title}
+            description="Soal dan peserta hanya dapat diubah saat ujian masih draft dan belum memiliki attempt."
+            icon={Settings2}
+          />
+        </div>
 
         <MetricGrid
           layout="strip"
@@ -125,6 +161,29 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
             <h2 id="exam-question-heading" className="section-title">
               1. Susunan soal
             </h2>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={questionCreateOpen}
+                aria-controls={questionCreateOpen ? "exam-question-create" : undefined}
+                onClick={() => setQuestionCreateOpen(true)}
+                disabled={!editable || configuration.questions.isPending}
+              >
+                <Plus size={17} aria-hidden="true" /> Buat soal untuk ujian
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                aria-haspopup="dialog"
+                aria-expanded={questionWorkbookOpen}
+                aria-controls={questionWorkbookOpen ? "question-workbook-import" : undefined}
+                onClick={() => setQuestionWorkbookOpen(true)}
+                disabled={!editable || configuration.questions.isPending}
+              >
+                <FileSpreadsheet size={17} aria-hidden="true" /> Impor soal Excel
+              </Button>
+            </div>
             <label className="field-label mt-4">
               Cari soal
               <input
@@ -134,6 +193,7 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
                 onChange={(event) => {
                   setQuestionSearch(event.target.value);
                   setQuestionPage(1);
+                  setCreatedQuestion(null);
                 }}
                 placeholder="Cari kata dalam soal…"
               />
@@ -143,20 +203,21 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
             ) : null}
             {questions.isError ? (
               <ErrorState
-                label="Bank soal belum dapat dimuat."
+                label="Soal course belum dapat dimuat."
                 onRetry={() => void questions.refetch()}
               />
             ) : null}
             {!questions.isLoading &&
             !questions.isError &&
-            questions.data?.data.length === 0 ? (
+            questions.data &&
+            displayedQuestions.length === 0 ? (
               <EmptyState
-                title="Belum ada soal siap pakai"
-                description="Tambahkan soal pada bank soal course ini sebelum menyusun ujian."
+                title="Belum ada soal untuk ujian"
+                description="Buat soal di sini atau impor workbook, lalu tambahkan ke susunan draft."
               />
             ) : null}
             <div className="mt-4 space-y-3">
-              {questions.data?.data.map((question) => (
+              {displayedQuestions.map((question) => (
                 <div
                   className="selection-item flex items-start gap-3 p-3"
                   key={question.id}
@@ -209,18 +270,25 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
               <Pagination
                 page={questionPage}
                 totalPages={questions.data.meta.total_pages}
+                totalItems={questions.data.meta.total}
+                pageSize={questionPageSize}
                 onPageChange={setQuestionPage}
+                onPageSizeChange={(value) => {
+                  setQuestionPageSize(value);
+                  setQuestionPage(1);
+                }}
               />
             ) : null}
             <Button
               className="mt-5"
-              onClick={() =>
+              onClick={() => {
+                setQuestionAttachFailed(false);
                 configuration.questions.mutate(
                   Object.entries(questionSelection).map(
                     ([question_id, points]) => ({ question_id, points }),
                   ),
-                )
-              }
+                );
+              }}
               disabled={
                 !editable ||
                 configuration.questions.isPending ||
@@ -235,7 +303,11 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
               error={configuration.questions.error}
               isError={configuration.questions.isError}
               isSuccess={configuration.questions.isSuccess}
-              errorMessage="Susunan soal belum dapat disimpan."
+              errorMessage={
+                questionAttachFailed
+                  ? "Soal berhasil dibuat, tetapi belum dapat ditambahkan ke susunan ujian. Klik Simpan susunan soal untuk mencoba lagi."
+                  : "Susunan soal belum dapat disimpan."
+              }
               successMessage="Susunan soal berhasil disimpan."
             />
           </section>
@@ -305,8 +377,14 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
             </div>
             <Pagination
               page={participantPage}
-              totalPages={Math.ceil(matchingStudents.length / 20)}
+              totalPages={Math.max(1, Math.ceil(matchingStudents.length / participantPageSize))}
+              totalItems={matchingStudents.length}
+              pageSize={participantPageSize}
               onPageChange={setParticipantPage}
+              onPageSizeChange={(value) => {
+                setParticipantPageSize(value);
+                setParticipantPage(1);
+              }}
             />
             <Button
               className="mt-5"
@@ -334,6 +412,29 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
             />
           </section>
         </div>
+        {questionCreateOpen ? (
+          <QuestionCreateDialog
+            courseId={exam.data.course_id}
+            courseName={exam.data.course_name ?? "course ini"}
+            onClose={() => setQuestionCreateOpen(false)}
+            onCreated={addCreatedQuestion}
+          />
+        ) : null}
+        {questionWorkbookOpen ? (
+          <QuestionWorkbookPanel
+            courses={[{ value: exam.data.course_id, label: exam.data.course_name ?? "Course ujian" }]}
+            fixedCourse={{ value: exam.data.course_id, label: exam.data.course_name ?? "Course ujian" }}
+            loadingCourses={false}
+            courseError={false}
+            onRetryCourses={() => undefined}
+            onImported={() => {
+              setCreatedQuestion(null);
+              setQuestionSearch("");
+              setQuestionPage(1);
+            }}
+            onClose={() => setQuestionWorkbookOpen(false)}
+          />
+        ) : null}
       </div>
     </RoleBoundary>
   );

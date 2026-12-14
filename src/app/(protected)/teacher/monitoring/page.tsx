@@ -4,7 +4,7 @@ import { MonitoringWorkspace } from "@/features/monitoring/components/monitoring
 export default function TeacherMonitoringPage() {
   return (
     <RoleBoundary allow={["teacher", "curriculum"]}>
-      <MonitoringWorkspace />
+      <MonitoringWorkspace basePath="/teacher/monitoring" />
     </RoleBoundary>
   );
 }

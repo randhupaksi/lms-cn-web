@@ -28,11 +28,11 @@ import { DataTableSkeleton } from "@/components/ui/skeleton";
 import { FilterOptionsSkeleton } from "@/components/ui/skeleton-patterns";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { FormDialog } from "@/components/ui/form-dialog";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
 import { formatWibDateTime, schoolDateTimeToISO } from "@/lib/date-time";
 import { useToast } from "@/providers/toast-provider";
 import { useAuth } from "@/providers/auth-provider";
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 25;
 const emptyForm = {
   title: "",
   description: "",
@@ -54,6 +54,7 @@ export function ExamAuthoringWorkspace() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [form, setForm] = useState(emptyForm);
   const selectedCourse = courseFilter === "all" ? undefined : courseFilter;
   const filterStatus = status === "all" ? undefined : status;
@@ -61,7 +62,7 @@ export function ExamAuthoringWorkspace() {
     search,
     status: filterStatus,
     page,
-    per_page: PAGE_SIZE,
+    per_page: pageSize,
   });
   const create = useCreateExam();
   const publish = useExamAction(publishExam);
@@ -97,7 +98,7 @@ export function ExamAuthoringWorkspace() {
         <PageHeader
           eyebrow="Evaluasi · Ujian"
           title="Ujian"
-          description="Siapkan jadwal dan durasi dalam status draft. Soal dan peserta harus ditetapkan sebelum ujian dipublikasikan."
+          description="Siapkan ujian sebagai draft, tetapkan soal dan peserta, lalu publikasikan."
           icon={GraduationCap}
           actions={
             <Button
@@ -277,52 +278,52 @@ export function ExamAuthoringWorkspace() {
         />
 
         <section className="space-y-4">
-          <FilterBar>
-            <label className="field-label">
-              Cari ujian
-              <input
-                className="field-input"
-                type="search"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
+          <FilterBar
+            search={
+              <FilterSearch
+                label="Cari ujian"
                 placeholder="Cari judul ujian…"
-              />
-            </label>
-            <label className="field-label">
-              Course
-              <RadixSelectField
-                value={courseFilter}
+                value={search}
                 onValueChange={(value) => {
-                  setCourseFilter(value);
+                  setSearch(value);
                   setPage(1);
                 }}
-                placeholder="Semua course"
-                options={[
-                  { value: "all", label: "Semua course" },
-                  ...courseOptions,
-                ]}
               />
-            </label>
-            <label className="field-label">
-              Status
-              <RadixSelectField
-                value={status}
-                onValueChange={(value) => {
-                  setStatus(value);
-                  setPage(1);
-                }}
-                placeholder="Semua status ujian"
-                options={[
-                  { value: "all", label: "Semua status" },
-                  { value: "draft", label: "Draft" },
-                  { value: "published", label: "Dipublikasikan" },
-                ]}
-              />
-            </label>
-          </FilterBar>
+            }
+            filters={[
+              <label className="field-label" key="course">
+                Course
+                <RadixSelectField
+                  value={courseFilter}
+                  onValueChange={(value) => {
+                    setCourseFilter(value);
+                    setPage(1);
+                  }}
+                  placeholder="Semua course"
+                  options={[
+                    { value: "all", label: "Semua course" },
+                    ...courseOptions,
+                  ]}
+                />
+              </label>,
+              <label className="field-label" key="status">
+                Status
+                <RadixSelectField
+                  value={status}
+                  onValueChange={(value) => {
+                    setStatus(value);
+                    setPage(1);
+                  }}
+                  placeholder="Semua status ujian"
+                  options={[
+                    { value: "all", label: "Semua status" },
+                    { value: "draft", label: "Draft" },
+                    { value: "published", label: "Dipublikasikan" },
+                  ]}
+                />
+              </label>,
+            ] as const}
+          />
           {courses.isLoading ? (
             <FilterOptionsSkeleton label="Memuat pilihan course" />
           ) : null}
@@ -455,7 +456,13 @@ export function ExamAuthoringWorkspace() {
               <Pagination
                 page={page}
                 totalPages={exams.data.meta.total_pages}
+                totalItems={exams.data.meta.total}
+                pageSize={pageSize}
                 onPageChange={setPage}
+                onPageSizeChange={(value) => {
+                  setPageSize(value);
+                  setPage(1);
+                }}
               />
             </DataTableShell>
           ) : null}

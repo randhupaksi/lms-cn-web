@@ -7,14 +7,15 @@ import { Trophy } from "lucide-react";
 import { EmptyState, ErrorState } from "@/components/data-state";
 import { DataTable, DataTableShell } from "@/components/ui/data-table";
 import { DataTableSkeleton } from "@/components/ui/skeleton";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
 import { Pagination } from "@/components/ui/pagination";
 import { formatWibDateTime } from "@/lib/date-time";
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 25;
 export function StudentResultsWorkspace() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const results = useStudentResults({ search, page, per_page: PAGE_SIZE });
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
+  const results = useStudentResults({ search, page, per_page: pageSize });
   return (
     <RoleBoundary allow={["student"]}>
       <div className="space-y-8">
@@ -25,19 +26,15 @@ export function StudentResultsWorkspace() {
           icon={Trophy}
         />
         <FilterBar>
-          <label className="field-label">
-            Cari ujian
-            <input
-              className="field-input"
-              type="search"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Cari judul ujian…"
-            />
-          </label>
+          <FilterSearch
+            label="Cari ujian"
+            placeholder="Cari judul ujian…"
+            value={search}
+            onValueChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
+          />
         </FilterBar>
         {results.isLoading ? (
           <DataTableShell>
@@ -109,7 +106,13 @@ export function StudentResultsWorkspace() {
           <Pagination
             page={page}
             totalPages={results.data.meta.total_pages}
+            totalItems={results.data.meta.total}
+            pageSize={pageSize}
             onPageChange={setPage}
+            onPageSizeChange={(value) => {
+              setPageSize(value);
+              setPage(1);
+            }}
           />
         ) : null}
       </div>
