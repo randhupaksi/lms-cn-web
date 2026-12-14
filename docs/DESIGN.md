@@ -241,9 +241,11 @@ learning steps keyboard-accessible, and let the page fall back to a simple
 vertical flow on narrow screens.
 
 Keep its five navigation destinations real and useful: Beranda (`/`), Tentang
-LMS (`/about`), Alur belajar (`/alur-belajar`), Akses peran (`/akses-peran`),
-and Bantuan (`/bantuan`). Each destination has its own route, page hierarchy,
+LMS (`/about`), Alur belajar (`/learning-path`), Akses peran (`/school-roles`),
+and Bantuan (`/help`). Each destination has its own route, page hierarchy,
 and matching loading skeleton; the header and footer link to the same routes.
+The previous Indonesian slugs redirect to their English equivalents so saved
+links continue to work.
 The Beranda page keeps its original story: opening hero, connected learning
 story, interactive learning journey, role overview, and closing sign-in action.
 Help answers cover the school-issued sign-in identity, course access, assignment

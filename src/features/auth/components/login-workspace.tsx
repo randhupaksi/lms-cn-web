@@ -2,7 +2,9 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
+  ArrowLeft,
   Eye,
   EyeOff,
   LockKeyhole,
@@ -90,15 +92,21 @@ export function LoginWorkspace() {
         aria-label="Tentang Citra Negara LMS"
       >
         <div className="login-brand-content">
-          <div className="flex items-center gap-4">
-            <span className="workspace-brand-mark">
-              <BrandMark size={36} />
-            </span>
-            <div>
-              <p className="text-base font-semibold">{school.school_name}</p>
-              <p className="login-brand-caption mt-1">
-                Portal pembelajaran dan ujian
-              </p>
+          <div className="grid justify-items-start gap-6">
+            <Link href="/" className="login-back-link">
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>Kembali ke beranda</span>
+            </Link>
+            <div className="flex items-center gap-4">
+              <span className="workspace-brand-mark">
+                <BrandMark size={36} />
+              </span>
+              <div>
+                <p className="text-base font-semibold">{school.school_name}</p>
+                <p className="login-brand-caption mt-1">
+                  Portal pembelajaran dan ujian
+                </p>
+              </div>
             </div>
           </div>
           <div className="login-brand-statement">
@@ -127,7 +135,13 @@ export function LoginWorkspace() {
         </div>
       </section>
 
-      <section className="login-form-panel">
+      <section className="login-form-panel login-form-panel-with-back">
+        <div className="login-mobile-back-action lg:hidden">
+          <Link href="/" className="login-back-link">
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span>Kembali ke beranda</span>
+          </Link>
+        </div>
         <div className="login-card">
           <div className="login-mobile-brand mb-8 flex items-center gap-3 lg:hidden">
             <span className="workspace-user-avatar size-12" aria-hidden="true">
