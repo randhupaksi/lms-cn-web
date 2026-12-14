@@ -243,8 +243,15 @@ test("refuses linked deletion and prevents duplicate submit for a synthetic unli
   let dialog = page.getByRole("dialog", { name: "Hapus pengguna?" });
   await expect(dialog).toContainText("Siswa Tersambung");
   await expect(dialog).toContainText("synthetic.linked.student");
-  await expect(dialog).toContainText("berbeda dari Nonaktif");
-  await expect(dialog).toContainText(/riwayat akademik/i);
+  await expect(dialog).toContainText(
+    "Akun ini akan dihapus secara permanen dan tidak dapat dipulihkan.",
+  );
+  await expect(dialog).toContainText(
+    "Penghapusan akan mengakhiri seluruh sesi aktif pengguna.",
+  );
+  await expect(dialog).toContainText(
+    "Pastikan akun yang dipilih sudah benar sebelum melanjutkan.",
+  );
   await dialog.getByRole("button", { name: "Hapus pengguna" }).click();
   await expect(dialog.getByRole("alert")).toContainText(
     "Nonaktifkan akun agar riwayat tetap tersimpan.",

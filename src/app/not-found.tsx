@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { FileQuestion } from "lucide-react";
+import { BackAction } from "@/components/ui/back-action";
 
 export default function NotFound() {
   return (
@@ -11,7 +11,7 @@ export default function NotFound() {
         <p className="page-description mx-auto">
           Tautan mungkin sudah berubah atau halaman tersebut tidak tersedia untuk akun Anda.
         </p>
-        <Link className="button-primary mt-6" href="/dashboard">Kembali ke dashboard</Link>
+        <BackAction className="mt-6" variant="primary" />
       </section>
     </main>
   );

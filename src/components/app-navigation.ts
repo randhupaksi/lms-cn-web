@@ -57,6 +57,7 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
       icon: School,
       group: "Akademik & mutu",
     },
+    { href: "/admin/schedules", label: "Jadwal mengajar", icon: CalendarDays, group: "Akademik & mutu" },
     {
       href: "/superadmin/quality",
       label: "Kualitas data",
@@ -65,7 +66,7 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
     },
     {
       href: "/superadmin/reports",
-      label: "Laporan sekolah",
+      label: "Laporan sistem",
       icon: ChartNoAxesCombined,
       group: "Akademik & mutu",
     },
@@ -119,10 +120,17 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
       icon: School,
       group: "Data akademik",
     },
+    { href: "/admin/schedules", label: "Jadwal mengajar", icon: CalendarDays, group: "Data akademik" },
     {
       href: "/admin/monitoring",
       label: "Monitoring",
       icon: Activity,
+      group: "Operasional",
+    },
+    {
+      href: "/admin/reports",
+      label: "Laporan sistem",
+      icon: ChartNoAxesCombined,
       group: "Operasional",
     },
     {
@@ -163,6 +171,7 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
       icon: School,
       group: "Akademik & mutu",
     },
+    { href: "/admin/schedules", label: "Jadwal mengajar", icon: CalendarDays, group: "Akademik & mutu" },
     {
       href: "/principal/quality",
       label: "Kualitas data",
@@ -209,11 +218,12 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
   curriculum: [
     { href: "/dashboard", label: "Ringkasan kurikulum", icon: LayoutDashboard, group: "Koordinasi akademik" },
     { href: "/admin/academics", label: "Akademik", icon: School, group: "Koordinasi akademik" },
+    { href: "/admin/schedules", label: "Jadwal mengajar", icon: CalendarDays, group: "Koordinasi akademik" },
     { href: "/curriculum/exams", label: "Kesiapan ujian", icon: BookOpenCheck, group: "Koordinasi akademik" },
     { href: "/curriculum/calendar", label: "Jadwal ujian", icon: CalendarDays, group: "Koordinasi akademik" },
     { href: "/curriculum/quality", label: "Kualitas data", icon: Database, group: "Koordinasi akademik" },
     { href: "/curriculum/reports", label: "Laporan akademik", icon: ChartNoAxesCombined, group: "Koordinasi akademik" },
-    { href: "/teacher/questions", label: "Bank soal", icon: BookOpenCheck, group: "Pengajaran saya" },
+
     { href: "/teacher/materials", label: "Materi", icon: BookOpenText, group: "Pengajaran saya" },
     { href: "/teacher/assignments", label: "Tugas", icon: ClipboardList, group: "Pengajaran saya" },
     { href: "/teacher/exams", label: "Ujian", icon: GraduationCap, group: "Pengajaran saya" },
@@ -228,11 +238,13 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
       group: "Workspace",
     },
     {
-      href: "/teacher/questions",
-      label: "Bank soal",
-      icon: BookOpenCheck,
-      group: "Pembelajaran",
+      href: "/teacher/homeroom",
+      label: "Kelas binaan",
+      icon: UsersRound,
+      group: "Akademik",
     },
+    { href: "/teacher/schedule", label: "Jadwal mengajar", icon: CalendarDays, group: "Akademik" },
+
     {
       href: "/teacher/materials",
       label: "Materi",
@@ -247,14 +259,13 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
     },
     { href: "/teacher/practice" as Route, label: "Kuis latihan", icon: CircleHelp, group: "Pembelajaran" },
     { href: "/teacher/announcements" as Route, label: "Pengumuman", icon: Megaphone, group: "Pembelajaran" },
-    { href: "/teacher/calendar" as Route, label: "Kalender belajar", icon: CalendarDays, group: "Rencana belajar" },
-    { href: "/teacher/learning-insights" as Route, label: "Progres course", icon: ChartNoAxesCombined, group: "Rencana belajar" },
     {
       href: "/teacher/exams",
       label: "Ujian",
       icon: GraduationCap,
       group: "Pembelajaran",
     },
+    { href: "/teacher/learning-insights" as Route, label: "Progres course", icon: ChartNoAxesCombined, group: "Evaluasi" },
     {
       href: "/teacher/monitoring",
       label: "Monitoring",
@@ -321,6 +332,20 @@ const detailRoutes: {
 }[] = [
   {
     matches: (role, pathname) =>
+      ["superadmin", "principal", "curriculum", "admin"].includes(role) &&
+      /^\/admin\/monitoring\/[^/]+$/.test(pathname),
+    parentHref: "/admin/monitoring",
+    fallback: "Detail monitoring ujian",
+  },
+  {
+    matches: (role, pathname) =>
+      ["teacher", "curriculum"].includes(role) &&
+      /^\/teacher\/monitoring\/[^/]+$/.test(pathname),
+    parentHref: "/teacher/monitoring",
+    fallback: "Detail monitoring ujian",
+  },
+  {
+    matches: (role, pathname) =>
       (role === "teacher" || role === "curriculum") &&
       /^\/teacher\/exams\/[^/]+$/.test(pathname),
     parentHref: "/teacher/exams",
@@ -353,6 +378,15 @@ export function resolveBreadcrumbs(
     const academicHref = "/admin/academics?view=courses" as Route;
     // Mirrors the academics page, which opens the course list for every role.
     const view = context?.view ?? "courses";
+    if (view === "class") {
+      return [
+        ...dashboardCrumb,
+        { label: academicTitle, href: academicHref },
+        { label: "Kelola struktur", href: "/admin/academics?view=structure&category=classes" as Route },
+        { label: "Kelas", href: "/admin/academics?view=structure&category=classes" as Route },
+        { label: "Detail rombel", current: true },
+      ];
+    }
     if (view === "structure") {
       const categoryLabels: Record<string, string> = {
         years: "Tahun ajaran",
