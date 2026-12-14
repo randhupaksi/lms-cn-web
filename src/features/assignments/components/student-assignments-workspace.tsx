@@ -1,5 +1,5 @@
 "use client";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
 import { useEffect, useState } from "react";
 import { EmptyState, ErrorState } from "@/components/data-state";
 import { RoleBoundary } from "@/components/role-boundary";
@@ -18,35 +18,173 @@ import { Pagination } from "@/components/ui/pagination";
 import { formatWibDateTime } from "@/lib/date-time";
 import { safeExternalHttpUrl } from "@/lib/safe-external-url";
 import {
+  readSessionDraft,
+  removeSessionDraft,
+  sessionDraftKey,
+  writeSessionDraft,
+} from "@/lib/session-drafts";
+import { useAuth } from "@/providers/auth-provider";
+import type { Assignment } from "@/types/lms";
+import {
   AssignmentCardsSkeleton,
   FilterOptionsSkeleton,
 } from "@/components/ui/skeleton-patterns";
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 25;
 const submissionLabel = {
   submitted: "Menunggu penilaian",
   graded: "Sudah dinilai",
   returned: "Dikembalikan",
 } as const;
+type AssignmentTextDraft = { content: string };
+
+function readAssignmentTextDraft(key: string): AssignmentTextDraft | null {
+  const value = readSessionDraft<unknown>(key);
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const content = (value as { content?: unknown }).content;
+  return typeof content === "string" ? { content } : null;
+}
+
 export function StudentAssignmentsWorkspace() {
+  const { user } = useAuth();
+  return <StudentAssignmentsContent key={user?.id ?? "signed-out"} />;
+}
+
+function StudentAssignmentsContent() {
   const [now, setNow] = useState(() => Date.now());
+  const { user } = useAuth();
   const courses = useAllCourses();
   const [courseFilter, setCourseFilter] = useState("all");
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [activeId, setActiveId] = useState("");
   const [drafts, setDrafts] = useState<
     Record<string, { content: string; attachment_url: string }>
   >({});
+  const [storedDraftIds, setStoredDraftIds] = useState<Record<string, boolean>>(
+    {},
+  );
+  const [draftStatus, setDraftStatus] = useState<
+    Record<string, "saved" | "restored" | "unavailable">
+  >({});
   const draft = drafts[activeId] ?? { content: "", attachment_url: "" };
   const assignments = useAssignments(
     courseFilter === "all" ? undefined : courseFilter,
-    { search, page, per_page: PAGE_SIZE },
+    {
+      search,
+      status: statusFilter === "all" ? undefined : statusFilter,
+      page,
+      per_page: pageSize,
+    },
   );
   const submit = useSubmitAssignment();
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
+  useEffect(() => {
+    if (!user?.id || !assignments.data) return;
+
+    const timeout = window.setTimeout(() => {
+      const availableDrafts: Record<string, boolean> = {};
+      for (const assignment of assignments.data.data) {
+        const key = sessionDraftKey(
+          "assignment",
+          user.id,
+          assignment.course_id,
+          assignment.id,
+        );
+        const saved = readAssignmentTextDraft(key);
+        if (
+          assignment.submission &&
+          assignment.submission.status !== "returned"
+        ) {
+          removeSessionDraft(key);
+          continue;
+        }
+        if (saved?.content.trim()) availableDrafts[assignment.id] = true;
+      }
+      setStoredDraftIds(availableDrafts);
+    }, 0);
+
+    return () => window.clearTimeout(timeout);
+  }, [assignments.data, user?.id]);
+
+  function openAnswer(assignment: Assignment) {
+    const key = sessionDraftKey(
+      "assignment",
+      user?.id,
+      assignment.course_id,
+      assignment.id,
+    );
+    const saved = readAssignmentTextDraft(key);
+    const initial = saved
+      ? {
+          content: saved.content,
+          // Only answer text is persisted. Keep the server attachment on a
+          // returned submission when available; never restore an old URL.
+          attachment_url: assignment.submission?.attachment_url ?? "",
+        }
+      : assignment.submission
+        ? {
+            content: assignment.submission.content,
+            attachment_url: assignment.submission.attachment_url,
+          }
+        : drafts[assignment.id] ?? { content: "", attachment_url: "" };
+    setDrafts((previous) => ({ ...previous, [assignment.id]: initial }));
+    setDraftStatus((previous) => {
+      const next = { ...previous };
+      if (saved) next[assignment.id] = "restored";
+      else if (!next[assignment.id]) delete next[assignment.id];
+      return next;
+    });
+    setActiveId(assignment.id);
+    if (saved?.content.trim()) {
+      setStoredDraftIds((previous) => ({ ...previous, [assignment.id]: true }));
+    }
+  }
+
+  function updateAnswerDraft(
+    assignmentId: string,
+    field: "content" | "attachment_url",
+    value: string,
+  ) {
+    const current = drafts[assignmentId] ?? { content: "", attachment_url: "" };
+    const next = { ...current, [field]: value };
+    setDrafts((previous) => ({ ...previous, [assignmentId]: next }));
+    if (field !== "content") return;
+
+    const assignment = assignments.data?.data.find(
+      (item) => item.id === assignmentId,
+    );
+    const key = assignment
+      ? sessionDraftKey("assignment", user?.id, assignment.course_id, assignmentId)
+      : "";
+    if (!value.trim()) {
+      removeSessionDraft(key);
+      setStoredDraftIds((previous) => {
+        const updated = { ...previous };
+        delete updated[assignmentId];
+        return updated;
+      });
+      setDraftStatus((previous) => {
+        const next = { ...previous };
+        delete next[assignmentId];
+        return next;
+      });
+      return;
+    }
+
+    const saved = writeSessionDraft(key, { content: value });
+    setDraftStatus((previous) => ({
+      ...previous,
+      [assignmentId]: saved ? "saved" : "unavailable",
+    }));
+    if (saved) {
+      setStoredDraftIds((previous) => ({ ...previous, [assignmentId]: true }));
+    }
+  }
   const courseOptions =
     courses.data?.map((item) => ({ value: item.id, label: item.name })) ?? [];
   return (
@@ -58,38 +196,55 @@ export function StudentAssignmentsWorkspace() {
           description="Lihat instruksi, deadline, status pengumpulan, feedback, dan nilai tugas."
           icon={ClipboardList}
         />
-        <FilterBar>
-          <label className="field-label">
-            Cari tugas
-            <input
-              className="field-input"
-              type="search"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-                setActiveId("");
-              }}
+        <FilterBar
+          search={
+            <FilterSearch
+              label="Cari tugas"
               placeholder="Cari judul atau instruksi tugas…"
-            />
-          </label>
-          <label className="field-label">
-            Course
-            <RadixSelectField
-              value={courseFilter}
-              onValueChange={(v) => {
-                setCourseFilter(v);
+              value={search}
+              onValueChange={(value) => {
+                setSearch(value);
                 setPage(1);
                 setActiveId("");
               }}
-              placeholder="Semua course"
-              options={[
-                { value: "all", label: "Semua course" },
-                ...courseOptions,
-              ]}
             />
-          </label>
-        </FilterBar>
+          }
+          filters={[
+            <label className="field-label" key="course">
+              Course
+              <RadixSelectField
+                value={courseFilter}
+                onValueChange={(value) => {
+                  setCourseFilter(value);
+                  setPage(1);
+                  setActiveId("");
+                }}
+                placeholder="Semua course"
+                options={[
+                  { value: "all", label: "Semua course" },
+                  ...courseOptions,
+                ]}
+              />
+            </label>,
+            <label className="field-label" key="status">
+              Status tugas
+              <RadixSelectField
+                value={statusFilter}
+                onValueChange={(value) => {
+                  setStatusFilter(value);
+                  setPage(1);
+                  setActiveId("");
+                }}
+                placeholder="Semua status"
+                options={[
+                  { value: "all", label: "Semua status" },
+                  { value: "published", label: "Dipublikasikan" },
+                  { value: "closed", label: "Ditutup" },
+                ]}
+              />
+            </label>,
+          ] as const}
+        />
         {courses.isLoading ? (
           <FilterOptionsSkeleton label="Memuat pilihan course" />
         ) : null}
@@ -218,7 +373,25 @@ export function StudentAssignmentsWorkspace() {
                       { id: assignment.id, input: draft },
                       {
                         onSuccess: () => {
+                          removeSessionDraft(
+                            sessionDraftKey(
+                              "assignment",
+                              user?.id,
+                              assignment.course_id,
+                              assignment.id,
+                            ),
+                          );
                           setActiveId("");
+                          setStoredDraftIds((previous) => {
+                            const next = { ...previous };
+                            delete next[assignment.id];
+                            return next;
+                          });
+                          setDraftStatus((previous) => {
+                            const next = { ...previous };
+                            delete next[assignment.id];
+                            return next;
+                          });
                           setDrafts((previous) => {
                             const next = { ...previous };
                             delete next[assignment.id];
@@ -235,10 +408,7 @@ export function StudentAssignmentsWorkspace() {
                       className="field-input min-h-32"
                       value={draft.content}
                       onChange={(e) =>
-                        setDrafts({
-                          ...drafts,
-                          [activeId]: { ...draft, content: e.target.value },
-                        })
+                        updateAnswerDraft(assignment.id, "content", e.target.value)
                       }
                       placeholder="Tulis jawaban Anda berdasarkan instruksi tugas…"
                       required
@@ -251,13 +421,11 @@ export function StudentAssignmentsWorkspace() {
                       type="url"
                       value={draft.attachment_url}
                       onChange={(e) =>
-                        setDrafts({
-                          ...drafts,
-                          [activeId]: {
-                            ...draft,
-                            attachment_url: e.target.value,
-                          },
-                        })
+                        updateAnswerDraft(
+                          assignment.id,
+                          "attachment_url",
+                          e.target.value,
+                        )
                       }
                       placeholder="Tempel tautan lampiran yang dapat dibuka guru"
                     />
@@ -282,10 +450,18 @@ export function StudentAssignmentsWorkspace() {
                       Tutup jawaban
                     </Button>
                   </div>
-                  <p className="text-xs leading-5 text-muted">
-                    Draft tetap tersedia selama Anda berada di halaman ini. Muat
-                    ulang halaman akan menghapus draft yang belum dikumpulkan.
-                  </p>
+                  {draftStatus[assignment.id] === "unavailable" ? (
+                    <p className="text-xs leading-5 text-danger" role="status">
+                      Browser tidak dapat menyimpan draft sementara. Jangan muat
+                      ulang atau tutup tab sebelum jawaban dikumpulkan.
+                    </p>
+                  ) : draftStatus[assignment.id] ? (
+                    <p className="text-xs leading-5 text-muted" role="status">
+                      {draftStatus[assignment.id] === "restored"
+        ? "Draft jawaban dipulihkan dari sesi tab ini."
+        : "Draft jawaban tersimpan sementara di sesi tab ini."} Draft dihapus setelah dikirim, saat logout, atau setelah tujuh hari. Tautan lampiran tidak ikut disimpan.
+                    </p>
+                  ) : null}
                   <AsyncFeedback
                     error={submit.error}
                     isError={submit.isError}
@@ -299,7 +475,7 @@ export function StudentAssignmentsWorkspace() {
                   className="mt-5"
                   onClick={() => {
                     submit.reset();
-                    setActiveId(assignment.id);
+                    openAnswer(assignment);
                   }}
                   disabled={overdue || assignmentClosed}
                 >
@@ -309,19 +485,14 @@ export function StudentAssignmentsWorkspace() {
                       ? "Tugas ditutup"
                       : "Tulis jawaban"}
                 </Button>
-              ) : submission.status === "returned" && !deadlinePassed ? (
+              ) : submission.status === "returned" &&
+                !deadlinePassed &&
+                !assignmentClosed ? (
                 <Button
                   className="mt-5"
                   onClick={() => {
                     submit.reset();
-                    setDrafts((previous) => ({
-                      ...previous,
-                      [assignment.id]: {
-                        content: submission.content,
-                        attachment_url: submission.attachment_url,
-                      },
-                    }));
-                    setActiveId(assignment.id);
+                    openAnswer(assignment);
                   }}
                 >
                   Perbaiki dan kumpulkan ulang
@@ -333,6 +504,15 @@ export function StudentAssignmentsWorkspace() {
                     : "Tugas sudah ditutup. Hubungi guru untuk arahan selanjutnya."}
                 </p>
               ) : null}
+              {storedDraftIds[assignment.id] && !canSubmit ? (
+                <p className="mt-4 text-sm text-muted" role="status">
+                  Draft jawaban masih tersimpan sementara di sesi tab ini, tetapi
+                  {deadlinePassed
+                    ? " batas pengumpulan sudah terlewati"
+                    : " tugas sudah ditutup"}
+                  , jadi tidak dapat dikirim. Hubungi guru untuk arahan selanjutnya.
+                </p>
+              ) : null}
             </article>
           );
         })}
@@ -340,7 +520,13 @@ export function StudentAssignmentsWorkspace() {
           <Pagination
             page={page}
             totalPages={assignments.data.meta.total_pages}
+            totalItems={assignments.data.meta.total}
+            pageSize={pageSize}
             onPageChange={setPage}
+            onPageSizeChange={(value) => {
+              setPageSize(value);
+              setPage(1);
+            }}
           />
         ) : null}
       </div>

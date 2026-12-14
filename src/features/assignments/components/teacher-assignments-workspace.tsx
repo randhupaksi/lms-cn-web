@@ -31,8 +31,9 @@ import { DateTimePickerField } from "@/components/ui/date-picker";
 import { AsyncFeedback } from "@/components/async-feedback";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
+import { ProfileInitials } from "@/components/ui/profile-initials";
 import { FormDialog } from "@/components/ui/form-dialog";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
 import { formatWibDateTime, schoolDateTimeToISO } from "@/lib/date-time";
 import { safeExternalHttpUrl } from "@/lib/safe-external-url";
 import { DataTableSkeleton } from "@/components/ui/skeleton";
@@ -42,7 +43,7 @@ import {
 } from "@/components/ui/skeleton-patterns";
 import { useToast } from "@/providers/toast-provider";
 import { useAuth } from "@/providers/auth-provider";
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 25;
 const emptyForm = { title: "", instructions: "", due_at: "", max_score: 100, rubric: [] as { id: string; title: string; description: string; max_score: number }[] };
 export function TeacherAssignmentsWorkspace() {
   const { success: notifySuccess } = useToast();
@@ -55,11 +56,13 @@ export function TeacherAssignmentsWorkspace() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
+  const [assignmentPageSize, setAssignmentPageSize] = useState(PAGE_SIZE);
   const [assignmentId, setAssignmentId] = useState("");
   const [selectedAssignment, setSelectedAssignment] =
     useState<Assignment | null>(null);
   const [submissionSearch, setSubmissionSearch] = useState("");
   const [submissionPage, setSubmissionPage] = useState(1);
+  const [submissionPageSize, setSubmissionPageSize] = useState(PAGE_SIZE);
   const [form, setForm] = useState(emptyForm);
   const [rubricEnabled, setRubricEnabled] = useState(false);
   const [formError, setFormError] = useState("");
@@ -69,7 +72,7 @@ export function TeacherAssignmentsWorkspace() {
       search,
       status: status === "all" ? undefined : status,
       page,
-      per_page: PAGE_SIZE,
+      per_page: assignmentPageSize,
     },
   );
   const save = useSaveAssignment();
@@ -77,7 +80,7 @@ export function TeacherAssignmentsWorkspace() {
   const submissions = useSubmissions(assignmentId, {
     search: submissionSearch,
     page: submissionPage,
-    per_page: PAGE_SIZE,
+    per_page: submissionPageSize,
   });
   const grade = useGradeSubmission(assignmentId);
   const returnSubmission = useReturnSubmission(assignmentId);
@@ -261,57 +264,57 @@ export function TeacherAssignmentsWorkspace() {
         />
 
         <section className="space-y-4">
-          <FilterBar>
-            <label className="field-label">
-              Cari tugas
-              <input
-                className="field-input"
-                type="search"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                  setAssignmentId("");
-                  setSelectedAssignment(null);
-                }}
+          <FilterBar
+            search={
+              <FilterSearch
+                label="Cari tugas"
                 placeholder="Cari judul atau instruksi tugas…"
-              />
-            </label>
-            <label className="field-label">
-              Course
-              <RadixSelectField
-                value={courseFilter}
-                onValueChange={(v) => {
-                  setCourseFilter(v);
+                value={search}
+                onValueChange={(value) => {
+                  setSearch(value);
                   setPage(1);
                   setAssignmentId("");
                   setSelectedAssignment(null);
                 }}
-                placeholder="Semua course"
-                options={[
-                  { value: "all", label: "Semua course" },
-                  ...courseOptions,
-                ]}
               />
-            </label>
-            <label className="field-label">
-              Status
-              <RadixSelectField
-                value={status}
-                onValueChange={(v) => {
-                  setStatus(v);
-                  setPage(1);
-                }}
-                placeholder="Semua status tugas"
-                options={[
-                  { value: "all", label: "Semua status" },
-                  { value: "draft", label: "Draft" },
-                  { value: "published", label: "Dipublikasikan" },
-                  { value: "closed", label: "Ditutup" },
-                ]}
-              />
-            </label>
-          </FilterBar>
+            }
+            filters={[
+              <label className="field-label" key="course">
+                Course
+                <RadixSelectField
+                  value={courseFilter}
+                  onValueChange={(value) => {
+                    setCourseFilter(value);
+                    setPage(1);
+                    setAssignmentId("");
+                    setSelectedAssignment(null);
+                  }}
+                  placeholder="Semua course"
+                  options={[
+                    { value: "all", label: "Semua course" },
+                    ...courseOptions,
+                  ]}
+                />
+              </label>,
+              <label className="field-label" key="status">
+                Status
+                <RadixSelectField
+                  value={status}
+                  onValueChange={(value) => {
+                    setStatus(value);
+                    setPage(1);
+                  }}
+                  placeholder="Semua status tugas"
+                  options={[
+                    { value: "all", label: "Semua status" },
+                    { value: "draft", label: "Draft" },
+                    { value: "published", label: "Dipublikasikan" },
+                    { value: "closed", label: "Ditutup" },
+                  ]}
+                />
+              </label>,
+            ] as const}
+          />
           {courses.isLoading ? (
             <FilterOptionsSkeleton label="Memuat pilihan course" />
           ) : null}
@@ -402,7 +405,13 @@ export function TeacherAssignmentsWorkspace() {
             <Pagination
               page={page}
               totalPages={assignments.data.meta.total_pages}
+              totalItems={assignments.data.meta.total}
+              pageSize={assignmentPageSize}
               onPageChange={setPage}
+              onPageSizeChange={(value) => {
+                setAssignmentPageSize(value);
+                setPage(1);
+              }}
             />
           ) : null}
           <AsyncFeedback
@@ -416,19 +425,15 @@ export function TeacherAssignmentsWorkspace() {
         {assignmentId ? (
           <DataTableShell>
             <FilterBar>
-              <label className="field-label">
-                Cari pengumpulan
-                <input
-                  className="field-input"
-                  type="search"
-                  value={submissionSearch}
-                  onChange={(event) => {
-                    setSubmissionSearch(event.target.value);
-                    setSubmissionPage(1);
-                  }}
-                  placeholder="Cari nama siswa atau isi jawaban…"
-                />
-              </label>
+              <FilterSearch
+                label="Cari pengumpulan"
+                placeholder="Cari nama siswa atau isi jawaban…"
+                value={submissionSearch}
+                onValueChange={(value) => {
+                  setSubmissionSearch(value);
+                  setSubmissionPage(1);
+                }}
+              />
             </FilterBar>
             {submissions.isLoading ? (
               <DataTableSkeleton
@@ -506,6 +511,14 @@ export function TeacherAssignmentsWorkspace() {
                         selectedAssignment?.status === "published" &&
                         new Date(selectedAssignment.due_at).getTime() > now,
                       )}
+                      returnUnavailableReason={
+                        selectedAssignment?.status !== "published"
+                          ? "Tugas sudah ditutup"
+                          : selectedAssignment &&
+                              new Date(selectedAssignment.due_at).getTime() <= now
+                            ? "Batas pengumpulan terlewati"
+                            : "Revisi tidak tersedia"
+                      }
                       onGrade={(score, feedback, rubric_scores) => {
                         returnSubmission.reset();
                         grade.mutate({
@@ -529,7 +542,13 @@ export function TeacherAssignmentsWorkspace() {
               <Pagination
                 page={submissionPage}
                 totalPages={submissions.data.meta.total_pages}
+                totalItems={submissions.data.meta.total}
+                pageSize={submissionPageSize}
                 onPageChange={setSubmissionPage}
+                onPageSizeChange={(value) => {
+                  setSubmissionPageSize(value);
+                  setSubmissionPage(1);
+                }}
               />
             ) : null}
           </DataTableShell>
@@ -546,11 +565,13 @@ function SubmissionRow({
   onReturn,
   pending,
   canReturn,
+  returnUnavailableReason,
 }: {
   submission: AssignmentSubmission;
   maxScore: number;
   pending: boolean;
   canReturn: boolean;
+  returnUnavailableReason: string;
   rubric: NonNullable<Assignment["rubric"]>;
   onGrade: (score: number, feedback: string, rubricScores: { criterion_id: string; score: number; feedback: string }[]) => void;
   onReturn: (feedback: string) => void;
@@ -579,14 +600,19 @@ function SubmissionRow({
   return (
     <tr>
       <td>
-        <p className="font-semibold">{submission.student_name}</p>
-        <p className="mt-1 text-xs text-muted">
-          {submission.status === "returned"
-            ? "Menunggu revisi siswa"
-            : submission.status === "graded"
-              ? "Sudah dinilai"
-              : "Menunggu penilaian"}
-        </p>
+        <div className="flex min-w-0 items-center gap-3">
+          <ProfileInitials name={submission.student_name ?? ""} />
+          <div className="min-w-0">
+            <p className="font-semibold">{submission.student_name}</p>
+            <p className="mt-1 text-xs text-muted">
+              {submission.status === "returned"
+                ? "Menunggu revisi siswa"
+                : submission.status === "graded"
+                  ? "Sudah dinilai"
+                  : "Menunggu penilaian"}
+            </p>
+          </div>
+        </div>
       </td>
       <td className="max-w-sm whitespace-normal">
         <p>{submission.content}</p>
@@ -672,7 +698,7 @@ function SubmissionRow({
               icon={RotateCcw}
               label={
                 !canReturn
-                  ? "Tugas sudah ditutup; revisi tidak tersedia"
+                  ? `${returnUnavailableReason}; revisi tidak tersedia`
                   : !feedback.trim()
                     ? `Isi feedback sebelum meminta revisi dari ${submission.student_name ?? "siswa"}`
                     : `Minta revisi dari ${submission.student_name ?? "siswa"}`

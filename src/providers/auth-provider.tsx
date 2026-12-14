@@ -27,6 +27,10 @@ import {
 import * as authService from "@/services/auth.service";
 import type { LoginInput } from "@/services/auth.service";
 import type { User } from "@/types/api";
+import {
+  clearSessionDrafts,
+  clearSessionDraftsExceptUser,
+} from "@/lib/session-drafts";
 
 type AuthContextValue = {
   user: User | null;
@@ -70,6 +74,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   useEffect(
     () =>
       subscribeToSessionInvalidation((message) => {
+        clearSessionDrafts();
         queryClient.clear();
         clearPendingLogout();
         logoutAccessToken.current = null;
@@ -106,6 +111,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
     setLoading(true);
     try {
       const session = await authService.refreshSession();
+      clearSessionDraftsExceptUser(session.user.id);
       setAccessToken(session.access_token);
       setUser(session.user);
       setSessionStatus("authenticated");
@@ -115,6 +121,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       clearAccessToken();
       setUser(null);
       if (isUnauthorizedSessionError(error)) {
+        clearSessionDrafts();
         setSessionStatus("anonymous");
         setSessionMessage("Sesi tidak valid atau telah berakhir. Silakan masuk kembali.");
       } else {
@@ -182,6 +189,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   }, [queryClient]);
 
   const logout = useCallback(async () => {
+    clearSessionDrafts();
     logoutAccessToken.current = getAccessToken();
     markPendingLogout();
     clearAccessToken();
@@ -194,6 +202,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   }, [attemptLogout, queryClient]);
 
   const retryLogout = useCallback(async () => {
+    clearSessionDrafts();
     markPendingLogout();
     clearAccessToken();
     queryClient.clear();
@@ -209,6 +218,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       throw new Error("Selesaikan pengakhiran sesi sebelum masuk kembali.");
     }
     const session = await authService.login(input);
+    clearSessionDraftsExceptUser(session.user.id);
     clearPendingLogout();
     logoutAccessToken.current = null;
     setAccessToken(session.access_token);

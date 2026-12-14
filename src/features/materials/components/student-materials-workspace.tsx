@@ -12,7 +12,7 @@ import {
   useMaterials,
 } from "@/features/materials/use-materials";
 import { RadixSelectField } from "@/components/ui/radix-select";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
 import { AsyncFeedback } from "@/components/async-feedback";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -24,7 +24,7 @@ import {
   ReadingWorkspaceSkeleton,
 } from "@/components/ui/skeleton-patterns";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 25;
 const MaterialRichEditor = dynamic(
   () => import("@/features/materials/components/material-rich-editor").then((module) => module.MaterialRichEditor),
   { ssr: false, loading: () => <div className="material-rich-editor-loading" aria-label="Memuat materi" /> },
@@ -34,11 +34,12 @@ export function StudentMaterialsWorkspace() {
   const [courseFilter, setCourseFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [selectedId, setSelectedId] = useState("");
   const readerHeading = useRef<HTMLHeadingElement>(null);
   const materials = useMaterials(
     courseFilter === "all" ? undefined : courseFilter,
-    { search, status: "published", page, per_page: PAGE_SIZE },
+    { search, status: "published", page, per_page: pageSize },
   );
   const complete = useCompleteMaterial();
   const items = materials.data?.data ?? [];
@@ -52,24 +53,20 @@ export function StudentMaterialsWorkspace() {
         <PageHeader
           eyebrow="Pembelajaran · Perpustakaan materi"
           title="Satu materi, satu fokus."
-          description="Pilih bahan belajar di daftar, baca dengan nyaman, lalu tandai materi yang sudah Anda selesaikan."
+          description="Pilih materi, pelajari isinya, lalu tandai setelah selesai."
           icon={BookOpenText}
         />
         <FilterBar>
-          <label className="field-label">
-            Cari materi
-            <input
-              className="field-input"
-              type="search"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-                setSelectedId("");
-              }}
-              placeholder="Cari judul atau ringkasan materi…"
-            />
-          </label>
+          <FilterSearch
+            label="Cari materi"
+            placeholder="Cari judul atau ringkasan materi…"
+            value={search}
+            onValueChange={(value) => {
+              setSearch(value);
+              setPage(1);
+              setSelectedId("");
+            }}
+          />
           <label className="field-label">
             Course
             <RadixSelectField
@@ -176,8 +173,15 @@ export function StudentMaterialsWorkspace() {
                 <Pagination
                   page={page}
                   totalPages={materials.data.meta.total_pages}
+                  totalItems={materials.data.meta.total}
+                  pageSize={pageSize}
                   onPageChange={(value) => {
                     setPage(value);
+                    setSelectedId("");
+                  }}
+                  onPageSizeChange={(value) => {
+                    setPageSize(value);
+                    setPage(1);
                     setSelectedId("");
                   }}
                 />

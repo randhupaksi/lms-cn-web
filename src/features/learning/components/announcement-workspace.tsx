@@ -17,6 +17,7 @@ import { RoleBoundary } from "@/components/role-boundary";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/date-picker";
 import { PageHeader } from "@/components/ui/page-header";
+import { FilterBar } from "@/components/ui/filter-bar";
 import { RadixSelectField } from "@/components/ui/radix-select";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
@@ -150,7 +151,7 @@ export function AnnouncementWorkspace({
           title={teacher ? "Pengumuman course" : "Kabar dari guru"}
           description={
             teacher
-              ? "Bagikan arahan kelas, perubahan kegiatan, dan pengingat yang muncul di ruang belajar siswa."
+              ? "Bagikan arahan kelas, perubahan kegiatan, dan pengingat untuk siswa."
               : "Informasi dan arahan guru untuk course yang sedang Anda ikuti."
           }
           icon={Megaphone}
@@ -283,7 +284,7 @@ export function AnnouncementWorkspace({
           </section>
         ) : null}
 
-        <div className="filter-bar">
+        <FilterBar>
           <label className="field-label">
             Course
             <RadixSelectField
@@ -293,7 +294,7 @@ export function AnnouncementWorkspace({
               options={[{ value: "all", label: "Semua course" }, ...options]}
             />
           </label>
-        </div>
+        </FilterBar>
 
         {courses.isError && teacher ? (
           <ErrorState

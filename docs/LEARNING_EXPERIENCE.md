@@ -21,9 +21,17 @@ The student dashboard and course navigation surface learning actions alongside
 the established official exam and result pages. Formative quiz scores do not
 change official exam results.
 
-Unsubmitted assignment drafts stay in page state and are cleared by a reload.
-Students can revise and resubmit work returned by a teacher while the deadline
-is still open.
+Unsubmitted assignment answer text is kept in the current browser tab for up to
+seven days so a refresh does not erase it. Drafts are separated by account,
+course, and assignment, and cleared after a successful submission or logout.
+Attachment links are not stored with the draft. Browser storage can be disabled,
+so the form reports when a draft could not be saved. Practice-quiz answers use
+the same session-only approach, scoped to the student, quiz, and server attempt.
+Students explicitly resume an open attempt from the quiz list; the API reports
+whether an unfinished attempt exists and remains authoritative for attempt
+limits and submission status.
+Returned assignments can be revised and resubmitted only while the task remains
+published and its deadline is still open.
 
 ## Teacher workspace
 
@@ -33,7 +41,6 @@ is still open.
 | `/teacher/assignments` | Create tasks, define optional scoring criteria, review submissions, and give feedback. |
 | `/teacher/practice` | Draft, edit, and publish formative quizzes with optional material links and answer explanations. |
 | `/teacher/announcements` | Draft, schedule, edit, and publish course notices. |
-| `/teacher/calendar` | Review course deadlines, exam starts, and scheduled announcements. |
 | `/teacher/learning-insights` | Review course-level progress and activity aggregates without student names. |
 
 Teachers can manage a course only when assigned to it. Curriculum coordination

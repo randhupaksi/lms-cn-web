@@ -23,7 +23,7 @@ import { AsyncFeedback } from "@/components/async-feedback";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
 import { FormDialog } from "@/components/ui/form-dialog";
-import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
 import { MaterialAttachments } from "@/features/materials/components/material-attachments";
 import { LearningWorkbookPanel } from "@/features/materials/components/learning-workbook-panel";
 import {
@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/skeleton-patterns";
 import { useToast } from "@/providers/toast-provider";
 import { useAuth } from "@/providers/auth-provider";
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 25;
 const MAX_ATTACHMENT_COUNT = 5;
 const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
 const MAX_ATTACHMENT_TOTAL_BYTES = 20 * 1024 * 1024;
@@ -66,6 +66,7 @@ export function TeacherMaterialsWorkspace() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [editingId, setEditingId] = useState<string>();
   const [form, setForm] = useState<MaterialFormState>(emptyForm);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -79,7 +80,7 @@ export function TeacherMaterialsWorkspace() {
       search,
       status: status === "all" ? undefined : status,
       page,
-      per_page: PAGE_SIZE,
+      per_page: pageSize,
     },
   );
   const save = useSaveMaterial();
@@ -478,52 +479,52 @@ export function TeacherMaterialsWorkspace() {
         />
 
         <section className="space-y-4">
-          <FilterBar>
-            <label className="field-label">
-              Cari materi
-              <input
-                className="field-input"
-                type="search"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
+          <FilterBar
+            search={
+              <FilterSearch
+                label="Cari materi"
                 placeholder="Cari judul atau ringkasan materi…"
-              />
-            </label>
-            <label className="field-label">
-              Course
-              <RadixSelectField
-                value={courseFilter}
-                onValueChange={(v) => {
-                  setCourseFilter(v);
+                value={search}
+                onValueChange={(value) => {
+                  setSearch(value);
                   setPage(1);
                 }}
-                placeholder="Semua course"
-                options={[
-                  { value: "all", label: "Semua course" },
-                  ...courseOptions,
-                ]}
               />
-            </label>
-            <label className="field-label">
-              Status
-              <RadixSelectField
-                value={status}
-                onValueChange={(v) => {
-                  setStatus(v);
-                  setPage(1);
-                }}
-                placeholder="Semua status materi"
-                options={[
-                  { value: "all", label: "Semua status" },
-                  { value: "draft", label: "Draft" },
-                  { value: "published", label: "Dipublikasikan" },
-                ]}
-              />
-            </label>
-          </FilterBar>
+            }
+            filters={[
+              <label className="field-label" key="course">
+                Course
+                <RadixSelectField
+                  value={courseFilter}
+                  onValueChange={(value) => {
+                    setCourseFilter(value);
+                    setPage(1);
+                  }}
+                  placeholder="Semua course"
+                  options={[
+                    { value: "all", label: "Semua course" },
+                    ...courseOptions,
+                  ]}
+                />
+              </label>,
+              <label className="field-label" key="status">
+                Status
+                <RadixSelectField
+                  value={status}
+                  onValueChange={(value) => {
+                    setStatus(value);
+                    setPage(1);
+                  }}
+                  placeholder="Semua status materi"
+                  options={[
+                    { value: "all", label: "Semua status" },
+                    { value: "draft", label: "Draft" },
+                    { value: "published", label: "Dipublikasikan" },
+                  ]}
+                />
+              </label>,
+            ] as const}
+          />
           {courses.isLoading ? (
             <FilterOptionsSkeleton label="Memuat pilihan course" />
           ) : null}
@@ -619,7 +620,13 @@ export function TeacherMaterialsWorkspace() {
             <Pagination
               page={page}
               totalPages={materials.data.meta.total_pages}
+              totalItems={materials.data.meta.total}
+              pageSize={pageSize}
               onPageChange={setPage}
+              onPageSizeChange={(value) => {
+                setPageSize(value);
+                setPage(1);
+              }}
             />
           ) : null}
           <AsyncFeedback
