@@ -81,7 +81,7 @@ export function TeacherAssignmentsWorkspace({
   const [assignmentPageSize, setAssignmentPageSize] = useState(PAGE_SIZE);
   const [assignmentId, setAssignmentId] = useState("");
   const [submissionScrollRequest, setSubmissionScrollRequest] = useState(0);
-  const submissionSectionRef = useRef<HTMLElement | null>(null);
+  const submissionSectionRef = useRef<HTMLDivElement | null>(null);
   const [selectedAssignment, setSelectedAssignment] =
     useState<Assignment | null>(null);
   const [submissionSearch, setSubmissionSearch] = useState("");
