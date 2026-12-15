@@ -5,14 +5,16 @@ export function RecordListSkeleton({
   label,
   rows = 3,
   className,
+  variant = "default",
 }: {
   label: string;
   rows?: number;
   className?: string;
+  variant?: "default" | "material";
 }) {
   return (
     <SkeletonRegion label={label}>
-      <div className={cn("record-list", className)}>
+      <div className={cn("record-list", className, variant === "material" && "material-record-skeleton-list")}>
         {Array.from({ length: rows }, (_, index) => (
           <article className="record-row" key={index}>
             <div className="record-skeleton-content">
@@ -28,7 +30,7 @@ export function RecordListSkeleton({
             </div>
             <div className="record-skeleton-actions">
               <SkeletonBlock className="skeleton-action-icon" />
-              <SkeletonBlock className="skeleton-action-icon" />
+              {variant === "material" ? null : <SkeletonBlock className="skeleton-action-icon" />}
             </div>
           </article>
         ))}

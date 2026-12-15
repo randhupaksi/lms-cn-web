@@ -25,9 +25,9 @@ Shared patterns:
   confirmation dialog surface and semantic danger colors.
 - `MetricGrid`: grid and horizontal strip presentations of real metrics.
 - `ActionButton` / `ActionLink`: compact row controls with a required accessible
-  label, Lucide icon, focus/hover tooltip, and button pending state. Action
-  buttons support semantic neutral, info, success, and danger tones. Tooltips
-  share the Base UI provider in `AppProviders`.
+  label, Lucide icon, focus/hover tooltip, and button pending state. Both support
+  semantic neutral, info, success, warning, and danger tones. Tooltips share the
+  Base UI provider in `AppProviders`.
 - `ui/skeleton` and `ui/skeleton-patterns`: accessible loading regions, table
   placeholders, and repeated content layouts. Prefer a feature-specific
   composition that preserves the loaded section's geometry over a generic

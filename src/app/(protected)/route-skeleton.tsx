@@ -208,13 +208,13 @@ function TablePageSkeleton({
   );
 }
 
-function CollectionPageSkeleton({ label }: { label: string }) {
+function CollectionPageSkeleton({ label, variant = "default" }: { label: string; variant?: "default" | "material" }) {
   return (
     <SkeletonRegion label={label}>
       <div className="protected-collection-skeleton">
         <ProtectedPageHeaderSkeleton withAction />
         <FilterFieldsSkeleton count={3} />
-        <div className="record-list" aria-hidden="true">
+        <div className={variant === "material" ? "record-list material-record-skeleton-list" : "record-list"} aria-hidden="true">
           {Array.from({ length: 5 }, (_, row) => (
             <article className="record-row" key={row}>
               <div className="record-skeleton-content">
@@ -230,7 +230,7 @@ function CollectionPageSkeleton({ label }: { label: string }) {
               </div>
               <div className="record-skeleton-actions">
                 <SkeletonBlock className="skeleton-action-icon" />
-                <SkeletonBlock className="skeleton-action-icon" />
+                {variant === "material" ? null : <SkeletonBlock className="skeleton-action-icon" />}
               </div>
             </article>
           ))}
@@ -331,6 +331,8 @@ export function ProtectedRouteSkeleton({ pathname }: { pathname: string }) {
   if (path === "/dashboard") return <DashboardSectionsSkeleton role="admin" />;
   if (path === "/admin/schedules") return <TeachingScheduleSkeleton />;
   if (path === "/teacher/schedule") return <TeachingScheduleSkeleton teacher />;
+  if (path === "/teacher/classes")
+    return <LearningCollectionSkeleton label="Menyiapkan kelas yang diajar" cards={4} />;
   if (path === "/teacher/learning-insights") return <LearningInsightsSkeleton />;
   if (path.endsWith("/practice")) return <LearningCollectionSkeleton label="Menyiapkan kuis latihan" cards={4} />;
   if (path.endsWith("/announcements")) return <LearningCollectionSkeleton label="Menyiapkan pengumuman course" cards={4} />;
@@ -488,7 +490,7 @@ export function ProtectedRouteSkeleton({ pathname }: { pathname: string }) {
     );
 
   if (path.endsWith("/materials"))
-    return <CollectionPageSkeleton label="Menyiapkan daftar materi" />;
+    return <CollectionPageSkeleton label="Menyiapkan daftar materi" variant="material" />;
   if (path.endsWith("/users")) return <AccessWorkspaceSkeleton />;
   return <CollectionPageSkeleton label="Menyiapkan ruang kerja" />;
 }

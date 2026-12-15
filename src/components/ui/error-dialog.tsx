@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { Dialog } from "@base-ui/react/dialog";
+import { useToast } from "@/providers/toast-provider";
 
 export function ErrorDialog({
   message,
@@ -11,6 +12,13 @@ export function ErrorDialog({
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(true);
+  const dialogId = useId();
+  const { registerErrorDialog } = useToast();
+
+  useLayoutEffect(() => {
+    registerErrorDialog(dialogId, open);
+    return () => registerErrorDialog(dialogId, false);
+  }, [dialogId, open, registerErrorDialog]);
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen} disablePointerDismissal>

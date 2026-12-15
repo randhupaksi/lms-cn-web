@@ -8,6 +8,16 @@ import { LoaderCircle, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
+type ActionTone = "neutral" | "info" | "success" | "warning" | "danger";
+
+const actionToneClass: Record<ActionTone, string> = {
+  neutral: "",
+  info: "row-action-info",
+  success: "row-action-success",
+  warning: "row-action-warning",
+  danger: "row-action-danger",
+};
+
 function ActionTooltip({
   label,
   children,
@@ -43,7 +53,7 @@ export function ActionButton({
   label: string;
   icon: LucideIcon;
   pending?: boolean;
-  tone?: "neutral" | "info" | "success" | "warning" | "danger";
+  tone?: ActionTone;
 }) {
   return (
     <ActionTooltip label={pending ? "Memproses…" : label}>
@@ -53,10 +63,7 @@ export function ActionButton({
         }
         className={cn(
           "row-action",
-          tone === "info" && "row-action-info",
-          tone === "success" && "row-action-success",
-          tone === "warning" && "row-action-warning",
-          tone === "danger" && "row-action-danger",
+          actionToneClass[tone],
           className,
         )}
         aria-label={label}
@@ -81,16 +88,18 @@ export function ActionLink<T extends string>({
   label,
   icon: Icon,
   href,
+  tone = "neutral",
 }: {
   label: string;
   icon: LucideIcon;
   href: Route<T>;
+  tone?: ActionTone;
 }) {
   return (
     <ActionTooltip label={label}>
       <Tooltip.Trigger
         render={<Link href={href} />}
-        className="row-action"
+        className={cn("row-action", actionToneClass[tone])}
         aria-label={label}
       >
         <Icon size={16} aria-hidden="true" />
