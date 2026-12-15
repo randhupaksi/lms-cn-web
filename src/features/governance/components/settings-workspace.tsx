@@ -20,6 +20,8 @@ import {
   SettingsFormSkeleton,
   SettingsHistorySkeleton,
 } from "./governance-skeletons";
+import { useToast } from "@/providers/toast-provider";
+import { getApiErrorMessage } from "@/lib/api-error";
 
 function SettingsForm({
   initial,
@@ -28,6 +30,7 @@ function SettingsForm({
   initial: SchoolSettings;
   onSaved: () => void;
 }) {
+  const { success: notifySuccess, error: notifyError } = useToast();
   const [form, setForm] = useState(initial);
   const [reason, setReason] = useState("");
   const save = useSaveSchoolSettings();
@@ -35,7 +38,13 @@ function SettingsForm({
     event.preventDefault();
     const { updated_at, ...settings } = form;
     void updated_at;
-    save.mutate({ ...settings, reason }, { onSuccess: onSaved });
+    save.mutate({ ...settings, reason }, {
+      onSuccess: () => {
+        notifySuccess("Pengaturan sekolah berhasil disimpan.");
+        onSaved();
+      },
+      onError: (error) => notifyError(getApiErrorMessage(error, "Pengaturan sekolah belum dapat disimpan. Periksa identitas sekolah, email bantuan, referensi ketuntasan, dan alasan perubahan.")),
+    });
   }
   return (
     <form onSubmit={submit} className="settings-layout">

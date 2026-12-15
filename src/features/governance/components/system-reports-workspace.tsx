@@ -10,7 +10,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { Pagination } from "@/components/ui/pagination";
 import { useAuth } from "@/providers/auth-provider";
 import { schoolTime, MutationFeedback } from "./governance-shared";
-import { useExportSchoolReports, useReportFilters, useSystemReport } from "../use-governance";
+import { useExportSystemReport, useReportFilters, useSystemReport } from "../use-governance";
 import { SystemReportsSkeleton } from "./governance-skeletons";
 import {
   ActivityTrendChart,
@@ -63,8 +63,8 @@ export function SystemReportsWorkspace() {
     [classId, months, page, pageSize, year],
   );
   const report = useSystemReport(params);
-  const download = useExportSchoolReports();
-  const isSuperadmin = user?.role === "superadmin";
+  const download = useExportSystemReport();
+  const canExport = user?.role === "admin" || user?.role === "superadmin";
   const classOptions = (filters.classes.data ?? [])
     .filter((item) => !year || item.academic_year_id === year)
     .map((item) => ({ value: item.id, label: item.name }));
@@ -80,14 +80,14 @@ export function SystemReportsWorkspace() {
         title="Laporan sistem"
         description="Pantau pemakaian LMS, siklus ujian, aktivitas belajar, dan kondisi course dalam satu ringkasan."
         icon={ChartNoAxesCombined}
-        actions={isSuperadmin ? (
+        actions={canExport ? (
           <Button
             variant="secondary"
-            disabled={download.isPending || !report.data?.course_meta.total}
-            onClick={() => download.mutate({ year_id: year || undefined, class_id: classId || undefined })}
+            disabled={download.isPending || !report.data || report.isFetching}
+            onClick={() => download.mutate({ year_id: year || undefined, class_id: classId || undefined, months })}
           >
             <Download size={17} aria-hidden="true" />
-            {download.isPending ? "Menyiapkan…" : "Ekspor course CSV"}
+            {download.isPending ? "Menyiapkan…" : "Ekspor laporan Excel"}
           </Button>
         ) : undefined}
       />
@@ -95,7 +95,7 @@ export function SystemReportsWorkspace() {
       <div className="governance-guidance">
         <ChartNoAxesCombined size={23} aria-hidden="true" />
         <p>
-          Akun pengguna dihitung untuk seluruh sistem. Filter tahun ajaran dan kelas membatasi data akademik; tren menghitung event belajar, bukan jumlah siswa unik. Dibuat pada {report.data ? schoolTime(report.data.generated_at) : "—"}.
+          Akun pengguna dihitung untuk seluruh sistem. Filter tahun ajaran dan kelas membatasi data akademik; tren menghitung event belajar, bukan jumlah siswa unik. Ekspor Excel mengikuti rentang tren dan filter yang dipilih, termasuk seluruh course yang cocok. Dibuat pada {report.data ? schoolTime(report.data.generated_at) : "—"}.
         </p>
       </div>
 
@@ -172,7 +172,7 @@ export function SystemReportsWorkspace() {
 
       {filters.years.isError ? <ErrorState label="Pilihan tahun ajaran belum dapat dimuat." onRetry={() => void filters.years.refetch()} /> : null}
       {filters.classes.isError ? <ErrorState label="Pilihan kelas belum dapat dimuat." onRetry={() => void filters.classes.refetch()} /> : null}
-      {isSuperadmin ? <MutationFeedback mutation={download} success="Laporan course siap diunduh." /> : null}
+      {canExport ? <MutationFeedback mutation={download} success="Laporan sistem Excel siap diunduh." /> : null}
 
       {report.isLoading ? <SystemReportsSkeleton /> : null}
       {report.isError ? <ErrorState label="Laporan sistem belum dapat dimuat." onRetry={() => void report.refetch()} /> : null}
@@ -256,7 +256,7 @@ export function SystemReportsWorkspace() {
             <p className="px-5 pb-3 text-sm text-muted">
               Rerata dan hasil publik mencakup ujian yang sudah dipublikasikan. Perlu dinilai menghitung submission tugas yang masih menunggu penilaian.
             </p>
-            <DataTable caption="Laporan pembelajaran per course" className="report-table">
+            <DataTable caption="Laporan pembelajaran per course" className="report-table system-course-report-table">
               <thead>
                 <tr>
                   <th scope="col">Course / kelas</th>

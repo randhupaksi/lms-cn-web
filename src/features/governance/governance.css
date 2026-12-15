@@ -651,6 +651,10 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.system-course-report-table tbody th[scope="row"],
+.system-course-report-table tbody td:not(:first-child) {
+  text-align: center;
+}
 .report-score {
   font-weight: 600;
   color: hsl(var(--primary));

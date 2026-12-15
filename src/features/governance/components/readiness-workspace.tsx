@@ -135,6 +135,7 @@ export function ReadinessWorkspace() {
                       <ActionLink
                         href="/admin/monitoring"
                         icon={Radar}
+                        tone="success"
                         label={`Buka monitoring untuk meninjau ${exam.title}`}
                       />
                     </td>

@@ -1,4 +1,5 @@
 import { apiClient } from "@/services/api/client";
+import { downloadBlob } from "@/lib/download-blob";
 import type { ApiEnvelope, PaginatedEnvelope } from "@/types/api";
 
 export type ExamReadiness = {
@@ -172,6 +173,15 @@ export const getReports = (params: ReportFilter) =>
   list<CourseReport>("reports", params);
 export const getSystemReport = (params: SystemReportFilter) =>
   get<SystemReport>("system-reports", params);
+export async function exportSystemReportWorkbook(
+  params: Pick<SystemReportFilter, "year_id" | "class_id" | "months">,
+) {
+  const { data } = await apiClient.get<Blob>("/governance/system-reports/export", {
+    params,
+    responseType: "blob",
+  });
+  downloadBlob(data, "citra-negara-laporan-sistem.xlsx");
+}
 export async function saveSettings(input: SettingsInput) {
   await apiClient.put("/governance/settings", input);
 }

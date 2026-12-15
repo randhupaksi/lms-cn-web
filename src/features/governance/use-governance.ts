@@ -115,3 +115,8 @@ export function useExportSchoolReports() {
     },
   });
 }
+export function useExportSystemReport() {
+  return useMutation({
+    mutationFn: service.exportSystemReportWorkbook,
+  });
+}
