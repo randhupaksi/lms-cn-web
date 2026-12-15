@@ -1,7 +1,9 @@
 "use client";
 import { ActionButton, ActionLink } from "@/components/ui/action-button";
+import { usePageBreadcrumbTitle } from "@/components/app-shell";
 
 import { useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { RoleBoundary } from "@/components/role-boundary";
 import {
@@ -15,6 +17,7 @@ import {
 } from "@/features/exams/use-exams";
 import { publishExam, unpublishExam } from "@/services/exams.service";
 import { PageHeader } from "@/components/ui/page-header";
+import { BackAction } from "@/components/ui/back-action";
 import { GraduationCap, Plus, Settings2, Send, Undo2 } from "lucide-react";
 import { RadixSelectField } from "@/components/ui/radix-select";
 import { DateTimePickerField } from "@/components/ui/date-picker";
@@ -32,6 +35,7 @@ import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
 import { formatWibDateTime, schoolDateTimeToISO } from "@/lib/date-time";
 import { useToast } from "@/providers/toast-provider";
 import { useAuth } from "@/providers/auth-provider";
+import { getApiErrorMessage } from "@/lib/api-error";
 const PAGE_SIZE = 25;
 const emptyForm = {
   title: "",
@@ -44,19 +48,32 @@ const emptyForm = {
   randomize_options: false,
 };
 
-export function ExamAuthoringWorkspace() {
-  const { success: notifySuccess } = useToast();
+export function ExamAuthoringWorkspace({
+  courseId,
+}: { courseId?: string } = {}) {
+  const { success: notifySuccess, error: notifyError } = useToast();
   const { user } = useAuth();
+  const searchParams = useSearchParams();
   const [editorOpen, setEditorOpen] = useState(false);
   const courses = useAllCourses();
-  const [courseFilter, setCourseFilter] = useState("all");
+  const lockedCourseId = courseId?.trim() || undefined;
+  const [courseFilter, setCourseFilter] = useState(searchParams.get("courseId") ?? "all");
+  const activeCourseId = lockedCourseId ?? courseFilter;
+  const detailCourse = courses.data?.find((course) => course.id === lockedCourseId);
+  usePageBreadcrumbTitle(
+    lockedCourseId
+      ? detailCourse
+        ? `${detailCourse.subject.name} · ${detailCourse.class_group.name}`
+        : "Detail course"
+      : null,
+  );
   const [targetCourseId, setTargetCourseId] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [form, setForm] = useState(emptyForm);
-  const selectedCourse = courseFilter === "all" ? undefined : courseFilter;
+  const selectedCourse = activeCourseId === "all" ? undefined : activeCourseId;
   const filterStatus = status === "all" ? undefined : status;
   const exams = useExams(selectedCourse, {
     search,
@@ -83,6 +100,7 @@ export function ExamAuthoringWorkspace() {
           setEditorOpen(false);
           notifySuccess("Draft ujian berhasil disimpan.");
         },
+        onError: (error) => notifyError(getApiErrorMessage(error, `Ujian ${form.title.trim() || "baru"} belum dapat disimpan. Periksa course, waktu mulai dan selesai, serta durasi ujian.`)),
       },
     );
   }
@@ -95,10 +113,11 @@ export function ExamAuthoringWorkspace() {
   return (
     <RoleBoundary allow={["teacher", "curriculum"]}>
       <div className="space-y-8">
+        {lockedCourseId ? <BackAction /> : null}
         <PageHeader
           eyebrow="Evaluasi · Ujian"
-          title="Ujian"
-          description="Siapkan ujian sebagai draft, tetapkan soal dan peserta, lalu publikasikan."
+          title={detailCourse ? `Ujian · ${detailCourse.subject.name}` : lockedCourseId ? "Ujian course" : "Ujian"}
+          description={detailCourse ? `${detailCourse.class_group.name} · ${detailCourse.academic_year.name}` : lockedCourseId ? "Ujian untuk course yang dipilih." : "Siapkan ujian sebagai draft, tetapkan soal dan peserta, lalu publikasikan."}
           icon={GraduationCap}
           actions={
             <Button
@@ -106,8 +125,10 @@ export function ExamAuthoringWorkspace() {
               aria-haspopup="dialog"
               aria-expanded={editorOpen}
               aria-controls={editorOpen ? "exam-editor" : undefined}
+              disabled={Boolean(lockedCourseId && (!detailCourse || courses.isLoading || courses.isError))}
               onClick={() => {
                 create.reset();
+                if (lockedCourseId) setTargetCourseId(lockedCourseId);
                 setEditorOpen(true);
               }}
             >
@@ -153,25 +174,38 @@ export function ExamAuthoringWorkspace() {
               className="form-grid"
               onSubmit={submit}
             >
-              <label className="field-label md:col-span-2">
-                Course
-                <RadixSelectField
-                  value={targetCourseId}
-                  onValueChange={setTargetCourseId}
-                  placeholder="Pilih course untuk ujian"
-                  options={courseOptions}
-                  disabled={
-                    courseOptions.length === 0 &&
-                    (courses.isLoading || courses.isError)
-                  }
-                  emptyState={
-                    courseOptions.length === 0 &&
-                    (courses.isLoading || courses.isError)
-                      ? null
-                      : courseSelectEmptyState(user?.role, "ujian")
-                  }
-                />
-              </label>
+              {lockedCourseId ? (
+                <div className="field-label md:col-span-2">
+                  Course
+                  <p className="mt-2 rounded-lg border border-border bg-card-soft px-3 py-2.5 text-sm font-medium text-foreground">
+                    {detailCourse
+                      ? `${detailCourse.subject.name} · ${detailCourse.class_group.name} · ${detailCourse.academic_year.name}`
+                      : courses.isLoading
+                        ? "Memuat course…"
+                        : "Course tidak tersedia untuk akun ini."}
+                  </p>
+                </div>
+              ) : (
+                <label className="field-label md:col-span-2">
+                  Course
+                  <RadixSelectField
+                    value={targetCourseId}
+                    onValueChange={setTargetCourseId}
+                    placeholder="Pilih course untuk ujian"
+                    options={courseOptions}
+                    disabled={
+                      courseOptions.length === 0 &&
+                      (courses.isLoading || courses.isError)
+                    }
+                    emptyState={
+                      courseOptions.length === 0 &&
+                      (courses.isLoading || courses.isError)
+                        ? null
+                        : courseSelectEmptyState(user?.role, "ujian")
+                    }
+                  />
+                </label>
+              )}
               <label className="field-label md:col-span-2">
                 Judul
                 <input
@@ -294,16 +328,15 @@ export function ExamAuthoringWorkspace() {
               <label className="field-label" key="course">
                 Course
                 <RadixSelectField
-                  value={courseFilter}
+                  value={lockedCourseId ?? courseFilter}
                   onValueChange={(value) => {
+                    if (lockedCourseId) return;
                     setCourseFilter(value);
                     setPage(1);
                   }}
-                  placeholder="Semua course"
-                  options={[
-                    { value: "all", label: "Semua course" },
-                    ...courseOptions,
-                  ]}
+                  placeholder={lockedCourseId ? "Course terpilih" : "Semua course"}
+                  options={lockedCourseId ? courseOptions : [{ value: "all", label: "Semua course" }, ...courseOptions]}
+                  disabled={Boolean(lockedCourseId)}
                 />
               </label>,
               <label className="field-label" key="status">
@@ -428,23 +461,32 @@ export function ExamAuthoringWorkspace() {
                           <ActionLink
                             icon={Settings2}
                             label={`Atur ${exam.title}`}
+                            tone="info"
                             href={`/teacher/exams/${exam.id}`}
                           />
                           {exam.status === "draft" ? (
                             <ActionButton
                               icon={Send}
                               label={`Publikasikan ${exam.title}`}
+                              tone="success"
                               pending={publish.isPending}
                               disabled={publish.isPending}
-                              onClick={() => publish.mutate(exam.id)}
+                              onClick={() => publish.mutate(exam.id, {
+                                onSuccess: () => notifySuccess(`Ujian ${exam.title} berhasil dipublikasikan.`),
+                                onError: (error) => notifyError(getApiErrorMessage(error, `Ujian ${exam.title} belum dapat dipublikasikan. Periksa jadwal, soal, dan peserta yang sudah dikonfigurasi.`)),
+                              })}
                             />
                           ) : (
                             <ActionButton
                               icon={Undo2}
                               label={`Batalkan publikasi ${exam.title}`}
+                              tone="warning"
                               pending={unpublish.isPending}
                               disabled={unpublish.isPending}
-                              onClick={() => unpublish.mutate(exam.id)}
+                              onClick={() => unpublish.mutate(exam.id, {
+                                onSuccess: () => notifySuccess(`Publikasi ujian ${exam.title} berhasil dibatalkan.`),
+                                onError: (error) => notifyError(getApiErrorMessage(error, `Publikasi ujian ${exam.title} belum dapat dibatalkan. Periksa status ujian dan attempt yang sudah berjalan.`)),
+                              })}
                             />
                           )}
                         </div>

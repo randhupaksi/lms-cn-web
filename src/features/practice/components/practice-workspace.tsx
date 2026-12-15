@@ -45,6 +45,7 @@ import type {
 import type { Question } from "@/types/lms";
 import { useToast } from "@/providers/toast-provider";
 import { useAuth } from "@/providers/auth-provider";
+import { getApiErrorMessage } from "@/lib/api-error";
 import {
   readSessionDraft,
   removeSessionDraft,
@@ -121,7 +122,7 @@ export function PracticeWorkspace({ mode }: { mode: "teacher" | "student" }) {
 
 function PracticeWorkspaceContent({ mode }: { mode: "teacher" | "student" }) {
   const teacher = mode === "teacher";
-  const { success } = useToast();
+  const { success, error: notifyError } = useToast();
   const { user } = useAuth();
   const courses = useAllCourses();
   const [courseFilter, setCourseFilter] = useState("all");
@@ -226,8 +227,14 @@ function PracticeWorkspaceContent({ mode }: { mode: "teacher" | "student" }) {
       success(savedMessage);
     };
     if (editingQuizId)
-      update.mutate({ id: editingQuizId, input }, { onSuccess: finishSave });
-    else create.mutate(input, { onSuccess: finishSave });
+      update.mutate({ id: editingQuizId, input }, {
+        onSuccess: finishSave,
+        onError: (error) => notifyError(getApiErrorMessage(error, `Draft kuis ${quizForm.title.trim()} belum dapat diperbarui. Periksa course, materi, soal, pilihan jawaban, kunci, dan total poin.`)),
+      });
+    else create.mutate(input, {
+      onSuccess: finishSave,
+      onError: (error) => notifyError(getApiErrorMessage(error, `Kuis ${quizForm.title.trim()} belum dapat dibuat. Periksa course, materi, soal, pilihan jawaban, kunci, dan total poin.`)),
+    });
   }
   async function appendWorkbookQuestions(importedQuestions: PracticeQuestionInput[]) {
     setFormError("");
@@ -309,10 +316,11 @@ function PracticeWorkspaceContent({ mode }: { mode: "teacher" | "student" }) {
         setFormError("");
         setFormOpen(true);
       },
-      onError: () =>
-        setFormError(
-          "Draft kuis belum dapat dibuka. Coba muat ulang daftar kuis.",
-        ),
+      onError: (error) => {
+        const message = getApiErrorMessage(error, "Draft kuis belum dapat dibuka. Coba muat ulang daftar kuis.");
+        setFormError(message);
+        notifyError(message);
+      },
     });
   }
   function openNewQuiz() {
@@ -366,6 +374,7 @@ function PracticeWorkspaceContent({ mode }: { mode: "teacher" | "student" }) {
     setPracticeDraftMessage("");
     start.mutate(quiz.id, {
       onSuccess: (result) => {
+        success(`Latihan “${quiz.title}” berhasil dimulai.`);
         const answerKey = practiceAnswerDraftKey(user?.id, quiz, result.id);
         if (result.status === "submitted") {
           removeSessionDraft(answerKey);
@@ -397,6 +406,7 @@ function PracticeWorkspaceContent({ mode }: { mode: "teacher" | "student" }) {
         );
         setAttempt(result);
       },
+      onError: (error) => notifyError(getApiErrorMessage(error, `Latihan “${quiz.title}” belum dapat dimulai. Periksa jumlah percobaan yang tersisa dan status kuis.`)),
     });
   }
 
@@ -431,6 +441,7 @@ function PracticeWorkspaceContent({ mode }: { mode: "teacher" | "student" }) {
       },
       {
         onSuccess: (result) => {
+          success(`Jawaban latihan “${selectedQuiz?.title ?? "ini"}” berhasil dikirim.`);
           if (selectedQuiz) {
             removeSessionDraft(
               practiceAnswerDraftKey(user?.id, selectedQuiz, attempt.id),
@@ -439,6 +450,7 @@ function PracticeWorkspaceContent({ mode }: { mode: "teacher" | "student" }) {
           setPracticeDraftMessage("");
           setAttempt(result);
         },
+        onError: (error) => notifyError(getApiErrorMessage(error, `Jawaban latihan “${selectedQuiz?.title ?? "ini"}” belum dapat dikirim. Jawaban sementara tetap tersimpan; periksa status percobaan lalu coba lagi.`)),
       },
     );
   }
@@ -948,7 +960,10 @@ function PracticeWorkspaceContent({ mode }: { mode: "teacher" | "student" }) {
                         </Button>
                         <Button
                           size="compact"
-                          onClick={() => publish.mutate(quiz.id)}
+                          onClick={() => publish.mutate(quiz.id, {
+                            onSuccess: () => success(`Kuis “${quiz.title}” berhasil dipublikasikan.`),
+                            onError: (error) => notifyError(getApiErrorMessage(error, `Kuis “${quiz.title}” belum dapat dipublikasikan. Periksa course dan kelengkapan soal serta kunci jawabannya.`)),
+                          })}
                           disabled={publish.isPending}
                         >
                           <Send size={15} aria-hidden="true" /> Publikasikan

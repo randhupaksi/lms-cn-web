@@ -1,10 +1,18 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import axios from "axios";
-import { Download, FileSpreadsheet, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { DataTable, DataTableShell } from "@/components/ui/data-table";
-import { FormDialog } from "@/components/ui/form-dialog";
+import {
+  WorkbookErrorLog,
+  WorkbookFileField,
+  WorkbookImportDialog,
+  workbookIssuesFromError,
+  workbookIssuesFromRows,
+  validateXlsxFile,
+  type WorkbookIssue,
+} from "@/components/ui/workbook-import";
 import { RadixSelectField } from "@/components/ui/radix-select";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/data-state";
@@ -16,7 +24,7 @@ import type {
   QuestionWorkbookImportSummary,
   QuestionWorkbookPreview,
 } from "@/services/questions.service";
-import { downloadQuestionWorkbookTemplate } from "@/services/questions.service";
+import { useToast } from "@/providers/toast-provider";
 
 type CourseOption = { value: string; label: string };
 type Candidate = {
@@ -26,8 +34,6 @@ type Candidate = {
   preview: QuestionWorkbookPreview;
 };
 
-const maxWorkbookBytes = 5 * 1024 * 1024;
-
 function errorMessage(error: unknown, fallback: string) {
   if (!axios.isAxiosError(error)) return fallback;
   const data = error.response?.data as
@@ -36,10 +42,6 @@ function errorMessage(error: unknown, fallback: string) {
   if (typeof data?.message === "string") return data.message;
   if (typeof data?.error?.message === "string") return data.error.message;
   return fallback;
-}
-
-function formatSize(bytes: number) {
-  return `${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(bytes / 1024)} KB`;
 }
 
 export function QuestionWorkbookPanel({
@@ -59,7 +61,7 @@ export function QuestionWorkbookPanel({
   onImported: (courseId: string) => void;
   onClose: () => void;
 }) {
-  const fileInput = useRef<HTMLInputElement>(null);
+  const { success: notifySuccess, error: notifyError } = useToast();
   const [courseId, setCourseId] = useState(fixedCourse?.value ?? "");
   const [file, setFile] = useState<File>();
   const [candidate, setCandidate] = useState<Candidate | null>(null);
@@ -68,7 +70,7 @@ export function QuestionWorkbookPanel({
     summary: QuestionWorkbookImportSummary;
   } | null>(null);
   const [error, setError] = useState("");
-  const [templateLoading, setTemplateLoading] = useState(false);
+  const [issues, setIssues] = useState<WorkbookIssue[]>([]);
   const previewMutation = usePreviewQuestionWorkbook();
   const importMutation = useImportQuestionWorkbook();
   const busy = previewMutation.isPending || importMutation.isPending;
@@ -77,6 +79,7 @@ export function QuestionWorkbookPanel({
     setCandidate(null);
     setSaved(null);
     setError("");
+    setIssues([]);
     previewMutation.reset();
     importMutation.reset();
   }
@@ -86,25 +89,14 @@ export function QuestionWorkbookPanel({
     clearCandidate();
   }
 
-  function chooseFile(nextFile?: File) {
-    setFile(nextFile);
+  function chooseFile(nextFile?: File, fieldError = "") {
+    setFile(fieldError ? undefined : nextFile);
     clearCandidate();
-    if (nextFile && !nextFile.name.toLowerCase().endsWith(".xlsx")) {
-      setError("Pilih file Excel berformat .xlsx.");
-    } else if (nextFile && nextFile.size > maxWorkbookBytes) {
-      setError("Ukuran workbook maksimal 5 MiB.");
-    }
-  }
-
-  async function downloadTemplate() {
-    setError("");
-    setTemplateLoading(true);
-    try {
-      await downloadQuestionWorkbookTemplate();
-    } catch (downloadError) {
-      setError(errorMessage(downloadError, "Template belum dapat diunduh. Coba lagi."));
-    } finally {
-      setTemplateLoading(false);
+    const validationError = fieldError || (nextFile ? validateXlsxFile(nextFile) : "");
+    if (validationError) {
+      setFile(undefined);
+      setError(validationError);
+      notifyError(validationError);
     }
   }
 
@@ -112,13 +104,18 @@ export function QuestionWorkbookPanel({
     event.preventDefault();
     setError("");
     if (!courseId || !file) {
-      setError("Pilih course dan file workbook terlebih dahulu.");
+      const message = "Pilih course dan file workbook terlebih dahulu.";
+      setError(message);
+      notifyError(message);
       return;
     }
-    if (!file.name.toLowerCase().endsWith(".xlsx") || file.size > maxWorkbookBytes) {
-      setError("Pilih file .xlsx yang berukuran maksimal 5 MiB.");
+    const validationError = validateXlsxFile(file);
+    if (validationError) {
+      setError(validationError);
+      notifyError(validationError);
       return;
     }
+    setIssues([]);
     previewMutation.mutate(
       { courseId, file },
       {
@@ -129,9 +126,18 @@ export function QuestionWorkbookPanel({
             idempotencyKey: crypto.randomUUID(),
             preview,
           });
+          if (preview.invalid > 0) {
+            notifyError(`${preview.invalid} baris workbook soal perlu diperbaiki sebelum impor.`);
+          } else {
+            notifySuccess(`${preview.valid} soal lolos pemeriksaan workbook.`);
+          }
         },
-        onError: (previewError) =>
-          setError(errorMessage(previewError, "Workbook belum dapat diperiksa. Coba lagi.")),
+        onError: (previewError) => {
+          const message = errorMessage(previewError, "Workbook soal belum dapat diperiksa. Coba lagi.");
+          setError(message);
+          setIssues(workbookIssuesFromError(previewError, message));
+          notifyError(message);
+        },
       },
     );
   }
@@ -140,10 +146,13 @@ export function QuestionWorkbookPanel({
     if (!candidate || !candidate.preview.importable || busy) return;
     if (candidate.courseId !== courseId || candidate.file !== file) {
       clearCandidate();
-      setError("Course atau file berubah. Periksa workbook kembali sebelum mengimpor.");
+      const message = "Course atau file berubah. Periksa workbook kembali sebelum mengimpor.";
+      setError(message);
+      notifyError(message);
       return;
     }
     setError("");
+    setIssues([]);
     importMutation.mutate(
       {
         courseId: candidate.courseId,
@@ -153,39 +162,43 @@ export function QuestionWorkbookPanel({
       {
         onSuccess: (summary) => {
           setSaved({ fileName: candidate.file.name, summary });
+          notifySuccess(`${summary.questions} soal berhasil diimpor ke bank soal.`);
           onImported(candidate.courseId);
           setCandidate(null);
           setFile(undefined);
-          if (fileInput.current) fileInput.current.value = "";
         },
-        onError: (importError) =>
-          setError(errorMessage(importError, "Soal belum dapat diimpor. Periksa ulang workbook lalu coba lagi.")),
+        onError: (importError) => {
+          const message = errorMessage(importError, "Soal belum dapat diimpor. Periksa ulang workbook lalu coba lagi.");
+          setError(message);
+          setIssues(workbookIssuesFromError(importError, message));
+          notifyError(message);
+        },
       },
     );
   }
 
+  const rowIssues: WorkbookIssue[] = candidate
+    ? workbookIssuesFromRows(
+        candidate.preview.rows.flatMap((row) =>
+          row.issues.map((issue) => ({ row: row.excel_row, field: issue.field, message: issue.message })),
+        ),
+        "Soal",
+      )
+    : [];
+
   return (
-    <FormDialog
+    <WorkbookImportDialog
       id="question-workbook-import"
-      icon={FileSpreadsheet}
       eyebrow="Ujian · Excel"
       title="Impor soal Excel"
-      description="Periksa seluruh baris sebelum membuat soal untuk course ujian ini. Setelah impor, pilih soal pada susunan draft ujian."
+      description="Periksa seluruh baris sebelum membuat soal untuk course ujian ini. Setelah impor, pilih soal pada susunan draft ujian. Unduh template dari section Susunan soal."
       onClose={onClose}
       dismissible={!busy}
+      pending={busy}
       footer={
         <>
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() => void downloadTemplate()}
-            disabled={busy || templateLoading}
-          >
-            <Download size={16} aria-hidden="true" />
-            {templateLoading ? "Menyiapkan." : "Unduh template"}
-          </Button>
           <Button variant="secondary" type="button" onClick={onClose} disabled={busy}>
-            Tutup
+            Batal
           </Button>
           {candidate ? (
             <Button
@@ -202,9 +215,9 @@ export function QuestionWorkbookPanel({
             <Button
               type="submit"
               form="question-workbook-import-fields"
-              disabled={!courseId || !file || busy || templateLoading}
+              disabled={!courseId || !file || busy}
             >
-              {previewMutation.isPending ? "Memeriksa." : "Periksa workbook"}
+              {previewMutation.isPending ? "Memeriksa workbook…" : "Periksa workbook"}
             </Button>
           )}
         </>
@@ -212,7 +225,7 @@ export function QuestionWorkbookPanel({
     >
       <div className="space-y-5">
         <ol className="grid gap-3 rounded-md border border-border bg-card-soft p-4 text-sm sm:grid-cols-3">
-          <li><span className="font-semibold text-primary">1.</span> Unduh template dan petunjuk.</li>
+          <li><span className="font-semibold text-primary">1.</span> Gunakan template XLSX pada section Susunan soal.</li>
           <li><span className="font-semibold text-primary">2.</span> {fixedCourse ? "Pilih file .xlsx." : "Pilih course dan cek file .xlsx."}</li>
           <li><span className="font-semibold text-primary">3.</span> Tinjau hasil lalu konfirmasi impor.</li>
         </ol>
@@ -246,26 +259,19 @@ export function QuestionWorkbookPanel({
               />
             </label>
           )}
-          <label className="field-label">
-            Workbook (.xlsx)
-            <input
-              ref={fileInput}
-              className="field-input"
-              type="file"
-              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              disabled={busy}
-              onChange={(event) => chooseFile(event.currentTarget.files?.[0])}
-            />
-          </label>
         </form>
 
+        <WorkbookFileField
+          id="question-workbook-file"
+          label="Workbook (.xlsx)"
+          file={file}
+          error={error}
+          disabled={busy}
+          onFileChange={chooseFile}
+        />
+
         {!fixedCourse && courseError ? <ErrorState label="Daftar course belum dapat dimuat." onRetry={onRetryCourses} /> : null}
-        {file ? (
-          <p className="text-sm text-muted" role="status">
-            File dipilih: <span className="font-semibold text-foreground">{file.name}</span> · {formatSize(file.size)}
-          </p>
-        ) : null}
-        {error ? <p className="rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{error}</p> : null}
+        <WorkbookErrorLog issues={issues} />
         {saved ? (
           <div className="rounded-md border border-success/30 bg-success-soft px-4 py-3 text-sm" role="status">
             <p className="font-semibold text-success">Impor selesai: {saved.summary.questions} soal siap dipilih.</p>
@@ -309,22 +315,17 @@ export function QuestionWorkbookPanel({
                         {row.explanation ? <p className="mt-1 text-xs text-muted">Pembahasan: {row.explanation}</p> : null}
                       </td>
                       <td>{row.answer_key || "—"} / {row.points || "—"}</td>
-                      <td>
-                        {row.valid ? <span className="font-semibold text-success">Valid</span> : (
-                          <ul className="space-y-1 text-sm text-danger">
-                            {row.issues.map((issue, index) => <li key={`${issue.field}-${index}`}><strong>{issue.field}:</strong> {issue.message}</li>)}
-                          </ul>
-                        )}
-                      </td>
+                      <td>{row.valid ? <span className="font-semibold text-success">Valid</span> : <span className="font-semibold text-danger">Perlu diperbaiki</span>}</td>
                     </tr>
                   ))}
                 </tbody>
               </DataTable>
             </DataTableShell>
+            <WorkbookErrorLog issues={rowIssues} title="Kesalahan per baris" />
             {!candidate.preview.importable ? <p className="text-sm text-muted">Tidak ada soal yang disimpan. Ganti file setelah semua baris diperbaiki, lalu periksa kembali.</p> : null}
           </section>
         ) : null}
       </div>
-    </FormDialog>
+    </WorkbookImportDialog>
   );
 }

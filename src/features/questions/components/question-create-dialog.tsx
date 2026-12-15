@@ -8,6 +8,7 @@ import { AsyncFeedback } from "@/components/async-feedback";
 import { Button } from "@/components/ui/button";
 import { useSaveQuestion } from "@/features/questions/use-questions";
 import type { Question } from "@/types/lms";
+import { getApiErrorMessage } from "@/lib/api-error";
 
 const emptyOptions = () =>
   Array.from({ length: 4 }, (_, index) => ({
@@ -26,7 +27,7 @@ export function QuestionCreateDialog({
   onClose: () => void;
   onCreated: (question: Question) => void;
 }) {
-  const { success: notifySuccess } = useToast();
+  const { success: notifySuccess, error: notifyError } = useToast();
   const save = useSaveQuestion();
   const [stem, setStem] = useState("");
   const [explanation, setExplanation] = useState("");
@@ -58,6 +59,7 @@ export function QuestionCreateDialog({
           notifySuccess("Soal berhasil dibuat.");
           onCreated(question);
         },
+        onError: (error) => notifyError(getApiErrorMessage(error, `Soal untuk ${courseName} belum dapat dibuat. Periksa pertanyaan, pilihan jawaban, kunci, dan skor.`)),
       },
     );
   }

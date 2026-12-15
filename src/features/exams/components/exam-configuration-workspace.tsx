@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileSpreadsheet, Plus, Settings2 } from "lucide-react";
+import { Plus, Settings2 } from "lucide-react";
 import { MetricGrid } from "@/components/metric-grid";
 import { AsyncFeedback } from "@/components/async-feedback";
 import { EmptyState, ErrorState } from "@/components/data-state";
@@ -15,6 +15,10 @@ import { useConfigureExam, useExam } from "@/features/exams/use-exams";
 import { QuestionCreateDialog, QuestionWorkbookPanel, useQuestions } from "@/features/questions";
 import type { Question } from "@/types/lms";
 import { usePageBreadcrumbTitle } from "@/components/app-shell";
+import { useToast } from "@/providers/toast-provider";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { WorkbookActionButtons } from "@/components/ui/workbook-import";
+import { downloadQuestionWorkbookTemplate } from "@/services/questions.service";
 import {
   ExamConfigurationSkeleton,
   MemberListSkeleton,
@@ -22,6 +26,7 @@ import {
 } from "@/components/ui/skeleton-patterns";
 
 export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
+  const { success: notifySuccess, error: notifyError } = useToast();
   const exam = useExam(examId);
   usePageBreadcrumbTitle(exam.data?.title);
   const configuration = useConfigureExam(examId);
@@ -30,6 +35,7 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
   const [questionPageSize, setQuestionPageSize] = useState(25);
   const [questionCreateOpen, setQuestionCreateOpen] = useState(false);
   const [questionWorkbookOpen, setQuestionWorkbookOpen] = useState(false);
+  const [questionTemplatePending, setQuestionTemplatePending] = useState(false);
   const [createdQuestion, setCreatedQuestion] = useState<Question | null>(null);
   const [questionAttachFailed, setQuestionAttachFailed] = useState(false);
   const [participantSearch, setParticipantSearch] = useState("");
@@ -42,6 +48,7 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
     per_page: questionPageSize,
   }, Boolean(exam.data?.course_id));
   const members = useCourseMembers(exam.data?.course_id ?? "");
+
   const [questionChanges, setQuestionChanges] = useState<Record<
     string,
     number
@@ -95,8 +102,14 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
         points,
       })),
       {
-        onSuccess: () => setQuestionAttachFailed(false),
-        onError: () => setQuestionAttachFailed(true),
+        onSuccess: () => {
+          setQuestionAttachFailed(false);
+          notifySuccess(`Soal berhasil ditambahkan ke susunan ujian ${exam.data?.title ?? "ini"}.`);
+        },
+        onError: (error) => {
+          setQuestionAttachFailed(true);
+          notifyError(getApiErrorMessage(error, `Soal baru belum dapat ditambahkan ke ujian ${exam.data?.title ?? "ini"}. Soal tetap tersedia di daftar agar bisa dipilih lagi.`));
+        },
       },
     );
   }
@@ -112,6 +125,18 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
   }
 
   const editable = exam.data.status === "draft";
+  async function downloadQuestionTemplate() {
+    if (questionTemplatePending || !editable) return;
+    setQuestionTemplatePending(true);
+    try {
+      await downloadQuestionWorkbookTemplate();
+      notifySuccess("Template soal ujian berhasil diunduh.");
+    } catch (error) {
+      notifyError(getApiErrorMessage(error, "Template soal ujian belum dapat diunduh."));
+    } finally {
+      setQuestionTemplatePending(false);
+    }
+  }
   return (
     <RoleBoundary allow={["teacher", "curriculum"]}>
       <div className="space-y-8">
@@ -172,17 +197,18 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
               >
                 <Plus size={17} aria-hidden="true" /> Buat soal untuk ujian
               </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                aria-haspopup="dialog"
-                aria-expanded={questionWorkbookOpen}
-                aria-controls={questionWorkbookOpen ? "question-workbook-import" : undefined}
-                onClick={() => setQuestionWorkbookOpen(true)}
-                disabled={!editable || configuration.questions.isPending}
-              >
-                <FileSpreadsheet size={17} aria-hidden="true" /> Impor soal Excel
-              </Button>
+              <WorkbookActionButtons
+                onTemplate={() => void downloadQuestionTemplate()}
+                onImport={() => setQuestionWorkbookOpen(true)}
+                templatePending={questionTemplatePending}
+                templateDisabled={!editable || configuration.questions.isPending}
+                importDisabled={!editable || configuration.questions.isPending}
+                importButtonProps={{
+                  "aria-haspopup": "dialog",
+                  "aria-expanded": questionWorkbookOpen,
+                  "aria-controls": questionWorkbookOpen ? "question-workbook-import" : undefined,
+                }}
+              />
             </div>
             <label className="field-label mt-4">
               Cari soal
@@ -246,22 +272,24 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
                     </span>
                   </label>
                   {question.id in questionSelection ? (
-                    <input
-                      aria-label={`Poin untuk soal: ${question.stem}`}
-                      className="field-input w-20"
-                      type="number"
-                      disabled={!editable || configuration.questions.isPending}
-                      min={0.1}
-                      step={0.1}
-                      value={questionSelection[question.id]}
-                      onChange={(event) =>
-                        setQuestionChanges({
-                          ...questionSelection,
-                          [question.id]: Number(event.target.value),
-                        })
-                      }
-                      placeholder={`Default ${question.default_points}`}
-                    />
+                    <div className="w-20 shrink-0">
+                      <input
+                        aria-label={`Poin untuk soal: ${question.stem}`}
+                        className="field-input"
+                        type="number"
+                        disabled={!editable || configuration.questions.isPending}
+                        min={0.1}
+                        step={0.1}
+                        value={questionSelection[question.id]}
+                        onChange={(event) =>
+                          setQuestionChanges({
+                            ...questionSelection,
+                            [question.id]: Number(event.target.value),
+                          })
+                        }
+                        placeholder={`Default ${question.default_points}`}
+                      />
+                    </div>
                   ) : null}
                 </div>
               ))}
@@ -283,10 +311,14 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
               className="mt-5"
               onClick={() => {
                 setQuestionAttachFailed(false);
-                configuration.questions.mutate(
+        configuration.questions.mutate(
                   Object.entries(questionSelection).map(
                     ([question_id, points]) => ({ question_id, points }),
                   ),
+          {
+            onSuccess: () => notifySuccess(`Susunan soal ujian ${exam.data?.title ?? "ini"} berhasil disimpan.`),
+            onError: (error) => notifyError(getApiErrorMessage(error, `Susunan soal untuk ujian ${exam.data?.title ?? "ini"} belum dapat disimpan. Periksa pilihan soal dan poinnya.`)),
+          },
                 );
               }}
               disabled={
@@ -389,7 +421,10 @@ export function ExamConfigurationWorkspace({ examId }: { examId: string }) {
             <Button
               className="mt-5"
               onClick={() =>
-                configuration.participants.mutate(participantSelection)
+                configuration.participants.mutate(participantSelection, {
+                  onSuccess: () => notifySuccess(`Peserta ujian ${exam.data?.title ?? "ini"} berhasil diperbarui.`),
+                  onError: (error) => notifyError(getApiErrorMessage(error, `Daftar peserta ujian ${exam.data.title} belum dapat disimpan. Pastikan siswa yang dipilih masih terdaftar di course.`)),
+                })
               }
               disabled={
                 !editable ||
