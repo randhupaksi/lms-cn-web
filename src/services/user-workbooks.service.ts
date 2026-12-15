@@ -14,13 +14,17 @@ export type UserWorkbookPreview = {
   valid: boolean;
   total_rows: number;
   valid_rows: number;
-  rows: Array<{
+  academic_year_name?: string;
+  rows?: Array<{
     row: number;
     full_name: string;
+    nis: string;
+    nisn: string;
     identifier: string;
     role: string;
-  }>;
-  errors: UserWorkbookRowError[];
+    class_name: string;
+  }> | null;
+  errors?: UserWorkbookRowError[] | null;
 };
 
 export type UserWorkbookImportSummary = {
@@ -29,9 +33,9 @@ export type UserWorkbookImportSummary = {
   errors: UserWorkbookRowError[];
 };
 
-export async function downloadUserWorkbookTemplate(scope: UserWorkbookScope) {
+export async function downloadUserWorkbookTemplate(scope: UserWorkbookScope, academicYearId: string) {
   const { data } = await apiClient.get<Blob>("/users/import/template", {
-    params: { scope },
+    params: { scope, academic_year_id: academicYearId },
     responseType: "blob",
   });
   downloadBlob(data, "citra-negara-users-template.xlsx");
@@ -39,10 +43,10 @@ export async function downloadUserWorkbookTemplate(scope: UserWorkbookScope) {
 
 export async function exportUsersWorkbook(
   scope: UserWorkbookScope,
-  filters: { search?: string; role?: string } = {},
+  filters: { search?: string; role?: string; academicYearId: string },
 ) {
   const { data } = await apiClient.get<Blob>("/users/export", {
-    params: { scope, search: filters.search || undefined, role: filters.role || undefined },
+    params: { scope, search: filters.search || undefined, role: filters.role || undefined, academic_year_id: filters.academicYearId },
     responseType: "blob",
   });
   downloadBlob(data, "citra-negara-users-export.xlsx");
@@ -58,13 +62,14 @@ const uploadOptions = {
 export async function previewUsersWorkbook(
   scope: UserWorkbookScope,
   file: File,
+  academicYearId: string,
 ) {
   const body = new FormData();
   body.append("file", file);
   const { data } = await apiClient.post<ApiEnvelope<UserWorkbookPreview>>(
     "/users/import/preview",
     body,
-    { ...uploadOptions, params: { scope } },
+    { ...uploadOptions, params: { scope, academic_year_id: academicYearId } },
   );
   return data.data;
 }
@@ -72,13 +77,14 @@ export async function previewUsersWorkbook(
 export async function importUsersWorkbook(
   scope: UserWorkbookScope,
   file: File,
+  academicYearId: string,
 ) {
   const body = new FormData();
   body.append("file", file);
   const { data } = await apiClient.post<ApiEnvelope<UserWorkbookImportSummary>>(
     "/users/import",
     body,
-    { ...uploadOptions, params: { scope } },
+    { ...uploadOptions, params: { scope, academic_year_id: academicYearId } },
   );
   return data.data;
 }

@@ -10,8 +10,9 @@ import { ErrorState } from "@/components/data-state";
 import { SessionRowsSkeleton } from "@/components/ui/skeleton-patterns";
 import { useAuth } from "@/providers/auth-provider";
 import { useToast } from "@/providers/toast-provider";
-import { useClassGroups } from "@/features/academics/use-academics";
-import { ClassGroupPicker } from "./class-group-picker";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { useClassGroups, useClassMajors } from "@/features/academics/use-academics";
+import { StudentClassPlacementFields } from "./student-class-placement-fields";
 import {
   useCreateUser,
   useUpdateManagedUser,
@@ -76,30 +77,22 @@ export function CreateManagedUser({
   onCreated: () => void;
 }) {
   const mutation = useCreateUser();
-  const { success: notifySuccess } = useToast();
+  const { success: notifySuccess, error: notifyError } = useToast();
   const actorRole = useAuth().user?.role;
   const availableRoles = createRolesFor(actorRole);
   const canManageClassAssignment = actorRole === "admin" || actorRole === "superadmin";
   const classGroups = useClassGroups(canManageClassAssignment);
+  const majors = useClassMajors(canManageClassAssignment);
   const [form, setForm] = useState({
     identifier: "",
+    nis: "",
+    nisn: "",
     full_name: "",
     role: (actorRole === "admin" ? "teacher" : "admin") as CreateUserRole,
     temporary_password: "",
     class_group_id: "",
+    major_id: "",
   });
-  const identifierLabel =
-    form.role === "student"
-      ? "Username siswa"
-      : form.role === "teacher" || form.role === "curriculum"
-        ? "NIP atau username"
-        : "Username";
-  const identifierPlaceholder =
-    form.role === "student"
-      ? "Masukkan username siswa"
-      : form.role === "teacher" || form.role === "curriculum"
-        ? "Masukkan NIP guru"
-        : "Masukkan username akun";
   const description =
     actorRole === "superadmin"
       ? "Buat Guru, Siswa, Kurikulum, Kepala Sekolah, atau Admin. Password sementara wajib diganti saat login pertama."
@@ -107,19 +100,24 @@ export function CreateManagedUser({
   const classGroupError = axios.isAxiosError<ApiErrorPayload>(mutation.error)
     ? mutation.error.response?.data?.errors?.class_group_id?.[0]
     : undefined;
+  const majorError = axios.isAxiosError<ApiErrorPayload>(mutation.error)
+    ? mutation.error.response?.data?.errors?.major_id?.[0]
+    : undefined;
   function submit(e: FormEvent) {
     e.preventDefault();
-    const { class_group_id, ...user } = form;
+    const { class_group_id, major_id, identifier, nis, nisn, ...user } = form;
     mutation.mutate({
       ...user,
+      ...(form.role === "student" ? { nis, nisn } : { identifier }),
       ...(canManageClassAssignment && form.role === "student" && class_group_id
-        ? { class_group_id }
+        ? { class_group_id, ...(major_id ? { major_id } : {}) }
         : {}),
     }, {
       onSuccess: () => {
         notifySuccess("Akun sekolah berhasil dibuat.");
         onCreated();
       },
+      onError: (error) => notifyError(getApiErrorMessage(error, `Akun ${form.full_name.trim() || createRoleLabels[form.role]} belum dapat dibuat. Periksa identitas dan penempatan kelas jika akun ini siswa.`)),
     });
   }
   return (
@@ -162,18 +160,31 @@ export function CreateManagedUser({
             onChange={(e) => setForm({ ...form, full_name: e.target.value })}
           />
         </label>
-        <label className="field-label">
-          {identifierLabel}
-          <input
-            className="field-input"
-            value={form.identifier}
-            placeholder={identifierPlaceholder}
-            minLength={3}
-            maxLength={64}
-            required
-            onChange={(e) => setForm({ ...form, identifier: e.target.value })}
-          />
-        </label>
+        {form.role === "student" ? (
+          <>
+            <label className="field-label">
+              NIS
+              <input className="field-input" value={form.nis} maxLength={10} placeholder="Maksimal 10 karakter" required onChange={(e) => setForm({ ...form, nis: e.target.value })} />
+            </label>
+            <label className="field-label">
+              NISN
+              <input className="field-input" value={form.nisn} maxLength={10} placeholder="Maksimal 10 karakter" required onChange={(e) => setForm({ ...form, nisn: e.target.value })} />
+            </label>
+          </>
+        ) : (
+          <label className="field-label">
+            {form.role === "teacher" || form.role === "curriculum" ? "NIP atau username" : "Username"}
+            <input
+              className="field-input"
+              value={form.identifier}
+              placeholder={form.role === "teacher" || form.role === "curriculum" ? "Masukkan NIP guru" : "Masukkan username akun"}
+              minLength={3}
+              maxLength={64}
+              required
+              onChange={(e) => setForm({ ...form, identifier: e.target.value })}
+            />
+          </label>
+        )}
         <label className="field-label">
           Peran
           <RadixSelectField
@@ -183,7 +194,11 @@ export function CreateManagedUser({
               setForm((current) => ({
                 ...current,
                 role: value as typeof current.role,
+                identifier: value === "student" ? "" : current.identifier,
+                nis: value === "student" ? current.nis : "",
+                nisn: value === "student" ? current.nisn : "",
                 class_group_id: value === "student" ? current.class_group_id : "",
+                major_id: value === "student" ? current.major_id : "",
               }))
             }
             options={availableRoles.map((role) => ({
@@ -193,19 +208,22 @@ export function CreateManagedUser({
           />
         </label>
         {canManageClassAssignment && form.role === "student" ? (
-          <div className="min-w-0">
-            <ClassGroupPicker
-              value={form.class_group_id}
-              classGroups={classGroups.data ?? []}
-              onChange={(class_group_id) =>
-                setForm((current) => ({ ...current, class_group_id }))
-              }
-              loading={classGroups.isLoading}
-              loadError={classGroups.isError}
-              onRetry={() => void classGroups.refetch()}
-              fieldError={classGroupError}
-            />
-          </div>
+          <StudentClassPlacementFields
+            majorId={form.major_id}
+            classGroupId={form.class_group_id}
+            majors={majors.data ?? []}
+            classGroups={classGroups.data ?? []}
+            onMajorChange={(major_id) => setForm((current) => ({ ...current, major_id }))}
+            onClassGroupChange={(class_group_id) => setForm((current) => ({ ...current, class_group_id }))}
+            majorLoading={majors.isLoading}
+            majorLoadError={majors.isError}
+            classGroupsLoading={classGroups.isLoading}
+            classGroupsLoadError={classGroups.isError}
+            onRetryMajors={() => void majors.refetch()}
+            onRetryClassGroups={() => void classGroups.refetch()}
+            majorFieldError={majorError}
+            classGroupFieldError={classGroupError}
+          />
         ) : null}
         <label className="field-label">
           Kata sandi sementara
@@ -242,28 +260,43 @@ export function UserInspector({
   user: User;
   showSessions?: boolean;
 }) {
+  const { success: notifySuccess, error: notifyError } = useToast();
   const [name, setName] = useState(user.full_name);
   const [identifier, setIdentifier] = useState(user.identifier);
+  const [nis, setNis] = useState(user.nis ?? "");
+  const [nisn, setNisn] = useState(user.nisn ?? "");
   const [classGroupID, setClassGroupID] = useState(user.assigned_class_group_id ?? "");
+  const [majorID, setMajorID] = useState("");
   const actorRole = useAuth().user?.role;
   const canManageClassAssignment = actorRole === "admin" || actorRole === "superadmin";
   const classGroups = useClassGroups(canManageClassAssignment);
+  const majors = useClassMajors(canManageClassAssignment);
+  const selectedClassGroup = (classGroups.data ?? []).find(
+    (classGroup) => classGroup.id === classGroupID,
+  );
+  const currentMajorID = majorID || selectedClassGroup?.major_id || "";
   const update = useUpdateManagedUser();
   const sessions = useUserSessions(user.id, showSessions);
   const classGroupError = axios.isAxiosError<ApiErrorPayload>(update.error)
     ? update.error.response?.data?.errors?.class_group_id?.[0]
     : undefined;
+  const majorError = axios.isAxiosError<ApiErrorPayload>(update.error)
+    ? update.error.response?.data?.errors?.major_id?.[0]
+    : undefined;
   function submit(e: FormEvent) {
     e.preventDefault();
     update.mutate({
       id: user.id,
-      identifier,
       full_name: name,
+      ...(user.role === "student" ? { nis, nisn } : { identifier }),
       ...(canManageClassAssignment &&
       user.role === "student" &&
       classGroupID !== (user.assigned_class_group_id ?? "")
-        ? { class_group_id: classGroupID }
+        ? { class_group_id: classGroupID, ...(currentMajorID ? { major_id: currentMajorID } : {}) }
         : {}),
+    }, {
+      onSuccess: () => notifySuccess(`Data ${labels[user.role].toLocaleLowerCase()} ${name.trim()} berhasil diperbarui.`),
+      onError: (error) => notifyError(getApiErrorMessage(error, `Data akun ${name.trim() || user.full_name} belum dapat diperbarui. Periksa nama, identitas, dan penempatan kelas siswa.`)),
     });
   }
   return (
@@ -287,29 +320,49 @@ export function UserInspector({
             required
           />
         </label>
-        <label className="field-label">
-          Identitas masuk
-          <input
-            className="field-input"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="NIS, NIP, atau username"
-            minLength={3}
-            maxLength={64}
-            required
-          />
-        </label>
+        {user.role === "student" ? (
+          <>
+            <label className="field-label">
+              NIS
+              <input className="field-input" value={nis} onChange={(e) => setNis(e.target.value)} maxLength={10} required />
+            </label>
+            <label className="field-label">
+              NISN
+              <input className="field-input" value={nisn} onChange={(e) => setNisn(e.target.value)} maxLength={10} required />
+            </label>
+          </>
+        ) : (
+          <label className="field-label">
+            NIP atau username
+            <input
+              className="field-input"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="Masukkan NIP atau username"
+              minLength={3}
+              maxLength={64}
+              required
+            />
+          </label>
+        )}
         {canManageClassAssignment && user.role === "student" ? (
-          <ClassGroupPicker
-            value={classGroupID}
+          <StudentClassPlacementFields
+            majorId={currentMajorID}
+            classGroupId={classGroupID}
+            majors={majors.data ?? []}
             classGroups={classGroups.data ?? []}
-            onChange={setClassGroupID}
+            onMajorChange={setMajorID}
+            onClassGroupChange={setClassGroupID}
+            majorLoading={majors.isLoading}
+            majorLoadError={majors.isError}
+            classGroupsLoading={classGroups.isLoading}
+            classGroupsLoadError={classGroups.isError}
+            onRetryMajors={() => void majors.refetch()}
+            onRetryClassGroups={() => void classGroups.refetch()}
+            majorFieldError={majorError}
+            classGroupFieldError={classGroupError}
+            preserveCurrentInactiveMajor
             disabled={update.isPending}
-            loading={classGroups.isLoading}
-            loadError={classGroups.isError}
-            onRetry={() => void classGroups.refetch()}
-            clearable
-            fieldError={classGroupError}
           />
         ) : null}
         <Button type="submit" variant="secondary" disabled={update.isPending}>

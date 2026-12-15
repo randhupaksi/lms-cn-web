@@ -32,6 +32,8 @@ import { Pagination } from "@/components/ui/pagination";
 import { ProfileInitials } from "@/components/ui/profile-initials";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ErrorState } from "@/components/data-state";
+import { getApiErrorMessage } from "@/lib/api-error";
+import { useToast } from "@/providers/toast-provider";
 import { UserWorkbookActions } from "./user-workbook-actions";
 import {
   useChangeUserRole,
@@ -43,6 +45,7 @@ import {
 
 export function AccessWorkspace() {
   const [notice, setNotice] = useState("");
+  const { success: notifySuccess, error: notifyError } = useToast();
   const { user: actor } = useAuth();
   const isSuperadmin = actor?.role === "superadmin";
   const canViewClassGroups = isSuperadmin || actor?.role === "principal";
@@ -67,6 +70,8 @@ export function AccessWorkspace() {
     kind: "role" | "reset" | "toggle" | "revoke";
   } | null>(null);
   const [newRole, setNewRole] = useState<UserRole>("admin");
+  const [nis, setNis] = useState("");
+  const [nisn, setNisn] = useState("");
   const [reason, setReason] = useState("");
   const [password, setPassword] = useState("");
   const changeRole = useChangeUserRole();
@@ -80,6 +85,8 @@ export function AccessWorkspace() {
     mutations.forEach((m) => m.reset());
     setAction({ user, kind });
     setNewRole(user.role);
+    setNis(user.nis ?? "");
+    setNisn(user.nisn ?? "");
     setReason("");
     setPassword("");
   }
@@ -87,11 +94,22 @@ export function AccessWorkspace() {
     setAction(null);
     setPassword("");
     setReason("");
+    setNis("");
+    setNisn("");
   }
   function confirm() {
     if (!action) return;
     const options = {
       onSuccess: () => {
+        notifySuccess(
+          action.kind === "role"
+            ? `Peran akun ${action.user.full_name} berhasil diperbarui; sesi lama akun tujuan diakhiri.`
+            : action.kind === "reset"
+              ? `Kredensial ${action.user.full_name} berhasil direset.`
+              : action.kind === "revoke"
+                ? `Seluruh sesi ${action.user.full_name} berhasil diakhiri.`
+                : `Status akun ${action.user.full_name} berhasil diperbarui.`,
+        );
         setNotice(
           action.kind === "role"
             ? "Role diperbarui dan sesi lama akun tujuan diakhiri."
@@ -103,6 +121,16 @@ export function AccessWorkspace() {
         );
         close();
       },
+      onError: (error: unknown) => {
+        const fallback = action.kind === "role"
+          ? `Peran akun ${action.user.full_name} belum dapat diubah. Periksa alasan perubahan dan kata sandi Anda.`
+          : action.kind === "reset"
+            ? `Kata sandi sementara untuk ${action.user.full_name} belum dapat diatur ulang. Periksa ketentuan panjang kata sandi.`
+            : action.kind === "revoke"
+              ? `Sesi aktif ${action.user.full_name} belum dapat diakhiri. Muat ulang daftar sesi lalu coba lagi.`
+              : `Status akun ${action.user.full_name} belum dapat diubah. Akun dan sesi tetap seperti sebelumnya.`;
+        notifyError(getApiErrorMessage(error, fallback));
+      },
     };
     if (action.kind === "role")
       changeRole.mutate(
@@ -111,6 +139,7 @@ export function AccessWorkspace() {
           role: newRole,
           reason,
           current_password: password,
+          ...(newRole === "student" ? { nis, nisn } : {}),
         },
         options,
       );
@@ -130,7 +159,8 @@ export function AccessWorkspace() {
     action?.kind === "role"
       ? newRole === action.user.role ||
         reason.trim().length < 10 ||
-        password.length === 0
+        password.length === 0 ||
+        (newRole === "student" && (!nis.trim() || !nisn.trim()))
       : action?.kind === "reset"
         ? password.length < 8
         : false;
@@ -299,7 +329,9 @@ export function AccessWorkspace() {
                               {user.full_name}
                             </button>
                             <p className="text-xs text-muted mt-1">
-                              {user.identifier}
+                              {user.role === "student"
+                                ? `NIS ${user.nis || "belum diatur"} · NISN ${user.nisn || "belum diatur"}`
+                                : user.identifier}
                               {user.id === actor?.id ? " · Anda" : ""}
                             </p>
                           </div>
@@ -319,6 +351,7 @@ export function AccessWorkspace() {
                         <div className="table-actions">
                           <ActionButton
                             icon={Monitor}
+                            tone="success"
                             label={`Rincian ${user.full_name}`}
                             onClick={() =>
                               setInspected(
@@ -329,6 +362,7 @@ export function AccessWorkspace() {
                           {isSuperadmin && (
                             <ActionButton
                               icon={ShieldCheck}
+                              tone="info"
                               label={`Ubah peran ${user.full_name}`}
                               disabled={user.id === actor?.id}
                               onClick={() => open(user, "role")}
@@ -336,6 +370,7 @@ export function AccessWorkspace() {
                           )}
                           <ActionButton
                             icon={KeyRound}
+                            tone="warning"
                             label={`Reset kredensial ${user.full_name}`}
                             disabled={user.id === actor?.id}
                             onClick={() => open(user, "reset")}
@@ -345,6 +380,9 @@ export function AccessWorkspace() {
                               user.status === "active"
                                 ? UserRoundX
                                 : UserRoundCheck
+                            }
+                            tone={
+                              user.status === "active" ? "warning" : "success"
                             }
                             label={`${user.status === "active" ? "Nonaktifkan" : "Aktifkan"} ${user.full_name}`}
                             disabled={user.id === actor?.id}
@@ -467,6 +505,18 @@ export function AccessWorkspace() {
                 }))}
               />
             </label>
+            {newRole === "student" ? (
+              <>
+                <label className="field-label">
+                  NIS
+                  <input className="field-input" value={nis} maxLength={10} required onChange={(event) => setNis(event.target.value)} />
+                </label>
+                <label className="field-label">
+                  NISN
+                  <input className="field-input" value={nisn} maxLength={10} required onChange={(event) => setNisn(event.target.value)} />
+                </label>
+              </>
+            ) : null}
             <label className="field-label">
               Alasan perubahan
               <textarea

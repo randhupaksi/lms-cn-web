@@ -25,6 +25,8 @@ export type StudentClassGroup = {
 export type User = {
   id: string;
   identifier: string;
+  nis?: string | null;
+  nisn?: string | null;
   full_name: string;
   role: UserRole;
   status: UserStatus;

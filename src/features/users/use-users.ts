@@ -25,11 +25,14 @@ export function useUpdateUser() {
   return useMutation({
     mutationFn: (input: {
       id: string;
-      identifier: string;
-      full_name: string;
+      identifier?: string;
+      nis?: string;
+      nisn?: string;
+      full_name?: string;
       role?: Extract<UserRole, "teacher" | "student" | "admin" | "curriculum" | "principal">;
       new_password?: string;
       class_group_id?: string;
+      major_id?: string;
     }) => {
       const { id, ...body } = input;
       return service.updateUser(id, body);
@@ -58,10 +61,12 @@ export function usePreviewUserWorkbook() {
     mutationFn: ({
       scope,
       file,
+      academicYearId,
     }: {
       scope: workbookService.UserWorkbookScope;
       file: File;
-    }) => workbookService.previewUsersWorkbook(scope, file),
+      academicYearId: string;
+    }) => workbookService.previewUsersWorkbook(scope, file, academicYearId),
   });
 }
 
@@ -71,10 +76,12 @@ export function useImportUserWorkbook() {
     mutationFn: ({
       scope,
       file,
+      academicYearId,
     }: {
       scope: workbookService.UserWorkbookScope;
       file: File;
-    }) => workbookService.importUsersWorkbook(scope, file),
+      academicYearId: string;
+    }) => workbookService.importUsersWorkbook(scope, file, academicYearId),
     onSuccess: () =>
       Promise.all([
         client.invalidateQueries({ queryKey: userKeys.all }),
@@ -116,10 +123,13 @@ export const useRevokeUserSessions = () =>
   useGovernedUserMutation(service.revokeUserSessions);
 export const useUpdateManagedUser = () =>
   useGovernedUserMutation(
-    (input: { id: string; identifier: string; full_name: string; class_group_id?: string }) =>
+    (input: { id: string; identifier?: string; nis?: string; nisn?: string; full_name?: string; class_group_id?: string; major_id?: string }) =>
       service.updateUser(input.id, {
-        identifier: input.identifier,
-        full_name: input.full_name,
+        ...(input.identifier !== undefined ? { identifier: input.identifier } : {}),
+        ...(input.nis !== undefined ? { nis: input.nis } : {}),
+        ...(input.nisn !== undefined ? { nisn: input.nisn } : {}),
+        ...(input.full_name !== undefined ? { full_name: input.full_name } : {}),
         ...(input.class_group_id !== undefined ? { class_group_id: input.class_group_id } : {}),
+        ...(input.major_id !== undefined ? { major_id: input.major_id } : {}),
       }),
   );

@@ -3,13 +3,33 @@
 import type { ReactNode } from "react";
 import axios from "axios";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
-import { AuthProvider } from "@/providers/auth-provider";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { SchoolProvider } from "@/providers/school-provider";
 import { ToastProvider } from "@/providers/toast-provider";
 
 type AppProvidersProps = Readonly<{ children: ReactNode }>;
+
+function AuthenticatedPublicRouteRedirect() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, isLoading, sessionStatus } = useAuth();
+
+  useEffect(() => {
+    if (
+      !isLoading &&
+      user &&
+      sessionStatus === "authenticated" &&
+      (pathname === "/" || pathname === "/login")
+    ) {
+      router.replace("/dashboard");
+    }
+  }, [isLoading, pathname, router, sessionStatus, user]);
+
+  return null;
+}
 
 export function AppProviders({ children }: AppProvidersProps) {
   const [queryClient] = useState(
@@ -38,7 +58,10 @@ export function AppProviders({ children }: AppProvidersProps) {
       <Tooltip.Provider delay={300}>
         <ToastProvider>
           <SchoolProvider>
-            <AuthProvider>{children}</AuthProvider>
+            <AuthProvider>
+              <AuthenticatedPublicRouteRedirect />
+              {children}
+            </AuthProvider>
           </SchoolProvider>
         </ToastProvider>
       </Tooltip.Provider>

@@ -8,11 +8,14 @@ import type {
 } from "@/types/api";
 
 export type CreateUserInput = {
-  identifier: string;
+  identifier?: string;
+  nis?: string;
+  nisn?: string;
   full_name: string;
   role: Exclude<UserRole, "superadmin">;
   temporary_password: string;
   class_group_id?: string;
+  major_id?: string;
 };
 export async function listUsers(params?: {
   search?: string;
@@ -36,11 +39,14 @@ export async function updateUser(
   id: string,
   input: Partial<{
     identifier: string;
+    nis: string;
+    nisn: string;
     full_name: string;
     role: Extract<UserRole, "teacher" | "student" | "admin" | "curriculum" | "principal">;
     new_password: string;
     status: UserStatus;
     class_group_id: string;
+    major_id: string;
   }>,
 ) {
   const { data } = await apiClient.patch<ApiEnvelope<User>>(
@@ -59,6 +65,6 @@ export async function resetCredential(id: string, temporaryPassword: string) {
 }
 
 export type UserSession = {id:string;created_at:string;last_used_at:string;expires_at:string};
-export async function changeUserRole(input:{id:string;role:UserRole;reason:string;current_password:string}){const {id,...body}=input;await apiClient.patch(`/users/${id}/role`,body);}
+export async function changeUserRole(input:{id:string;role:UserRole;reason:string;current_password:string;nis?:string;nisn?:string}){const {id,...body}=input;await apiClient.patch(`/users/${id}/role`,body);}
 export async function listUserSessions(id:string){const {data}=await apiClient.get<ApiEnvelope<UserSession[]>>(`/users/${id}/sessions`);return data.data;}
 export async function revokeUserSessions(id:string){await apiClient.post(`/users/${id}/revoke-sessions`);}

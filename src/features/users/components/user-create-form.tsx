@@ -10,31 +10,35 @@ import { AsyncFeedback } from "@/components/async-feedback";
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { useToast } from "@/providers/toast-provider";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { useAuth } from "@/providers/auth-provider";
-import { useClassGroups } from "@/features/academics/use-academics";
-import { ClassGroupPicker } from "./class-group-picker";
+import { useClassGroups, useClassMajors } from "@/features/academics/use-academics";
+import { StudentClassPlacementFields } from "./student-class-placement-fields";
 
 type CreateRole = Extract<UserRole, "teacher" | "student" | "admin" | "curriculum" | "principal">;
 const initialForm = {
   identifier: "",
+  nis: "",
+  nisn: "",
   full_name: "",
   role: "student" as CreateRole,
   temporary_password: "",
   class_group_id: "",
+  major_id: "",
 };
 
 export function UserCreateForm({ onClose }: { onClose: () => void }) {
   const create = useCreateUser();
-  const { success: notifySuccess } = useToast();
+  const { success: notifySuccess, error: notifyError } = useToast();
   const actorRole = useAuth().user?.role;
   const canManageClass = actorRole === "admin" || actorRole === "superadmin";
   const classGroups = useClassGroups(canManageClass);
+  const majors = useClassMajors(canManageClass);
   const availableRoles: CreateRole[] =
     actorRole === "admin"
       ? ["student", "teacher", "admin", "curriculum", "principal"]
       : ["student", "teacher"];
   const [form, setForm] = useState(initialForm);
-  const identifierLabel = form.role === "student" ? "Username siswa" : "NIP atau username";
   const description =
     actorRole === "admin"
       ? "Daftarkan akun Guru, Siswa, Admin, Kurikulum, atau Kepala Sekolah. Password sementara wajib diganti saat masuk."
@@ -43,14 +47,19 @@ export function UserCreateForm({ onClose }: { onClose: () => void }) {
     axios.isAxiosError<ApiErrorPayload>(create.error)
       ? create.error.response?.data?.errors?.class_group_id?.[0]
       : undefined;
+  const majorError =
+    axios.isAxiosError<ApiErrorPayload>(create.error)
+      ? create.error.response?.data?.errors?.major_id?.[0]
+      : undefined;
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const { class_group_id, ...user } = form;
+    const { class_group_id, major_id, identifier, nis, nisn, ...user } = form;
     create.mutate({
       ...user,
+      ...(form.role === "student" ? { nis, nisn } : { identifier }),
       ...(canManageClass && form.role === "student" && class_group_id
-        ? { class_group_id }
+        ? { class_group_id, ...(major_id ? { major_id } : {}) }
         : {}),
     }, {
       onSuccess: () => {
@@ -58,6 +67,7 @@ export function UserCreateForm({ onClose }: { onClose: () => void }) {
         onClose();
         notifySuccess("Pengguna berhasil ditambahkan.");
       },
+      onError: (error) => notifyError(getApiErrorMessage(error, `Akun ${form.full_name.trim() || "baru"} belum dapat dibuat. Periksa identitas, password sementara, dan pilihan kelas siswa.`)),
     });
   }
 
@@ -88,18 +98,45 @@ export function UserCreateForm({ onClose }: { onClose: () => void }) {
         className="grid gap-4 md:grid-cols-2"
         onSubmit={submit}
       >
-        <label className="field-label">
-          {identifierLabel}
-          <input
-            className="field-input"
-            value={form.identifier}
-            placeholder={form.role === "student" ? "Masukkan username siswa" : "Masukkan NIP atau username"}
-            onChange={(event) =>
-              setForm({ ...form, identifier: event.target.value })
-            }
-            required
-          />
-        </label>
+        {form.role === "student" ? (
+          <>
+            <label className="field-label">
+              NIS
+              <input
+                className="field-input"
+                value={form.nis}
+                maxLength={10}
+                placeholder="Maksimal 10 karakter"
+                onChange={(event) => setForm({ ...form, nis: event.target.value })}
+                required
+              />
+            </label>
+            <label className="field-label">
+              NISN
+              <input
+                className="field-input"
+                value={form.nisn}
+                maxLength={10}
+                placeholder="Maksimal 10 karakter"
+                onChange={(event) => setForm({ ...form, nisn: event.target.value })}
+                required
+              />
+            </label>
+          </>
+        ) : (
+          <label className="field-label">
+            NIP atau username
+            <input
+              className="field-input"
+              value={form.identifier}
+              placeholder="Masukkan NIP atau username"
+              minLength={3}
+              maxLength={64}
+              onChange={(event) => setForm({ ...form, identifier: event.target.value })}
+              required
+            />
+          </label>
+        )}
         <label className="field-label">
           Nama lengkap
           <input
@@ -120,7 +157,11 @@ export function UserCreateForm({ onClose }: { onClose: () => void }) {
               setForm((current) => ({
                 ...current,
                 role: value as CreateRole,
+                identifier: value === "student" ? "" : current.identifier,
+                nis: value === "student" ? current.nis : "",
+                nisn: value === "student" ? current.nisn : "",
                 class_group_id: value === "student" ? current.class_group_id : "",
+                major_id: value === "student" ? current.major_id : "",
               }))
             }
             placeholder="Pilih peran akun"
@@ -140,18 +181,22 @@ export function UserCreateForm({ onClose }: { onClose: () => void }) {
           />
         </label>
         {canManageClass && form.role === "student" ? (
-          <div className="min-w-0">
-            <ClassGroupPicker
-              value={form.class_group_id}
-              classGroups={classGroups.data ?? []}
-              displayNameOnly
-              onChange={(class_group_id) => setForm((current) => ({ ...current, class_group_id }))}
-              loading={classGroups.isLoading}
-              loadError={classGroups.isError}
-              onRetry={() => void classGroups.refetch()}
-              fieldError={classGroupError}
-            />
-          </div>
+          <StudentClassPlacementFields
+            majorId={form.major_id}
+            classGroupId={form.class_group_id}
+            majors={majors.data ?? []}
+            classGroups={classGroups.data ?? []}
+            onMajorChange={(major_id) => setForm((current) => ({ ...current, major_id }))}
+            onClassGroupChange={(class_group_id) => setForm((current) => ({ ...current, class_group_id }))}
+            majorLoading={majors.isLoading}
+            majorLoadError={majors.isError}
+            classGroupsLoading={classGroups.isLoading}
+            classGroupsLoadError={classGroups.isError}
+            onRetryMajors={() => void majors.refetch()}
+            onRetryClassGroups={() => void classGroups.refetch()}
+            majorFieldError={majorError}
+            classGroupFieldError={classGroupError}
+          />
         ) : null}
         <label className="field-label">
           Kata sandi sementara

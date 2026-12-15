@@ -3,15 +3,26 @@
 import axios from "axios";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Upload } from "lucide-react";
+import { AlertCircle, CheckCircle2, Download, FileSpreadsheet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
+import {
+  WorkbookActionButtons,
+  WorkbookErrorLog,
+  WorkbookFileField,
+  WorkbookImportDialog,
+  workbookIssuesFromError,
+  workbookIssuesFromRows,
+  validateXlsxFile,
+  type WorkbookIssue,
+} from "@/components/ui/workbook-import";
 import { ProfileInitials } from "@/components/ui/profile-initials";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { RadixSelectField } from "@/components/ui/radix-select";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useAuth } from "@/providers/auth-provider";
 import { useToast } from "@/providers/toast-provider";
+import { useAcademicYears } from "@/features/academics/use-academics";
 import {
   useImportUserWorkbook,
   usePreviewUserWorkbook,
@@ -23,8 +34,6 @@ import {
   type UserWorkbookScope,
 } from "@/services/user-workbooks.service";
 import type { ApiErrorPayload } from "@/types/api";
-
-const maxWorkbookBytes = 5 * 1024 * 1024;
 
 type Props = {
   scope: UserWorkbookScope;
@@ -54,7 +63,10 @@ function commitRowErrors(error: unknown): UserWorkbookRowError[] {
     const labels: Record<string, string> = {
       full_name: "Nama lengkap",
       identifier: "Username",
+      nis: "NIS",
+      nisn: "NISN",
       role: "Peran",
+      class_group_id: "Kelas",
       temporary_password: "Password sementara",
       workbook: "Workbook",
     };
@@ -72,9 +84,12 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
     scope === "managed"
       ? actorRole === "admin" || actorRole === "superadmin"
       : actorRole === "superadmin";
-  const { success: notifySuccess } = useToast();
+  const yearsQuery = useAcademicYears(canUse);
+  const { success: notifySuccess, error: notifyError } = useToast();
+  const [academicYearId, setAcademicYearId] = useState("");
   const [busyDownload, setBusyDownload] = useState<"template" | "export" | null>(null);
   const [downloadError, setDownloadError] = useState("");
+  const [templateOpen, setTemplateOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportScope, setExportScope] = useState(scope);
   const [exportSearch, setExportSearch] = useState(search ?? "");
@@ -86,27 +101,45 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState("");
   const [commitErrors, setCommitErrors] = useState<UserWorkbookRowError[]>([]);
+  const [previewFailureIssues, setPreviewFailureIssues] = useState<WorkbookIssue[]>([]);
   const [importedCount, setImportedCount] = useState<number | null>(null);
   const requestLock = useRef(false);
   const exportLock = useRef(false);
   const previewMutation = usePreviewUserWorkbook();
   const importMutation = useImportUserWorkbook();
+  const resolvedAcademicYearId = academicYearId ||
+    yearsQuery.data?.find((year) => year.status === "active")?.id ||
+    yearsQuery.data?.[0]?.id ||
+    "";
+  const selectedYear = yearsQuery.data?.find((year) => year.id === resolvedAcademicYearId);
   const pending = previewMutation.isPending || importMutation.isPending;
   const preview = previewMutation.data;
+  const previewRows = preview?.rows ?? [];
+  const previewErrors = preview?.errors ?? [];
   const exportableRoles: Exclude<ExportRole, "">[] = exportScope === "all"
     ? ["superadmin", "principal", "curriculum", "admin", "teacher", "student"]
     : actorRole === "admin"
       ? ["teacher", "student", "admin", "curriculum"]
       : ["teacher", "student"];
+  const workbookIssues = [
+    ...workbookIssuesFromRows(previewErrors.map((item) => ({ row: item.row, field: item.field, message: item.message })), "Pengguna"),
+    ...workbookIssuesFromRows(commitErrors.map((item) => ({ row: item.row, field: item.field, message: item.message })), "Pengguna"),
+    ...previewFailureIssues,
+  ];
 
   if (!canUse) return null;
 
   async function downloadTemplate() {
     setDownloadError("");
+    if (!resolvedAcademicYearId) {
+      setDownloadError("Pilih tahun ajaran untuk mengunduh daftar kelas.");
+      return;
+    }
     setBusyDownload("template");
     try {
-      await downloadUserWorkbookTemplate(scope);
+      await downloadUserWorkbookTemplate(scope, resolvedAcademicYearId);
       notifySuccess("Template pengguna berhasil diunduh.");
+      setTemplateOpen(false);
     } catch (error) {
       setDownloadError(
         getApiErrorMessage(
@@ -114,6 +147,7 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
           "Template impor belum dapat diunduh.",
         ),
       );
+      notifyError(getApiErrorMessage(error, "Template pengguna belum dapat diunduh."));
     } finally {
       setBusyDownload(null);
     }
@@ -154,11 +188,14 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
       await exportUsersWorkbook(exportScope, {
         search: exportSearch.trim(),
         role: exportRole || undefined,
+        academicYearId: resolvedAcademicYearId,
       });
       notifySuccess("Ekspor pengguna berhasil diunduh.");
       setExportOpen(false);
     } catch (error) {
-      setExportError(getApiErrorMessage(error, "Data pengguna belum dapat diekspor. Pilihan tetap tersimpan; coba lagi."));
+      const message = getApiErrorMessage(error, "Data pengguna belum dapat diekspor. Pilihan tetap tersimpan; coba lagi.");
+      setExportError(message);
+      notifyError(message);
     } finally {
       exportLock.current = false;
       setExportBusy(false);
@@ -171,32 +208,61 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
     setFile(null);
     setFileError("");
     setCommitErrors([]);
+    setPreviewFailureIssues([]);
     setImportedCount(null);
     previewMutation.reset();
     importMutation.reset();
   }
 
-  function chooseFile(selected: File | undefined) {
+  function openImportDialog() {
+    setOpen(true);
+    setView("file");
+    setFile(null);
+    setFileError("");
+    setCommitErrors([]);
+    setPreviewFailureIssues([]);
+    setImportedCount(null);
+    previewMutation.reset();
+    importMutation.reset();
+  }
+
+  function selectAcademicYear(value: string) {
+    setAcademicYearId(value);
+    setDownloadError("");
+    setExportError("");
+    setFile(null);
+    setFileError("");
+    setCommitErrors([]);
+    setPreviewFailureIssues([]);
+    setView("file");
+    previewMutation.reset();
+    importMutation.reset();
+  }
+
+  function chooseFile(selected: File | undefined, validationError = "") {
     setFileError("");
     setCommitErrors([]);
     previewMutation.reset();
     importMutation.reset();
     setImportedCount(null);
+    if (validationError) {
+      setFile(null);
+      setView("file");
+      setFileError(validationError);
+      notifyError(validationError);
+      return;
+    }
     if (!selected) {
       setFile(null);
       setView("file");
       return;
     }
-    if (!selected.name.toLowerCase().endsWith(".xlsx")) {
+    const fileValidationError = validateXlsxFile(selected);
+    if (fileValidationError) {
       setFile(null);
       setView("file");
-      setFileError("Pilih file Excel berformat .xlsx.");
-      return;
-    }
-    if (selected.size > maxWorkbookBytes) {
-      setFile(null);
-      setView("file");
-      setFileError("Ukuran workbook maksimal 5 MiB.");
+      setFileError(fileValidationError);
+      notifyError(fileValidationError);
       return;
     }
     setFile(selected);
@@ -206,6 +272,7 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
   function previewFile() {
     if (
       !file ||
+      !resolvedAcademicYearId ||
       requestLock.current ||
       previewMutation.isPending ||
       importMutation.isPending
@@ -213,17 +280,27 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
     requestLock.current = true;
     setFileError("");
     setCommitErrors([]);
+    setPreviewFailureIssues([]);
     previewMutation.mutate(
-      { scope, file },
+      { scope, file, academicYearId: resolvedAcademicYearId },
       {
-        onSuccess: () => setView("preview"),
-        onError: (error) =>
-          setFileError(
-            getApiErrorMessage(
-              error,
-              "Workbook belum dapat diperiksa. Pastikan file mengikuti template.",
-            ),
-          ),
+        onSuccess: (result) => {
+          setView("preview");
+          if (result.valid) {
+            notifySuccess(`${result.valid_rows} akun lolos pemeriksaan workbook.`);
+          } else {
+            const errorCount = result.errors?.length ?? 0;
+            notifyError(errorCount
+              ? `${errorCount} kesalahan ditemukan pada workbook pengguna.`
+              : "Workbook pengguna berisi data yang perlu diperbaiki sebelum impor.");
+          }
+        },
+        onError: (error) => {
+          const message = getApiErrorMessage(error, "Workbook pengguna belum dapat diperiksa. Pastikan file mengikuti template.");
+          setFileError(message);
+          setPreviewFailureIssues(workbookIssuesFromError(error, message));
+          notifyError(message);
+        },
         onSettled: () => {
           requestLock.current = false;
         },
@@ -234,6 +311,7 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
   function confirmImport() {
     if (
       !file ||
+      !resolvedAcademicYearId ||
       !preview?.valid ||
       requestLock.current ||
       previewMutation.isPending ||
@@ -244,14 +322,18 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
     requestLock.current = true;
     setCommitErrors([]);
     importMutation.mutate(
-      { scope, file },
+      { scope, file, academicYearId: resolvedAcademicYearId },
       {
         onSuccess: (summary) => {
           setImportedCount(summary.imported);
           setView("done");
           notifySuccess(`${summary.imported} akun berhasil diimpor.`);
         },
-        onError: (error) => setCommitErrors(commitRowErrors(error)),
+        onError: (error) => {
+          const rowErrors = commitRowErrors(error);
+          setCommitErrors(rowErrors);
+          notifyError(getApiErrorMessage(error, rowErrors[0]?.message ?? "Workbook pengguna tidak tersimpan. Periksa rincian kesalahan."));
+        },
         onSettled: () => {
           requestLock.current = false;
         },
@@ -265,48 +347,84 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button
-        type="button"
-        variant="secondary"
-        disabled={busyDownload !== null}
-        onClick={() => void downloadTemplate()}
-      >
-        <Download size={16} aria-hidden="true" />
-        {busyDownload === "template" ? "Menyiapkan template." : "Template XLSX"}
-      </Button>
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={() => {
-          setOpen(true);
-          setView("file");
+      {yearsQuery.isError ? <p className="w-full text-sm text-danger" role="alert">Tahun ajaran belum dapat dimuat. Muat ulang halaman sebelum mengunduh atau mengimpor workbook.</p> : null}
+      <WorkbookActionButtons
+        onTemplate={() => {
+          setDownloadError("");
+          setTemplateOpen(true);
         }}
+        onImport={openImportDialog}
+        templatePending={busyDownload === "template"}
+        importPending={pending}
+        importPendingLabel="Memproses akun…"
+        templateDisabled={yearsQuery.isLoading || yearsQuery.isError || busyDownload !== null}
+        importDisabled={!resolvedAcademicYearId || yearsQuery.isLoading || yearsQuery.isError}
       >
-        <Upload size={16} aria-hidden="true" /> Impor XLSX
-      </Button>
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={openExportDialog}
-      >
-        <FileSpreadsheet size={16} aria-hidden="true" />
-        Ekspor XLSX
-      </Button>
-      {downloadError ? (
-        <p className="w-full text-sm text-danger" role="alert">
-          {downloadError}
-        </p>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={!resolvedAcademicYearId || yearsQuery.isLoading || yearsQuery.isError || exportBusy || pending}
+          onClick={openExportDialog}
+        >
+          <FileSpreadsheet size={16} aria-hidden="true" />
+          Ekspor XLSX
+        </Button>
+      </WorkbookActionButtons>
+
+      {templateOpen ? (
+        <FormDialog
+          id={`user-workbook-template-${scope}`}
+          icon={FileSpreadsheet}
+          eyebrow="Template pengguna"
+          title="Unduh template XLSX"
+          description="Pilih tahun ajaran untuk menentukan kelas yang tersedia pada template pengguna."
+          onClose={() => {
+            if (!busyDownload) setTemplateOpen(false);
+          }}
+          dismissible={!busyDownload}
+          footer={
+            <>
+              <Button type="button" variant="secondary" onClick={() => setTemplateOpen(false)} disabled={busyDownload !== null}>
+                Batal
+              </Button>
+              <Button
+                type="button"
+                onClick={() => void downloadTemplate()}
+                disabled={!resolvedAcademicYearId || yearsQuery.isLoading || yearsQuery.isError || busyDownload !== null}
+              >
+                <Download size={16} aria-hidden="true" />
+                {busyDownload === "template" ? "Menyiapkan template…" : "Unduh template"}
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-3">
+            <label className="field-label">
+              Tahun ajaran untuk kolom Kelas
+              <RadixSelectField
+                ariaLabel="Tahun ajaran untuk template pengguna"
+                value={resolvedAcademicYearId}
+                onValueChange={selectAcademicYear}
+                placeholder={yearsQuery.isLoading ? "Memuat tahun ajaran…" : "Pilih tahun ajaran"}
+                disabled={yearsQuery.isLoading || yearsQuery.isError || busyDownload !== null}
+                searchable
+                options={(yearsQuery.data ?? []).map((year) => ({ value: year.id, label: `${year.name}${year.status === "active" ? " · Aktif" : ""}` }))}
+              />
+            </label>
+            {downloadError ? <p className="text-sm text-danger" role="alert">{downloadError}</p> : null}
+          </div>
+        </FormDialog>
       ) : null}
 
       {open ? (
-        <FormDialog
+        <WorkbookImportDialog
           id={`user-workbook-import-${scope}`}
-        icon={FileSpreadsheet}
         eyebrow="Impor pengguna"
         title={view === "done" ? "Impor selesai" : "Impor pengguna dari XLSX"}
-        description="Impor membuat akun baru dalam cakupan yang diizinkan. Seluruh data diperiksa sebelum penyimpanan."
+        description={`Impor membuat akun baru dalam cakupan yang diizinkan. Kolom Kelas dipetakan hanya ke tahun ajaran ${selectedYear?.name ?? "yang dipilih"}. Seluruh data diperiksa sebelum penyimpanan.`}
         onClose={closeDialog}
         dismissible={!pending}
+        pending={pending}
         footer={
           view === "file" ? (
             <>
@@ -365,24 +483,34 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
           {view === "file" ? (
             <>
               <label className="field-label">
-                File pengguna
-                <input
-                  className="field-input"
-                  type="file"
-                  accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                  onChange={(event) => chooseFile(event.currentTarget.files?.[0])}
-                  disabled={pending}
+                Tahun ajaran untuk kolom Kelas
+                <RadixSelectField
+                  ariaLabel="Tahun ajaran untuk impor pengguna"
+                  value={resolvedAcademicYearId}
+                  onValueChange={selectAcademicYear}
+                  placeholder={yearsQuery.isLoading ? "Memuat tahun ajaran…" : "Pilih tahun ajaran"}
+                  disabled={yearsQuery.isLoading || yearsQuery.isError || pending}
+                  searchable
+                  options={(yearsQuery.data ?? []).map((year) => ({ value: year.id, label: `${year.name}${year.status === "active" ? " · Aktif" : ""}` }))}
                 />
               </label>
+              <WorkbookFileField
+                id={`user-workbook-file-${scope}`}
+                label="File pengguna"
+                file={file ?? undefined}
+                error={fileError}
+                disabled={pending}
+                onFileChange={chooseFile}
+              />
+              <WorkbookErrorLog issues={previewFailureIssues} title="Kesalahan pemeriksaan" />
               <p className="text-sm text-muted">
                 Maksimal 5 MiB. Password sementara wajib ada untuk akun baru, tetapi
                 nilainya tidak ditampilkan pada preview atau hasil impor. Pengguna
                 wajib menggantinya setelah login pertama.
               </p>
-              {file ? <p className="text-sm text-muted">Dipilih: {file.name}</p> : null}
-              {fileError ? (
-                <p className="text-sm text-danger" role="alert">{fileError}</p>
-              ) : null}
+              <p className="text-sm text-muted">
+                Tahun ajaran untuk kolom Kelas: <strong>{selectedYear?.name ?? "belum dipilih"}</strong>. Gunakan satu kolom Kelas dengan label pada template; server akan mencocokkan label ke ID kelas dalam tahun ini.
+              </p>
             </>
           ) : view === "preview" && preview ? (
             <>
@@ -403,20 +531,24 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
                   {preview.total_rows} baris data diperiksa. Password sementara tidak
                   ditampilkan di tabel ini dan wajib diganti saat login pertama.
                 </p>
+                <p className="mt-1 text-sm">Kelas dicocokkan dalam tahun ajaran <strong>{preview.academic_year_name ?? selectedYear?.name ?? "yang dipilih"}</strong>.</p>
               </div>
-              {preview.rows.length > 0 ? (
+              {previewRows.length > 0 ? (
                 <div className="max-h-64 overflow-auto rounded-xl border border-border">
                   <DataTable caption="Preview akun dari workbook yang dipilih">
                     <thead>
                       <tr>
                         <th>Baris</th>
                         <th>Nama lengkap</th>
-                        <th>Username</th>
+                        <th>NIS</th>
+                        <th>NISN</th>
+                        <th>Username / NIP</th>
                         <th>Peran</th>
+                        <th>Kelas</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {preview.rows.map((row) => (
+                      {previewRows.map((row) => (
                         <tr key={`${row.row}-${row.identifier}`}>
                           <td>{row.row}</td>
                           <td>
@@ -425,41 +557,18 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
                               <span>{row.full_name}</span>
                             </span>
                           </td>
-                          <td>{row.identifier}</td>
+                          <td>{row.nis}</td>
+                          <td>{row.nisn}</td>
+                          <td>{row.role === "student" ? "" : row.identifier}</td>
                           <td>{row.role}</td>
+                          <td>{row.role === "student" ? row.class_name : "—"}</td>
                         </tr>
                       ))}
                     </tbody>
                   </DataTable>
                 </div>
               ) : null}
-              {preview.errors.length > 0 || commitErrors.length > 0 ? (
-                <div className="space-y-2" role="alert">
-                  <p className="font-semibold text-danger">
-                    Kesalahan per baris ({preview.errors.length + commitErrors.length})
-                  </p>
-                  <div className="max-h-52 overflow-auto rounded-xl border border-danger/20">
-                    <DataTable caption="Rincian kesalahan impor pengguna">
-                      <thead>
-                        <tr>
-                          <th>Baris</th>
-                          <th>Kolom</th>
-                          <th>Pesan</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {[...preview.errors, ...commitErrors].map((error, index) => (
-                          <tr key={`${error.row}-${error.field}-${index}`}>
-                            <td>{error.row || "—"}</td>
-                            <td>{error.field}</td>
-                            <td>{error.message}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </DataTable>
-                  </div>
-                </div>
-              ) : null}
+              <WorkbookErrorLog issues={workbookIssues} title="Kesalahan per baris" />
               {preview.valid ? (
                 <p className="flex items-start gap-2 text-sm text-muted">
                   <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -477,7 +586,7 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
                   Tidak ada password atau hash password yang ditampilkan atau diekspor.
                   Bagikan password sementara melalui kanal sekolah yang aman.
                 </p>
-                {preview?.rows.some((row) => row.role === "student") ? (
+                {previewRows.some((row) => row.role === "student") ? (
                   <div className="mt-3 rounded-lg border border-border bg-card p-3">
                     <p className="text-sm font-semibold">Langkah berikutnya untuk akun siswa</p>
                     <p className="mt-1 text-sm text-muted">Workbook tidak menetapkan rombel. Akun siswa tetap belum mendapat akses Course sampai Admin atau Superadmin menempatkannya ke rombel tahun ajaran aktif. Status siswa yang belum ditempatkan terlihat di direktori pengguna.</p>
@@ -504,7 +613,7 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
             </p>
           ) : null}
         </div>
-        </FormDialog>
+        </WorkbookImportDialog>
       ) : null}
       {exportOpen ? (
         <FormDialog
@@ -529,6 +638,18 @@ export function UserWorkbookActions({ scope, search, role }: Props) {
           }
         >
           <div className="space-y-4" aria-busy={exportBusy}>
+            <label className="field-label">
+              Tahun ajaran untuk kolom Kelas
+              <RadixSelectField
+                ariaLabel="Tahun ajaran untuk ekspor pengguna"
+                value={resolvedAcademicYearId}
+                onValueChange={selectAcademicYear}
+                placeholder={yearsQuery.isLoading ? "Memuat tahun ajaran…" : "Pilih tahun ajaran"}
+                disabled={yearsQuery.isLoading || yearsQuery.isError || exportBusy}
+                searchable
+                options={(yearsQuery.data ?? []).map((year) => ({ value: year.id, label: `${year.name}${year.status === "active" ? " · Aktif" : ""}` }))}
+              />
+            </label>
             {actorRole === "superadmin" ? (
               <label className="field-label">
                 Cakupan akun

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -14,7 +14,10 @@ import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand-mark";
 import { useAuth } from "@/providers/auth-provider";
 import { useSchoolProfile } from "@/providers/school-provider";
+import { useToast } from "@/providers/toast-provider";
 import { SessionRecoveryPanel } from "@/features/auth/components/session-recovery-panel";
+
+const LOGGED_OUT_SESSION_MESSAGE = "Sesi telah diakhiri. Silakan masuk kembali.";
 
 const learningSteps = [
   {
@@ -34,6 +37,7 @@ const learningSteps = [
 export function LoginWorkspace() {
   const school = useSchoolProfile();
   const router = useRouter();
+  const { success: notifySuccess } = useToast();
   const {
     login,
     isLoading: checkingSession,
@@ -49,6 +53,19 @@ export function LoginWorkspace() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [recovering, setRecovering] = useState(false);
+  const hasNotifiedLogoutRef = useRef(false);
+
+  useEffect(() => {
+    if (
+      sessionStatus !== "anonymous" ||
+      sessionMessage !== LOGGED_OUT_SESSION_MESSAGE ||
+      hasNotifiedLogoutRef.current
+    ) {
+      return;
+    }
+    hasNotifiedLogoutRef.current = true;
+    notifySuccess(LOGGED_OUT_SESSION_MESSAGE);
+  }, [notifySuccess, sessionMessage, sessionStatus]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -164,7 +181,7 @@ export function LoginWorkspace() {
             </div>
             <h1 className="login-form-title">Selamat Datang!</h1>
             <p className="login-form-description">
-              Gunakan NIS, NIP, atau username yang telah terdaftar.
+              Siswa masuk dengan NIS; akun lain menggunakan NIP atau username.
             </p>
           </div>
 
@@ -232,7 +249,10 @@ export function LoginWorkspace() {
               </span>
             </div>
 
-            {error || (sessionMessage && sessionStatus === "anonymous") ? (
+            {error ||
+            (sessionMessage &&
+              sessionStatus === "anonymous" &&
+              sessionMessage !== LOGGED_OUT_SESSION_MESSAGE) ? (
               <div
                 className="flex items-start gap-3 rounded-2xl border border-danger/20 bg-danger-soft px-4 py-3 text-sm text-danger"
                 role="alert"
