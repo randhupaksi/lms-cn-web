@@ -14,8 +14,10 @@ import {
 import { AsyncFeedback } from "@/components/async-feedback";
 import { EmptyState, ErrorState } from "@/components/data-state";
 import { RoleBoundary } from "@/components/role-boundary";
+import { ActionButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/date-picker";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { RadixSelectField } from "@/components/ui/radix-select";
@@ -31,6 +33,7 @@ import {
   useUpdateAnnouncement,
 } from "@/features/learning/use-learning";
 import { formatWibDateTime, schoolDateTimeToISO } from "@/lib/date-time";
+import { getApiErrorMessage } from "@/lib/api-error";
 import { useToast } from "@/providers/toast-provider";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -46,7 +49,7 @@ export function AnnouncementWorkspace({
   mode: "teacher" | "student";
 }) {
   const teacher = mode === "teacher";
-  const { success } = useToast();
+  const { success, error: notifyError } = useToast();
   const { user } = useAuth();
   const courses = useAllCourses();
   const [courseFilter, setCourseFilter] = useState("all");
@@ -83,6 +86,8 @@ export function AnnouncementWorkspace({
     setPriority("normal");
     setScheduledAt("");
     setError("");
+    create.reset();
+    update.reset();
   }
 
   function openNewForm() {
@@ -134,9 +139,10 @@ export function AnnouncementWorkspace({
       success(message);
     };
 
+    const onError = (error: unknown) => notifyError(getApiErrorMessage(error, `Pengumuman ${title.trim() || "baru"} belum dapat ${editingId ? "diperbarui" : "disimpan"}. Periksa Course, judul, isi, dan waktu publikasinya.`));
     if (editingId)
-      update.mutate({ id: editingId, input }, { onSuccess: onSaved });
-    else create.mutate(input, { onSuccess: onSaved });
+      update.mutate({ id: editingId, input }, { onSuccess: onSaved, onError });
+    else create.mutate(input, { onSuccess: onSaved, onError });
   }
 
   return (
@@ -165,22 +171,51 @@ export function AnnouncementWorkspace({
         />
 
         {teacher && showForm ? (
-          <section
-            className="panel announcement-composer"
-            aria-labelledby="announcement-editor-title"
+          <FormDialog
+            id="announcement-editor-dialog"
+            icon={BellRing}
+            eyebrow={
+              editingId
+                ? "Pembelajaran · Edit draft"
+                : "Pembelajaran · Pengumuman"
+            }
+            title={editingId ? "Perbarui draft" : "Tulis pengumuman"}
+            description={
+              editingId
+                ? "Perbarui informasi untuk siswa pada course yang dipilih."
+                : "Bagikan arahan kelas, perubahan kegiatan, atau pengingat untuk siswa."
+            }
+            onClose={resetForm}
+            dismissible={!saving}
+            footer={
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={resetForm}
+                  disabled={saving}
+                >
+                  Batal
+                </Button>
+                <Button
+                  type="submit"
+                  form="announcement-editor-fields"
+                  disabled={saving}
+                >
+                  {saving
+                    ? "Menyimpan…"
+                    : editingId
+                      ? "Simpan perubahan"
+                      : "Simpan draft"}
+                </Button>
+              </>
+            }
           >
-            <div className="flex items-center gap-3">
-              <span className="metric-icon">
-                <BellRing size={19} aria-hidden="true" />
-              </span>
-              <div>
-                <p className="eyebrow">Untuk siswa pada course pilihan</p>
-                <h2 id="announcement-editor-title" className="section-title">
-                  {editingId ? "Perbarui draft" : "Pengumuman baru"}
-                </h2>
-              </div>
-            </div>
-            <form className="form-grid" onSubmit={onSubmit}>
+            <form
+              id="announcement-editor-fields"
+              className="form-grid"
+              onSubmit={onSubmit}
+            >
               <label className="field-label">
                 Course
                 <RadixSelectField
@@ -246,27 +281,12 @@ export function AnnouncementWorkspace({
                   placeholder="Pilih waktu tayang"
                 />
               </label>
-              <p className="field-help self-end">
-                Kosongkan untuk langsung menampilkan setelah dipublikasikan.
-              </p>
-              <div className="flex flex-wrap gap-2 md:col-span-2">
-                <Button type="submit" disabled={saving}>
-                  {saving
-                    ? "Menyimpan…"
-                    : editingId
-                      ? "Simpan perubahan"
-                      : "Simpan draft"}
-                </Button>
-                <Button type="button" variant="secondary" onClick={resetForm}>
-                  Tutup
-                </Button>
-              </div>
+              {error ? (
+                <p role="alert" className="text-sm text-danger md:col-span-2">
+                  {error}
+                </p>
+              ) : null}
             </form>
-            {error ? (
-              <p role="alert" className="text-sm text-danger">
-                {error}
-              </p>
-            ) : null}
             <AsyncFeedback
               error={create.error}
               isError={create.isError}
@@ -281,7 +301,7 @@ export function AnnouncementWorkspace({
               errorMessage="Perubahan draft belum dapat disimpan. Coba lagi."
               successMessage=""
             />
-          </section>
+          </FormDialog>
         ) : null}
 
         <FilterBar>
@@ -344,11 +364,33 @@ export function AnnouncementWorkspace({
                     <h2>{item.title}</h2>
                   </div>
                   {teacher ? (
-                    <StatusBadge
-                      tone={item.status === "published" ? "success" : "neutral"}
-                    >
-                      {item.status === "published" ? "Tayang" : "Draft"}
-                    </StatusBadge>
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                      <StatusBadge
+                        tone={item.status === "published" ? "success" : "neutral"}
+                      >
+                        {item.status === "published" ? "Tayang" : "Draft"}
+                      </StatusBadge>
+                      {item.status === "draft" ? (
+                        <>
+                          <ActionButton
+                            label="Ubah draft"
+                            icon={Pencil}
+                            tone="info"
+                            onClick={() => editDraft(item)}
+                          />
+                          <ActionButton
+                            label="Publikasikan"
+                            icon={Send}
+                            tone="success"
+                            onClick={() => publish.mutate(item.id, {
+                              onSuccess: () => success(`Pengumuman ${item.title} berhasil dipublikasikan.`),
+                              onError: (error) => notifyError(getApiErrorMessage(error, `Pengumuman ${item.title} belum dapat dipublikasikan. Periksa Course dan jadwal publikasinya.`)),
+                            })}
+                            disabled={publish.isPending}
+                          />
+                        </>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
                 <p className="announcement-body">{item.body}</p>
@@ -361,24 +403,7 @@ export function AnnouncementWorkspace({
                         ? formatWibDateTime(item.published_at)
                         : "Belum dipublikasikan"}
                   </span>
-                  {teacher && item.status === "draft" ? (
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        size="compact"
-                        variant="secondary"
-                        onClick={() => editDraft(item)}
-                      >
-                        <Pencil size={15} aria-hidden="true" /> Ubah draft
-                      </Button>
-                      <Button
-                        size="compact"
-                        onClick={() => publish.mutate(item.id)}
-                        disabled={publish.isPending}
-                      >
-                        <Send size={15} aria-hidden="true" /> Publikasikan
-                      </Button>
-                    </div>
-                  ) : !teacher ? (
+                  {!teacher ? (
                     <Link
                       className="text-sm font-semibold text-primary"
                       href="/student/materials"

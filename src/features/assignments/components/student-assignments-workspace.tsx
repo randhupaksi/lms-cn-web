@@ -24,6 +24,8 @@ import {
   writeSessionDraft,
 } from "@/lib/session-drafts";
 import { useAuth } from "@/providers/auth-provider";
+import { useToast } from "@/providers/toast-provider";
+import { getApiErrorMessage } from "@/lib/api-error";
 import type { Assignment } from "@/types/lms";
 import {
   AssignmentCardsSkeleton,
@@ -50,6 +52,7 @@ export function StudentAssignmentsWorkspace() {
 }
 
 function StudentAssignmentsContent() {
+  const { success: notifySuccess, error: notifyError } = useToast();
   const [now, setNow] = useState(() => Date.now());
   const { user } = useAuth();
   const courses = useAllCourses();
@@ -373,6 +376,7 @@ function StudentAssignmentsContent() {
                       { id: assignment.id, input: draft },
                       {
                         onSuccess: () => {
+                          notifySuccess(`Jawaban untuk tugas “${assignment.title}” berhasil dikirim.`);
                           removeSessionDraft(
                             sessionDraftKey(
                               "assignment",
@@ -398,6 +402,7 @@ function StudentAssignmentsContent() {
                             return next;
                           });
                         },
+                        onError: (error) => notifyError(getApiErrorMessage(error, `Jawaban untuk tugas “${assignment.title}” belum dapat dikirim. Periksa isi jawaban dan lampiran sebelum mencoba lagi.`)),
                       },
                     );
                   }}

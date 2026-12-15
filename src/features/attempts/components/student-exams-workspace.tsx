@@ -16,8 +16,11 @@ import { ExamScheduleSkeleton } from "@/components/ui/skeleton-patterns";
 import { AsyncFeedback } from "@/components/async-feedback";
 import { Button } from "@/components/ui/button";
 import { formatWibDateTime } from "@/lib/date-time";
+import { useToast } from "@/providers/toast-provider";
+import { getApiErrorMessage } from "@/lib/api-error";
 
 export function StudentExamsWorkspace() {
+  const { success: notifySuccess, error: notifyError } = useToast();
   const exams = useAvailableExams();
   const start = useStartExam();
   const router = useRouter();
@@ -170,8 +173,11 @@ export function StudentExamsWorkspace() {
           onConfirm={() => {
             if (selected)
               start.mutate(selected.id, {
-                onSuccess: (attempt) =>
-                  router.push(`/student/attempts/${attempt.attempt_id}`),
+                onSuccess: (attempt) => {
+                  notifySuccess(`Ujian “${selected.title}” berhasil dimulai.`);
+                  router.push(`/student/attempts/${attempt.attempt_id}`);
+                },
+                onError: (error) => notifyError(getApiErrorMessage(error, `Ujian “${selected.title}” belum dapat dimulai. Periksa jadwal dan percobaan yang tersedia.`)),
               });
           }}
         >

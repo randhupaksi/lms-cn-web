@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/providers/toast-provider";
+import { getApiErrorMessage } from "@/lib/api-error";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -63,6 +65,7 @@ function formatTime(seconds: number) {
 }
 
 export function AttemptWorkspace({ attemptId }: { attemptId: string }) {
+  const { success: notifySuccess, error: notifyError } = useToast();
   const attempt = useAttempt(attemptId);
   const save = useSaveAnswer(attemptId);
   const submit = useSubmitAttempt(attemptId);
@@ -100,11 +103,14 @@ export function AttemptWorkspace({ attemptId }: { attemptId: string }) {
     ) {
       autoSubmitStarted.current = true;
       submit.mutate(undefined, {
-        onSuccess: (receipt) =>
-          router.replace(`/student/receipts/${receipt.attempt_id}`),
+        onSuccess: (receipt) => {
+          notifySuccess("Ujian berhasil dikumpulkan otomatis setelah waktu habis.");
+          router.replace(`/student/receipts/${receipt.attempt_id}`);
+        },
+        onError: (error) => notifyError(getApiErrorMessage(error, "Pengumpulan otomatis ujian belum berhasil. Jangan keluar dari halaman; coba kumpulkan kembali.")),
       });
     }
-  }, [remaining, attempt.data, submit, router]);
+  }, [remaining, attempt.data, notifyError, notifySuccess, submit, router]);
 
   if (attempt.isLoading)
     return <ExamSheetSkeleton />;
@@ -191,6 +197,8 @@ export function AttemptWorkspace({ attemptId }: { attemptId: string }) {
                       save.mutate({
                         exam_question_id: question.id,
                         selected_option_id: option.id,
+                      }, {
+                        onError: (error) => notifyError(getApiErrorMessage(error, `Jawaban soal ${index + 1} belum tersimpan. Pilih ulang jawaban ini sebelum mengumpulkan ujian.`)),
                       })
                     }
                   />
@@ -283,8 +291,11 @@ export function AttemptWorkspace({ attemptId }: { attemptId: string }) {
               pending={submit.isPending}
               onConfirm={() =>
                 submit.mutate(undefined, {
-                  onSuccess: (receipt) =>
-                    router.replace(`/student/receipts/${receipt.attempt_id}`),
+                  onSuccess: (receipt) => {
+                    notifySuccess("Ujian berhasil dikumpulkan.");
+                    router.replace(`/student/receipts/${receipt.attempt_id}`);
+                  },
+                  onError: (error) => notifyError(getApiErrorMessage(error, "Ujian belum dapat dikumpulkan. Jawaban tetap tersimpan; periksa koneksi lalu coba lagi.")),
                 })
               }
             >

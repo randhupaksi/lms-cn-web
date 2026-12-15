@@ -1,0 +1,234 @@
+table.submissionTable {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.submissionTable :is(th, td) {
+  min-width: 0;
+}
+
+.submissionTable :is(th, td):nth-child(1) {
+  width: 20%;
+}
+
+.submissionTable :is(th, td):nth-child(2) {
+  width: 30%;
+}
+
+.submissionTable :is(th, td):nth-child(3) {
+  width: 12%;
+}
+
+.submissionTable :is(th, td):nth-child(4) {
+  width: 25%;
+}
+
+.submissionTable :is(th, td):nth-child(5) {
+  width: 13%;
+}
+
+.submissionTable td:first-child,
+.submissionTable .answerCell,
+.submissionTable .feedbackCell {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.answerCell {
+  max-width: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.answerPreview,
+.feedbackPreview {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+}
+
+.answerPreview {
+  -webkit-line-clamp: 3;
+  line-height: 1.55;
+}
+
+.attachmentNote {
+  display: inline-block;
+  margin-top: var(--space-2);
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+}
+
+.scoreCell {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.feedbackCell {
+  min-width: 0;
+  max-width: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.feedbackPreview {
+  -webkit-line-clamp: 2;
+  line-height: 1.5;
+}
+
+.reviewBody {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--space-5);
+}
+
+.reviewFooter {
+  display: grid;
+  width: 100%;
+  gap: var(--space-3);
+}
+
+.reviewBody > :global(.status-badge) {
+  width: fit-content;
+}
+
+.submissionMeta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card-soft));
+  padding: var(--space-4);
+}
+
+.submissionMeta > div {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.submissionMeta span,
+.submissionMeta strong {
+  overflow-wrap: anywhere;
+}
+
+.submissionMeta span {
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+}
+
+.submissionMeta strong {
+  font-size: var(--text-small);
+}
+
+.answerSection,
+.gradingSection {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+}
+
+.sectionHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sectionHeading h3 {
+  margin: 0;
+  font-size: var(--text-card-heading);
+  font-weight: 700;
+}
+
+.sectionHeading > span {
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+}
+
+.answerBody {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-md);
+  background: hsl(var(--card));
+  padding: var(--space-4);
+  line-height: 1.7;
+}
+
+.attachmentLink {
+  width: fit-content;
+  color: hsl(var(--primary));
+  font-size: var(--text-small);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.attachmentError,
+.fieldHelp {
+  margin: 0;
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+
+.feedbackInput {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.stateNotice {
+  margin: 0;
+  border-inline-start: 3px solid hsl(var(--warning));
+  border-radius: var(--radius-sm);
+  background: hsl(var(--warning-soft));
+  padding: var(--space-3) var(--space-4);
+  color: hsl(var(--foreground));
+  font-size: var(--text-small);
+  line-height: 1.55;
+}
+
+.reviewNavigation,
+.reviewActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.reviewNavigation > span {
+  color: hsl(var(--muted));
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+.reviewActions {
+  justify-content: flex-end;
+}
+
+@media (max-width: 639px) {
+  .submissionMeta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reviewNavigation > span {
+    flex: 1 1 100%;
+    order: -1;
+  }
+
+  .reviewNavigation > button {
+    flex: 1 1 auto;
+  }
+
+  .reviewActions > button {
+    flex: 1 1 auto;
+  }
+}
