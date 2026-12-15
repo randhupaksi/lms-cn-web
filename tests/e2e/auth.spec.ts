@@ -115,6 +115,7 @@ test("redirects an unauthenticated visitor from protected pages to login", async
   await expect(
     page.getByRole("heading", { name: "Selamat Datang!" }),
   ).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /Sesi/i })).toHaveCount(0);
 });
 
 test("keeps the signed-in page open when token refresh hits a temporary server error", async ({
@@ -467,7 +468,7 @@ test("restores a student session and cancels an image preview when leaving its m
   }
 });
 
-test("keeps a protected route locked and retries a temporary initial refresh failure", async ({ page }) => {
+test("does not show stale-session recovery on a first visit after a temporary refresh failure", async ({ page }) => {
   let refreshCalls = 0;
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -486,14 +487,11 @@ test("keeps a protected route locked and retries a temporary initial refresh fai
   });
 
   await page.goto("/student/materials");
-  await expect(page).toHaveURL(/\/student\/materials$/);
-  await expect(page.getByRole("alert").filter({ hasText: "Sesi belum dapat diverifikasi" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Coba verifikasi sesi lagi" })).toBeVisible();
-
-  await page.getByRole("button", { name: "Coba verifikasi sesi lagi" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Sesi belum dapat diverifikasi" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Keluar" })).toBeVisible();
-  expect(refreshCalls).toBe(2);
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("heading", { name: "Selamat Datang!" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /Sesi/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Coba verifikasi sesi lagi" })).toHaveCount(0);
+  expect(refreshCalls).toBe(1);
 });
 
 test("keeps logout pending after an API failure and clears it after a successful retry", async ({ page }) => {

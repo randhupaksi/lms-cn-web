@@ -1,5 +1,7 @@
 let accessToken: string | null = null;
 const pendingLogoutKey = "lms-cn-pending-logout";
+const establishedSessionKey = "lms-cn-session-established";
+let establishedSessionInMemory = false;
 type SessionInvalidationListener = (message: string) => void;
 type PendingLogoutListener = () => void;
 const invalidationListeners = new Set<SessionInvalidationListener>();
@@ -16,6 +18,36 @@ export function setAccessToken(token: string | null) {
 
 export function clearAccessToken() {
   accessToken = null;
+}
+
+export function hasEstablishedSession() {
+  if (typeof window === "undefined") return establishedSessionInMemory;
+  try {
+    establishedSessionInMemory = window.localStorage.getItem(establishedSessionKey) === "true";
+  } catch {
+    // Keep the in-memory value when browser storage is unavailable.
+  }
+  return establishedSessionInMemory;
+}
+
+export function markSessionEstablished() {
+  establishedSessionInMemory = true;
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(establishedSessionKey, "true");
+  } catch {
+    // The marker contains no credential; in-memory tracking still covers this page.
+  }
+}
+
+export function clearEstablishedSession() {
+  establishedSessionInMemory = false;
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(establishedSessionKey);
+  } catch {
+    // Storage may be unavailable in privacy-restricted browser contexts.
+  }
 }
 
 export function hasPendingLogout() {
@@ -62,6 +94,7 @@ export function invalidateSession(
   message = "Sesi Anda telah berakhir. Silakan masuk kembali.",
 ) {
   clearAccessToken();
+  clearEstablishedSession();
   clearPendingLogout();
   invalidationListeners.forEach((listener) => listener(message));
 }

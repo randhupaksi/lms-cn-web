@@ -14,7 +14,7 @@ ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
 ENV NEXT_PUBLIC_APP_NAME=$NEXT_PUBLIC_APP_NAME
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
-RUN test -n "$NEXT_PUBLIC_API_BASE_URL" && npm run build
+RUN npm run build
 
 FROM node:22-alpine AS runner
 WORKDIR /app

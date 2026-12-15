@@ -15,9 +15,12 @@ import axios from "axios";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   clearAccessToken,
+  clearEstablishedSession,
   clearPendingLogout,
   getAccessToken,
+  hasEstablishedSession,
   hasPendingLogout,
+  markSessionEstablished,
   markPendingLogout,
   setAccessToken,
   subscribeToPendingLogout,
@@ -89,6 +92,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   useEffect(
     () =>
       subscribeToSessionRefreshUnavailable((message) => {
+        const hadEstablishedSession = hasEstablishedSession();
         clearAccessToken();
         queryClient.clear();
         setUser(null);
@@ -97,14 +101,17 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
           setSessionStatus("logout-pending");
           setSessionMessage(LOGOUT_PENDING_MESSAGE);
         } else {
-          setSessionStatus("unavailable");
-          setSessionMessage(message || TRANSIENT_SESSION_MESSAGE);
+          setSessionStatus(hadEstablishedSession ? "unavailable" : "anonymous");
+          setSessionMessage(
+            hadEstablishedSession ? message || TRANSIENT_SESSION_MESSAGE : null,
+          );
         }
       }),
     [queryClient],
   );
 
   const restoreSession = useCallback(async () => {
+    const hadEstablishedSession = hasEstablishedSession();
     clearAccessToken();
     setUser(null);
     setSessionStatus("checking");
@@ -113,6 +120,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       const session = await authService.refreshSession();
       clearSessionDraftsExceptUser(session.user.id);
       setAccessToken(session.access_token);
+      markSessionEstablished();
       setUser(session.user);
       setSessionStatus("authenticated");
       setSessionMessage(null);
@@ -121,12 +129,20 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       clearAccessToken();
       setUser(null);
       if (isUnauthorizedSessionError(error)) {
+        clearEstablishedSession();
         clearSessionDrafts();
         setSessionStatus("anonymous");
-        setSessionMessage("Sesi tidak valid atau telah berakhir. Silakan masuk kembali.");
-      } else {
+        setSessionMessage(
+          hadEstablishedSession
+            ? "Sesi tidak valid atau telah berakhir. Silakan masuk kembali."
+            : null,
+        );
+      } else if (hadEstablishedSession) {
         setSessionStatus("unavailable");
         setSessionMessage(TRANSIENT_SESSION_MESSAGE);
+      } else {
+        setSessionStatus("anonymous");
+        setSessionMessage(null);
       }
       return false;
     } finally {
@@ -162,6 +178,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       }
       clearAccessToken();
       await authService.logout(token);
+      clearEstablishedSession();
       clearPendingLogout();
       logoutAccessToken.current = null;
       queryClient.clear();
@@ -173,6 +190,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
       queryClient.clear();
       setUser(null);
       if (isUnauthorizedSessionError(error)) {
+        clearEstablishedSession();
         clearPendingLogout();
         logoutAccessToken.current = null;
         setSessionStatus("anonymous");
@@ -222,6 +240,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
     clearPendingLogout();
     logoutAccessToken.current = null;
     setAccessToken(session.access_token);
+    markSessionEstablished();
     setUser(session.user);
     setSessionStatus("authenticated");
     setSessionMessage(null);
