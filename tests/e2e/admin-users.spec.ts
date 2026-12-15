@@ -16,6 +16,8 @@ type SyntheticUser = {
   id: string;
   identifier: string;
   full_name: string;
+  nis?: string;
+  nisn?: string;
   role: "teacher" | "student";
   status: "active" | "inactive";
   must_change_password: boolean;
@@ -84,6 +86,23 @@ async function openAdminUsers(
     }
     if (path.endsWith("/school-profile")) {
       return route.fulfill({ json: schoolProfile });
+    }
+    if (path.endsWith("/academic-years") && request.method() === "GET") {
+      return route.fulfill({
+        json: {
+          success: true,
+          message: "OK",
+          data: [
+            {
+              id: "synthetic-year",
+              name: "2026/2027",
+              starts_on: "2026-07-01T00:00:00Z",
+              ends_on: "2027-06-30T00:00:00Z",
+              status: "active",
+            },
+          ],
+        },
+      });
     }
     if (path.endsWith("/users") && request.method() === "GET") {
       return route.fulfill({
@@ -180,8 +199,6 @@ test("edits a synthetic user, maps username errors, and keeps blank password unc
 
   await dialog.getByLabel("Nama lengkap").fill("Guru Diperbarui");
   await dialog.getByLabel("Username").fill("taken.username");
-  await dialog.getByLabel("Peran").click();
-  await page.getByRole("option", { name: "Siswa" }).click();
   await dialog.getByRole("button", { name: "Simpan perubahan" }).click();
 
   const username = dialog.getByLabel("Username");
@@ -196,8 +213,8 @@ test("edits a synthetic user, maps username errors, and keeps blank password unc
   expect(state.updates[1]).toMatchObject({
     full_name: "Guru Diperbarui",
     identifier: "synthetic.teacher.updated",
-    role: "student",
   });
+  expect(state.updates[1]).not.toHaveProperty("role");
   expect(state.updates[1]).not.toHaveProperty("new_password");
 
   await page
@@ -221,12 +238,16 @@ test("refuses linked deletion and prevents duplicate submit for a synthetic unli
   const state = await openAdminUsers(
     page,
     [
-      syntheticUser(
-        "synthetic-linked-student",
-        "synthetic.linked.student",
-        "Siswa Tersambung",
-        "student",
-      ),
+      {
+        ...syntheticUser(
+          "synthetic-linked-student",
+          "synthetic.linked.student",
+          "Siswa Tersambung",
+          "student",
+        ),
+        nis: "000022",
+        nisn: "0000000022",
+      },
       syntheticUser(
         "synthetic-unlinked-teacher",
         "synthetic.unlinked.teacher",
@@ -242,7 +263,7 @@ test("refuses linked deletion and prevents duplicate submit for a synthetic unli
     .click();
   let dialog = page.getByRole("dialog", { name: "Hapus pengguna?" });
   await expect(dialog).toContainText("Siswa Tersambung");
-  await expect(dialog).toContainText("synthetic.linked.student");
+  await expect(dialog).toContainText("NIS: 000022");
   await expect(dialog).toContainText(
     "Akun ini akan dihapus secara permanen dan tidak dapat dipulihkan.",
   );

@@ -95,8 +95,12 @@ async function mockApi(
     }
     return route.fulfill(
       respond(request, path) ?? {
-        status: 404,
-        json: { success: false, message: "Rute sintetis tidak disiapkan." },
+        ...(path === "/academic-years"
+          ? { json: ok([year]) }
+          : {
+              status: 404,
+              json: { success: false, message: "Rute sintetis tidak disiapkan." },
+            }),
       },
     );
   });
@@ -152,13 +156,23 @@ test("downloads, previews, and imports accounts through the XLSX workbook", asyn
   });
   await page.goto("/admin/users");
 
-  for (const [button, filename] of [
-    ["Template XLSX", "citra-negara-users-template.xlsx"],
-  ]) {
-    const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: button }).click();
-    expect((await download).suggestedFilename()).toBe(filename);
-  }
+  await page.getByRole("button", { name: "Template XLSX" }).click();
+  const templateDialog = page.getByRole("dialog", {
+    name: "Unduh template XLSX",
+  });
+  await expect(
+    templateDialog.getByRole("combobox", {
+      name: "Tahun ajaran untuk template pengguna",
+    }),
+  ).toContainText("2026/2027");
+  const templateDownload = page.waitForEvent("download");
+  await templateDialog
+    .getByRole("button", { name: "Unduh template", exact: true })
+    .click();
+  expect((await templateDownload).suggestedFilename()).toBe(
+    "citra-negara-users-template.xlsx",
+  );
+  await expect(templateDialog).toHaveCount(0);
 
   await page.getByRole("button", { name: "Impor XLSX" }).click();
   const dialog = page.getByRole("dialog", { name: "Impor pengguna dari XLSX" });
@@ -334,8 +348,10 @@ test("uploads a course workbook as a file", async ({ page }) => {
   const panel = page.getByRole("region", { name: "Kelola konten lewat Excel" });
   await panel.getByRole("combobox", { name: "Pilih course" }).click();
   await page.getByRole("option", { name: course.name }).click();
-  await panel.getByLabel("File untuk diimpor").setInputFiles(workbookFile);
-  await panel.getByRole("button", { name: "Impor sebagai draft" }).click();
+  await panel.getByRole("button", { name: "Impor XLSX" }).click();
+  const dialog = page.getByRole("dialog", { name: "Impor konten pembelajaran" });
+  await dialog.getByLabel("File untuk diimpor").setInputFiles(workbookFile);
+  await dialog.getByRole("button", { name: "Impor sebagai draft" }).click();
   await expect(panel.getByRole("status")).toContainText(
     "1 materi, 1 tugas, dan 0 kuis berhasil disimpan sebagai draft.",
   );
@@ -545,6 +561,9 @@ test("admin moves a student and Course access follows the new class", async ({
     name: "XI Pindah",
     grade_level: 11,
     academic_year_name: "2025/2026",
+    major_id: "synthetic-major",
+    major_code: "UJI",
+    major_name: "Jurusan Uji",
   };
   const targetClassGroup = {
     ...classGroup,
@@ -552,9 +571,14 @@ test("admin moves a student and Course access follows the new class", async ({
     name: "XII Pindah",
     grade_level: 12,
     academic_year_name: "2026/2027",
+    major_id: "synthetic-major",
+    major_code: "UJI",
+    major_name: "Jurusan Uji",
   };
   const student = {
     ...account("student-to-move", "Siswa Pindah", "student"),
+    nis: "000101",
+    nisn: "0000000101",
     assigned_class_group_id: oldClassGroup.id,
   };
   const updates: unknown[] = [];
@@ -571,6 +595,18 @@ test("admin moves a student and Course access follows the new class", async ({
     }
     if (path === "/class-groups" && method === "GET") {
       return { json: ok([oldClassGroup, targetClassGroup]) };
+    }
+    if (path === "/class-majors" && method === "GET") {
+      return {
+        json: ok([
+          {
+            id: "synthetic-major",
+            code: "UJI",
+            name: "Jurusan Uji",
+            is_active: true,
+          },
+        ]),
+      };
     }
     if (path === `/users/${student.id}` && method === "PATCH") {
       const input = request.postDataJSON() as Record<string, unknown>;
@@ -610,9 +646,11 @@ test("admin moves a student and Course access follows the new class", async ({
   );
   expect(updates).toEqual([
     {
-      identifier: student.identifier,
       full_name: student.full_name,
+      nis: student.nis,
+      nisn: student.nisn,
       class_group_id: targetClassGroup.id,
+      major_id: "synthetic-major",
     },
   ]);
   expect(courseWrites).toEqual([]);
