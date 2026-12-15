@@ -7,13 +7,16 @@ import { RoleBoundary } from "@/components/role-boundary";
 import { CourseAssignments } from "@/features/academics/components/course-assignments";
 import { ClassGroupDetail } from "@/features/academics/components/class-group-detail";
 import { CourseTable } from "@/features/academics/components/course-table";
-import { StructureManager, type AcademicCategory } from "@/features/academics/components/structure-manager";
+import {
+  AcademicStructureWorkspace,
+  type AcademicStructureCategory,
+} from "@/features/academics/components/academic-structure-workspace";
 import { PageHeader } from "@/components/ui/page-header";
 import { Layers, List, School } from "lucide-react";
 
 type AcademicsView = "courses" | "structure" | "members" | "class";
-const legacyCategories: Record<string, AcademicCategory | "courses"> = {
-  "academic-year-form": "years",
+const legacyCategories: Record<string, AcademicStructureCategory | "courses"> = {
+  "academic-year-form": "subjects",
   "academic-class-form": "classes",
   "academic-subject-form": "subjects",
   "academic-course-form": "courses",
@@ -39,22 +42,31 @@ export function AcademicsWorkspace({
       ? requestedView
       : initialView;
   const rawCategory = searchParams.get("category");
-  const category: AcademicCategory = rawCategory === "classes" || rawCategory === "subjects"
-    ? rawCategory
-    : rawCategory === "years" ? "years"
-      : legacyDestination === "classes" || legacyDestination === "subjects" ? legacyDestination : "years";
+  const category: AcademicStructureCategory =
+    rawCategory === "majors" || rawCategory === "classes" || rawCategory === "subjects"
+      ? rawCategory
+      : rawCategory === "years"
+        ? "subjects"
+        : legacyDestination === "classes" || legacyDestination === "subjects"
+          ? legacyDestination
+          : "majors";
   useEffect(() => {
-    if (!legacyDestination) return;
+    if (!legacyDestination && rawCategory !== "years") return;
     const url = new URL(window.location.href);
-    url.searchParams.delete("focus");
-    url.searchParams.set("view", legacyDestination === "courses" ? "courses" : "structure");
-    if (legacyDestination !== "courses") url.searchParams.set("category", legacyDestination);
-    else url.searchParams.delete("category");
+    if (legacyDestination) {
+      url.searchParams.delete("focus");
+      url.searchParams.set("view", legacyDestination === "courses" ? "courses" : "structure");
+      if (legacyDestination !== "courses") url.searchParams.set("category", legacyDestination);
+      else url.searchParams.delete("category");
+    } else {
+      url.searchParams.set("view", "structure");
+      url.searchParams.set("category", "subjects");
+    }
     router.replace(`${url.pathname}${url.search}` as Route, { scroll: false });
-  }, [legacyDestination, router]);
+  }, [legacyDestination, rawCategory, router]);
   function selectView(
     nextView: AcademicsView,
-    nextCategory: AcademicCategory = category,
+    nextCategory: AcademicStructureCategory = category,
     courseId?: string,
     nextClassGroupId?: string,
     openCourseForm = false,
@@ -115,11 +127,13 @@ export function AcademicsWorkspace({
             autoOpenForClass={searchParams.get("newCourse") === "1"}
             onCloseCreateForClass={() => selectView("courses", category, undefined, searchParams.get("classGroupId") ?? undefined, false, true)}
             onManageMembers={(courseId, classGroupId) => selectView("members", category, courseId, classGroupId)}
-            onManageStructure={(nextCategory) => selectView("structure", nextCategory)}
+            onManageStructure={(nextCategory) =>
+              selectView("structure", nextCategory === "years" ? "subjects" : nextCategory)
+            }
           />
         ) : null}
         {view === "structure" ? (
-          <StructureManager
+          <AcademicStructureWorkspace
             category={category}
             onCategoryChange={(nextCategory) => selectView("structure", nextCategory)}
             onOpenClassGroup={(classGroupId) => selectView("class", "classes", undefined, classGroupId)}

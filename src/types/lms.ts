@@ -12,9 +12,15 @@ export type ClassGroup = {
   academic_year_id: string;
   name: string;
   grade_level: number;
+    major_id?: string;
+    major_code?: string;
+    major_name?: string;
+    class_number?: number;
   academic_year_name?: string;
   academic_year_status?: AcademicYear["status"];
 };
+  export type ClassMajor = { id: string; code: string; name: string; is_active: boolean };
+  export type ClassGroupFormOptions = { majors: ClassMajor[]; class_numbers: number[] };
 export type Subject = { id: string; code: string; name: string; is_active?: boolean };
 export type Course = {
   id: string;

@@ -19,6 +19,7 @@
 .contextNote p { margin: 0; color: hsl(var(--muted)); font-size: 0.85rem; line-height: 1.6; }
 .section { display: grid; gap: 1rem; min-width: 0; }
 .sectionHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.sectionHeadingActions { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
 .sectionHeading h3 { margin: 0; font-size: 0.95rem; font-weight: 750; }
 .sectionHeading p { max-width: 50rem; margin-top: 0.3rem; }
 .holidaySectionHeading > button { flex: 0 0 auto; }
@@ -72,6 +73,7 @@
 
 @media (max-width: 760px) {
   .sectionHeading { align-items: flex-start; flex-direction: column; }
+  .sectionHeadingActions { width: 100%; justify-content: flex-end; }
   .holidaySectionHeading > button { align-self: flex-end; }
   .scheduleRange { align-items: flex-start; flex-direction: column; }
   .slotEditorRow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; }

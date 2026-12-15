@@ -1,11 +1,14 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as service from "@/services/academics.service";
+import * as workbookService from "@/services/academic-workbooks.service";
 import * as userService from "@/services/users.service";
 import type { Course } from "@/types/lms";
 export const academicKeys = {
   years: ["academic-years"] as const,
+  classMajors: ["class-majors"] as const,
   classes: ["class-groups"] as const,
+  classGroupFormOptions: ["class-groups", "form-options"] as const,
   classGroupOverview: (id: string) => ["class-groups", id, "overview"] as const,
   teacherHomeroom: (userId: string) => ["teacher-homeroom", userId] as const,
   subjects: ["subjects"] as const,
@@ -17,6 +20,10 @@ export function useAcademicData() {
     years: useQuery({
       queryKey: academicKeys.years,
       queryFn: service.listAcademicYears,
+    }),
+    majors: useQuery({
+      queryKey: academicKeys.classMajors,
+      queryFn: service.listClassMajors,
     }),
     classes: useQuery({
       queryKey: academicKeys.classes,
@@ -32,6 +39,20 @@ export function useAcademicData() {
     }),
   };
 }
+export function useAcademicYears(enabled = true) {
+  return useQuery({
+    queryKey: academicKeys.years,
+    queryFn: service.listAcademicYears,
+    enabled,
+  });
+}
+export function useClassMajors(enabled = true) {
+  return useQuery({
+    queryKey: academicKeys.classMajors,
+    queryFn: service.listClassMajors,
+    enabled,
+  });
+}
 export function useCourses(params: service.CourseListFilter = {}) {
   return useQuery({
     queryKey: [...academicKeys.courses, params],
@@ -42,6 +63,13 @@ export function useClassGroups(enabled = true) {
   return useQuery({
     queryKey: academicKeys.classes,
     queryFn: () => service.listClassGroups(),
+    enabled,
+  });
+}
+export function useClassGroupFormOptions(academicYearId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...academicKeys.classGroupFormOptions, academicYearId],
+    queryFn: () => service.listClassGroupFormOptions(academicYearId),
     enabled,
   });
 }
@@ -114,11 +142,47 @@ export function useCreateAcademicYear() {
     academicKeys.years,
   );
 }
-export function useCreateClassGroup() {
-  return useInvalidatingMutation(
-    service.createClassGroup,
-    academicKeys.classes,
+export function useImportAcademicStructureWorkbook() {
+  return useInvalidatingMutationFor(
+    workbookService.importAcademicStructureWorkbook,
+    [
+      academicKeys.classMajors,
+      academicKeys.classes,
+      academicKeys.classGroupFormOptions,
+      academicKeys.subjects,
+      academicKeys.courses,
+    ],
   );
+}
+export function useImportCourseWorkbook() {
+  return useInvalidatingMutation(
+    workbookService.importCourseWorkbook,
+    academicKeys.courses,
+  );
+}
+export function useCreateClassGroup() {
+	return useInvalidatingMutationFor(
+		service.createClassGroup,
+		[academicKeys.classes, academicKeys.classGroupFormOptions],
+	);
+}
+export function useCreateClassMajor() {
+  return useInvalidatingMutationFor(service.createClassMajor, [
+    academicKeys.classMajors,
+    academicKeys.classGroupFormOptions,
+  ]);
+}
+export function useUpdateClassMajor() {
+  return useInvalidatingMutationFor<{ id: string; input: Parameters<typeof service.updateClassMajor>[1] }>(
+    ({ id, input }) => service.updateClassMajor(id, input),
+    [academicKeys.classMajors, academicKeys.classes, academicKeys.classGroupFormOptions, academicKeys.courses],
+  );
+}
+export function useDeleteClassMajor() {
+  return useInvalidatingMutationFor<string>(service.deleteClassMajor, [
+    academicKeys.classMajors,
+    academicKeys.classGroupFormOptions,
+  ]);
 }
 export function useCreateSubject() {
   return useInvalidatingMutation(service.createSubject, academicKeys.subjects);
@@ -139,11 +203,11 @@ export function useDeleteAcademicYear() {
 export function useUpdateClassGroup() {
   return useInvalidatingMutationFor<{ id: string; input: Parameters<typeof service.updateClassGroup>[1] }>(
     ({ id, input }) => service.updateClassGroup(id, input),
-    [academicKeys.classes, academicKeys.courses],
+		[academicKeys.classes, academicKeys.classGroupFormOptions, academicKeys.courses],
   );
 }
 export function useDeleteClassGroup() {
-  return useInvalidatingMutationFor<string>(service.deleteClassGroup, [academicKeys.classes, academicKeys.courses]);
+	return useInvalidatingMutationFor<string>(service.deleteClassGroup, [academicKeys.classes, academicKeys.classGroupFormOptions, academicKeys.courses]);
 }
 export function useUpdateSubject() {
   return useInvalidatingMutationFor<{ id: string; input: Parameters<typeof service.updateSubject>[1] }>(

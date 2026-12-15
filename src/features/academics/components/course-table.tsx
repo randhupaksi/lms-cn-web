@@ -7,13 +7,24 @@ import { ActionButton } from "@/components/ui/action-button";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState } from "@/components/data-state";
 import { DataTableSkeleton } from "@/components/ui/skeleton";
-import { useAcademicData, useCourses, useCreateCourse, useDeleteCourse, useUpdateCourse } from "@/features/academics/use-academics";
+import { useAcademicData, useCourses, useCreateCourse, useDeleteCourse, useImportCourseWorkbook, useUpdateCourse } from "@/features/academics/use-academics";
 import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { RadixSelectField } from "@/components/ui/radix-select";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { useToast } from "@/providers/toast-provider";
+import { downloadCourseTemplate } from "@/services/academic-workbooks.service";
+import {
+  WorkbookActionButtons,
+  WorkbookErrorLog,
+  WorkbookFileField,
+  WorkbookImportDialog,
+  workbookIssuesFromError,
+  validateXlsxFile,
+  type WorkbookIssue,
+} from "@/components/ui/workbook-import";
 const PAGE_SIZE = 25;
 type CourseForm = { class_group_id: string; subject_id: string; status: "active" | "archived" };
 export function CourseTable({
@@ -39,12 +50,20 @@ export function CourseTable({
   const [editing, setEditing] = useState<Course | null>(null);
   const [deleting, setDeleting] = useState<Course | null>(null);
   const [notice, setNotice] = useState("");
+  const [workbookNotice, setWorkbookNotice] = useState("");
+  const [workbookError, setWorkbookError] = useState("");
+  const [workbookFile, setWorkbookFile] = useState<File | null>(null);
+  const [workbookTemplateBusy, setWorkbookTemplateBusy] = useState(false);
+  const [workbookOpen, setWorkbookOpen] = useState(false);
+  const [workbookIssues, setWorkbookIssues] = useState<WorkbookIssue[]>([]);
   const [form, setForm] = useState<CourseForm>({ class_group_id: "", subject_id: "", status: "active" });
+  const { success: notifySuccess, error: notifyError } = useToast();
 
   const academic = useAcademicData();
   const createCourse = useCreateCourse();
   const updateCourse = useUpdateCourse();
   const deleteCourse = useDeleteCourse();
+  const importCourseWorkbook = useImportCourseWorkbook();
   const courses = useCourses({
     search,
     page,
@@ -70,6 +89,51 @@ export function CourseTable({
       ? selectedSubject.name + " · " + selectedClassGroup.name
       : "";
   const activeSubjects = academic.subjects.data?.filter((item) => item.is_active !== false) ?? [];
+  async function handleDownloadTemplate() {
+    setWorkbookError("");
+    setWorkbookNotice("");
+    setWorkbookTemplateBusy(true);
+    try {
+      await downloadCourseTemplate({
+        academicYearId: academicYearFilter === "all" ? undefined : academicYearFilter,
+        classGroupId: classGroupFilter === "all" ? undefined : classGroupFilter,
+      });
+      const message = "Template Course berhasil diunduh sesuai filter tahun ajaran dan kelas.";
+      setWorkbookNotice(message);
+      notifySuccess(message);
+    } catch (error) {
+      const message = getApiErrorMessage(error, "Template Course belum dapat diunduh.");
+      setWorkbookError(message);
+      notifyError(message);
+    } finally {
+      setWorkbookTemplateBusy(false);
+    }
+  }
+  async function handleImportWorkbook() {
+    if (!workbookFile || importCourseWorkbook.isPending) return;
+    const validationError = validateXlsxFile(workbookFile);
+    if (validationError) {
+      setWorkbookError(validationError);
+      notifyError(validationError);
+      return;
+    }
+    setWorkbookError("");
+    setWorkbookIssues([]);
+    setWorkbookNotice("");
+    try {
+      const result = await importCourseWorkbook.mutateAsync(workbookFile);
+      const message = `${result.created} Course ditambahkan; ${result.skipped} kombinasi yang sudah ada dilewati.`;
+      setWorkbookNotice(message);
+      notifySuccess(message);
+      setWorkbookFile(null);
+      setWorkbookOpen(false);
+    } catch (error) {
+      const message = getApiErrorMessage(error, "Workbook Course belum dapat diimpor.");
+      setWorkbookError(message);
+      setWorkbookIssues(workbookIssuesFromError(error, message));
+      notifyError(message);
+    }
+  }
   function openCreate(classGroup?: ClassGroup) {
     createCourse.reset(); updateCourse.reset();
     setNotice("");
@@ -99,17 +163,73 @@ export function CourseTable({
     event.preventDefault();
     if (isPending) return;
     if (editing) {
-      updateCourse.mutate({ id: editing.id, input: { status: activeForm.status } }, { onSuccess: () => { setNotice("Course berhasil diperbarui."); setDialogOpen(false); setEditing(null); } });
+      updateCourse.mutate({ id: editing.id, input: { status: activeForm.status } }, {
+        onSuccess: () => { setNotice("Course berhasil diperbarui."); notifySuccess(`Status Course ${editing.name} berhasil diperbarui.`); setDialogOpen(false); setEditing(null); },
+        onError: (error) => notifyError(getApiErrorMessage(error, `Status Course ${editing.name} belum dapat diperbarui. Coba muat ulang daftar Course.`)),
+      });
     } else {
       createCourse.mutate({ class_group_id: activeForm.class_group_id, subject_id: activeForm.subject_id }, { onSuccess: (created) => {
         setNotice("Course berhasil ditambahkan.");
+        notifySuccess(`Course ${created.name} berhasil ditambahkan.`);
         setDialogOpen(false);
         if (initialClassGroupId) onManageMembers?.(created.id, activeForm.class_group_id);
-      } });
+      }, onError: (error) => notifyError(getApiErrorMessage(error, `Course ${generatedCourseTitle || "baru"} belum dapat dibuat. Pastikan kelas dan mata pelajaran masih aktif serta kombinasinya belum terdaftar.`)) });
     }
   }
   return (
-    <DataTableShell>
+    <>
+      {workbookOpen ? (
+        <WorkbookImportDialog
+          id="course-workbook-import"
+          eyebrow="Akademik · Course"
+          title="Impor Course dari XLSX"
+          description="Workbook menambahkan kombinasi kelas dan mata pelajaran yang belum tersedia. Template mengikuti filter tahun ajaran dan kelas saat ini; server memvalidasi seluruh baris sebelum menyimpan."
+          onClose={() => {
+            if (!importCourseWorkbook.isPending) setWorkbookOpen(false);
+          }}
+          pending={importCourseWorkbook.isPending}
+          footer={
+            <>
+              <Button type="button" variant="secondary" onClick={() => setWorkbookOpen(false)} disabled={importCourseWorkbook.isPending}>Batal</Button>
+              <Button type="button" onClick={() => void handleImportWorkbook()} disabled={!workbookFile || importCourseWorkbook.isPending}>
+                {importCourseWorkbook.isPending ? "Mengimpor…" : "Impor Course"}
+              </Button>
+            </>
+          }
+        >
+          <WorkbookFileField
+            id="course-workbook-file"
+            label="File Course"
+            file={workbookFile ?? undefined}
+            error={workbookError}
+            disabled={importCourseWorkbook.isPending}
+            onFileChange={(file, error) => {
+              setWorkbookFile(file ?? null);
+              setWorkbookError(error);
+              setWorkbookIssues([]);
+              setWorkbookNotice("");
+              if (error) notifyError(error);
+            }}
+          />
+          <WorkbookErrorLog issues={workbookIssues} />
+        </WorkbookImportDialog>
+      ) : null}
+      <div className="mb-3 flex justify-end">
+        <WorkbookActionButtons
+          onTemplate={() => void handleDownloadTemplate()}
+          onImport={() => {
+            setWorkbookFile(null);
+            setWorkbookError("");
+            setWorkbookIssues([]);
+            setWorkbookNotice("");
+            setWorkbookOpen(true);
+          }}
+          templatePending={workbookTemplateBusy}
+          importPending={importCourseWorkbook.isPending}
+          importPendingLabel="Mengimpor Course…"
+        />
+      </div>
+      <DataTableShell>
       <FilterBar
         search={
           <FilterSearch
@@ -123,6 +243,7 @@ export function CourseTable({
           />
         }
         actions={<Button onClick={() => openCreate(classContext)}><Plus aria-hidden="true" size={16} />Tambah course</Button>}
+        description="Filter Course"
         filters={[
           <label className="field-label" key="academic-year">
             Tahun ajaran
@@ -171,6 +292,10 @@ export function CourseTable({
           </label>,
         ]}
       />
+      <p className="mx-5 my-4 text-sm leading-6 text-muted">
+        Template memakai filter Tahun ajaran dan Kelas yang dipilih. Pilih kelas serta mata pelajaran dari dropdown; nama Course dibentuk otomatis. Impor hanya menambahkan kombinasi baru.
+      </p>
+      {workbookNotice ? <p className="feedback-message feedback-message-success px-4" role="status">{workbookNotice}</p> : null}
       {notice ? <p className="feedback-message feedback-message-success px-4" role="status">{notice}</p> : null}
       {courses.isLoading ? (
         <div className="p-5">
@@ -267,7 +392,6 @@ export function CourseTable({
           footer={<><Button variant="secondary" onClick={closeForm} disabled={isPending}>Batal</Button><Button form="course-record-form" type="submit" disabled={isPending || (!editing && (!activeForm.class_group_id || !activeForm.subject_id || Boolean(initialClassGroupId && (!classContext || !contextYearIsActive))))}>{isPending ? "Menyimpan…" : "Simpan"}</Button></>}
         >
           <form id="course-record-form" className="form-grid" onSubmit={handleSubmit}>
-            <div className="field-label md:col-span-2">Nama Course (otomatis)<p className="field-input mt-2 min-h-11 bg-muted/30" aria-live="polite">{editing?.name ?? (generatedCourseTitle || (activeForm.class_group_id ? "Pilih mata pelajaran" : "Pilih kelas dan mata pelajaran"))}</p></div>
             {editing ? <>
               <div className="md:col-span-2 rounded-md border border-border p-3 text-sm text-muted">{editing.academic_year.name} · {editing.class_group.name} · {editing.subject.code} — {editing.subject.name}</div>
               <label className="field-label md:col-span-2">Status<RadixSelectField value={activeForm.status} onValueChange={(status) => setForm({ ...activeForm, status: status as CourseForm["status"] })} placeholder="Pilih status" options={[{ value: "active", label: "Aktif" }, { value: "archived", label: "Diarsipkan" }]} /></label>
@@ -279,6 +403,21 @@ export function CourseTable({
               </>}
               {academic.subjects.isLoading ? <p className="text-sm text-muted" role="status">Memuat mata pelajaran.</p> : academic.subjects.isError ? <p className="text-sm text-muted" role="alert">Mata pelajaran belum dapat dimuat.</p> : !activeSubjects.length ? <PrerequisiteNotice title="Belum ada mata pelajaran aktif" action="Kelola mata pelajaran" onAction={() => { setDialogOpen(false); onManageStructure?.("subjects"); }} icon={BookOpenCheck} /> : <label className="field-label">Mata pelajaran<RadixSelectField value={activeForm.subject_id} onValueChange={(subject_id) => setForm({ ...form, subject_id })} placeholder="Pilih mata pelajaran" options={activeSubjects.map((item) => ({ value: item.id, label: item.code + " — " + item.name }))} /></label>}
             </>}
+            <div className="md:col-span-2 rounded-xl border border-border bg-card-soft p-4" aria-live="polite" aria-atomic="true">
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary">Nama course</p>
+              <p className="mt-1 text-base font-semibold text-foreground">
+                {editing?.name ?? (generatedCourseTitle || "Belum terbentuk")}
+              </p>
+              <p className="mt-1 text-sm leading-6 text-muted">
+                {editing
+                  ? "Nama ini dibuat otomatis dari mata pelajaran dan kelas yang terhubung."
+                  : generatedCourseTitle
+                    ? "Nama course terbentuk otomatis dari mata pelajaran dan kelas yang dipilih."
+                    : activeForm.class_group_id
+                      ? "Pilih mata pelajaran untuk membentuk nama course secara otomatis."
+                      : "Pilih kelas dan mata pelajaran untuk membentuk nama course secara otomatis."}
+              </p>
+            </div>
             {activeError ? <p className="feedback-message feedback-message-error md:col-span-2" role="alert">{getApiErrorMessage(activeError, "Course belum dapat disimpan.")}</p> : null}
           </form>
         </FormDialog>
@@ -294,11 +433,15 @@ export function CourseTable({
         confirmVariant="danger"
         pendingLabel="Menghapus."
         pending={deleteCourse.isPending}
-        onConfirm={() => { if (deleting && !deleteCourse.isPending) deleteCourse.mutate(deleting.id, { onSuccess: () => { setNotice("Course berhasil dihapus."); setDeleting(null); } }); }}
+        onConfirm={() => { if (deleting && !deleteCourse.isPending) deleteCourse.mutate(deleting.id, {
+          onSuccess: () => { setNotice("Course berhasil dihapus."); notifySuccess(`Course ${deleting.name} berhasil dihapus.`); setDeleting(null); },
+          onError: (error) => notifyError(getApiErrorMessage(error, `Course ${deleting.name} tidak dapat dihapus karena masih memiliki anggota atau konten terkait.`)),
+        }); }}
       >
         {deleteCourse.isError ? <p className="feedback-message feedback-message-error px-6" role="alert">{getApiErrorMessage(deleteCourse.error, "Course masih memiliki data terkait dan tidak dapat dihapus.")}</p> : null}
       </ConfirmationDialog>
-    </DataTableShell>
+      </DataTableShell>
+    </>
   );
 }
 

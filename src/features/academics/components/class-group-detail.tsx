@@ -28,6 +28,7 @@ import {
 } from "@/features/academics/use-academics";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { useAuth } from "@/providers/auth-provider";
+import { useToast } from "@/providers/toast-provider";
 import type { User } from "@/types/api";
 import type { AcademicRosterStudent } from "@/types/lms";
 
@@ -48,6 +49,7 @@ export function ClassGroupDetail({
   const { user } = useAuth();
   const assignHomeroom = useAssignClassGroupHomeroom();
   const removeHomeroom = useRemoveClassGroupHomeroom();
+  const { success: notifySuccess, error: notifyError } = useToast();
   const [assignmentOpen, setAssignmentOpen] = useState(false);
   const [teacherSearch, setTeacherSearch] = useState("");
   const [teacherPage, setTeacherPage] = useState(1);
@@ -106,7 +108,9 @@ export function ClassGroupDetail({
           setConfirmation(null);
           setAssignmentOpen(false);
           setNotice("Wali kelas berhasil disimpan.");
+          notifySuccess(`Wali kelas ${selectedTeacher?.full_name ?? "guru"} berhasil ditetapkan.`);
         },
+        onError: (error) => notifyError(getApiErrorMessage(error, `Penugasan ${selectedTeacher?.full_name ?? "guru"} sebagai wali kelas belum dapat disimpan. Periksa status guru dan penugasan yang sudah ada.`)),
       },
     );
   }
@@ -117,7 +121,9 @@ export function ClassGroupDetail({
       onSuccess: () => {
         setConfirmation(null);
         setNotice("Penugasan wali kelas berhasil dihapus.");
+        notifySuccess("Penugasan wali kelas berhasil dilepas dari rombel.");
       },
+      onError: (error) => notifyError(getApiErrorMessage(error, "Wali kelas pada rombel ini belum dapat dilepas. Muat ulang detail rombel lalu coba lagi.")),
     });
   }
 
@@ -159,7 +165,7 @@ export function ClassGroupDetail({
         <PageHeader
           eyebrow="Akademik · Kelas"
           title={classGroup.name}
-          description={`Tingkat ${classGroup.grade_level} · ${classGroup.academic_year_name ?? "Tahun ajaran belum tersedia"}`}
+          description={`Tingkat ${classGroup.grade_level >= 1 && classGroup.grade_level <= 12 ? ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"][classGroup.grade_level] : classGroup.grade_level}${classGroup.major_code ? ` · Jurusan ${classGroup.major_code}` : ""}${classGroup.class_number ? ` · Rombel ${classGroup.class_number}` : ""} · ${classGroup.academic_year_name ?? "Tahun ajaran belum tersedia"}`}
           icon={School}
         />
       </div>

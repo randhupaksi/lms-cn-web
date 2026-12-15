@@ -16,6 +16,8 @@ import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState, SelectionState } from "@/components/data-state";
 import { FilterOptionsSkeleton, MemberListSkeleton } from "@/components/ui/skeleton-patterns";
 import { useAuth } from "@/providers/auth-provider";
+import { useToast } from "@/providers/toast-provider";
+import { getApiErrorMessage } from "@/lib/api-error";
 import type { User } from "@/types/api";
 
 const PAGE_SIZE = 25;
@@ -29,6 +31,7 @@ export function CourseAssignments({
   initialClassGroupId?: string;
 }) {
   const { user } = useAuth();
+  const { success: notifySuccess, error: notifyError } = useToast();
   const canReviewRoster = user?.role === "admin" || user?.role === "superadmin";
   const courses = useAllCourses();
   const [courseId, setCourseId] = useState(initialCourseId);
@@ -92,8 +95,12 @@ export function CourseAssignments({
       onSuccess: () => {
         setTeacherAdds([]);
         setPendingAddition(null);
+        notifySuccess(`${additions.length} guru berhasil ditambahkan ke ${selectedCourse?.name ?? "Course ini"}.`);
       },
-      onError: () => void members.refetch(),
+      onError: (error) => {
+        notifyError(getApiErrorMessage(error, `Guru belum dapat ditambahkan ke ${selectedCourse?.name ?? "Course ini"}. Periksa status guru dan pilihan anggota terbaru.`));
+        void members.refetch();
+      },
     });
   }
 
@@ -104,8 +111,14 @@ export function CourseAssignments({
       add_user_ids: [],
       remove_user_ids: [pendingRemoval.id],
     }, {
-      onSuccess: () => setPendingRemoval(null),
-      onError: () => void members.refetch(),
+      onSuccess: () => {
+        notifySuccess(`Penugasan ${pendingRemoval.full_name} berhasil dilepas dari ${selectedCourse?.name ?? "Course ini"}.`);
+        setPendingRemoval(null);
+      },
+      onError: (error) => {
+        notifyError(getApiErrorMessage(error, `Penugasan ${pendingRemoval.full_name} pada ${selectedCourse?.name ?? "Course ini"} belum dapat dilepas.`));
+        void members.refetch();
+      },
     });
   }
 

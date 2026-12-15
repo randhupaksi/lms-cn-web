@@ -2,7 +2,9 @@ import { apiClient } from "@/services/api/client";
 import type { ApiEnvelope, PaginatedEnvelope } from "@/types/api";
 import type {
   AcademicYear,
+  ClassMajor,
   ClassGroup,
+  ClassGroupFormOptions,
   ClassGroupOverview,
   Course,
   CourseMembers,
@@ -36,6 +38,21 @@ export async function updateAcademicYear(id: string, input: {
 export async function deleteAcademicYear(id: string) {
   await apiClient.delete(`/academic-years/${id}`);
 }
+export async function listClassMajors() {
+  const { data } = await apiClient.get<ApiEnvelope<ClassMajor[]>>("/class-majors");
+  return data.data;
+}
+export async function createClassMajor(input: { code: string; name: string }) {
+  const { data } = await apiClient.post<ApiEnvelope<ClassMajor>>("/class-majors", input);
+  return data.data;
+}
+export async function updateClassMajor(id: string, input: { code: string; name: string; is_active?: boolean }) {
+  const { data } = await apiClient.put<ApiEnvelope<ClassMajor>>(`/class-majors/${id}`, input);
+  return data.data;
+}
+export async function deleteClassMajor(id: string) {
+  await apiClient.delete(`/class-majors/${id}`);
+}
 export async function listClassGroups(academicYearId?: string) {
   const { data } = await apiClient.get<ApiEnvelope<ClassGroup[]>>(
     "/class-groups",
@@ -43,10 +60,18 @@ export async function listClassGroups(academicYearId?: string) {
   );
   return data.data;
 }
+export async function listClassGroupFormOptions(academicYearId?: string) {
+  const { data } = await apiClient.get<ApiEnvelope<ClassGroupFormOptions>>(
+    "/class-groups/form-options",
+    { params: { academic_year_id: academicYearId } },
+  );
+  return data.data;
+}
 export async function createClassGroup(input: {
   academic_year_id: string;
-  name: string;
   grade_level: number;
+  major_id: string;
+  class_number: number;
 }) {
   const { data } = await apiClient.post<ApiEnvelope<ClassGroup>>(
     "/class-groups",
@@ -54,7 +79,7 @@ export async function createClassGroup(input: {
   );
   return data.data;
 }
-export async function updateClassGroup(id: string, input: { name: string; grade_level: number }) {
+export async function updateClassGroup(id: string, input: { grade_level: number; major_id: string; class_number: number }) {
   const { data } = await apiClient.put<ApiEnvelope<ClassGroup>>(`/class-groups/${id}`, input);
   return data.data;
 }

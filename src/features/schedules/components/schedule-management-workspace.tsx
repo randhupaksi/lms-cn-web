@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CalendarOff,
   Clock3,
+  Download,
   History,
   PauseCircle,
   Plus,
@@ -15,6 +16,7 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
+import { ActionButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { DataTable, DataTableShell } from "@/components/ui/data-table";
@@ -28,7 +30,10 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { DatePickerField } from "@/components/ui/date-picker";
 import { RoleBoundary } from "@/components/role-boundary";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { useToast } from "@/providers/toast-provider";
+import { downloadBlob } from "@/lib/download-blob";
 import { listUsers } from "@/services/users.service";
+import { listScheduleCourseTeachers } from "@/services/schedules.service";
 import {
   useCreateScheduleOverride,
   useCreateSchedulePlan,
@@ -45,6 +50,7 @@ import {
   useUpdateSchedulePlan,
 } from "@/features/schedules/use-schedules";
 import type { ScheduleOverride, SchedulePlan } from "@/types/lms";
+import { createScheduleTemplateWorkbook } from "@/features/schedules/lib/schedule-template-workbook";
 import styles from "./schedule.module.css";
 
 type WorkspaceTab = "weekly" | "changes" | "holidays";
@@ -109,6 +115,7 @@ function ScheduleHistory({ overrideID }: { overrideID: string }) {
 }
 
 export function ScheduleManagementWorkspace() {
+  const { success: notifySuccess, error: notifyError } = useToast();
   const courses = useScheduleCourses();
   const teachers = useTeacherDirectory();
   const plans = useSchedulePlans();
@@ -123,6 +130,8 @@ export function ScheduleManagementWorkspace() {
   const setHolidayActive = useSetSchoolHolidayActive();
   const [tab, setTab] = useState<WorkspaceTab>("weekly");
   const [planSearch, setPlanSearch] = useState("");
+  const [templatePending, setTemplatePending] = useState(false);
+  const [templateError, setTemplateError] = useState("");
   const [planCourseFilter, setPlanCourseFilter] = useState("all");
   const [planStatusFilter, setPlanStatusFilter] = useState("all");
   const [overrideSearch, setOverrideSearch] = useState("");
@@ -229,6 +238,54 @@ export function ScheduleManagementWorkspace() {
     label: `${plan.course.subject_name} · ${plan.course.class_group_name} · ${plan.teacher.full_name} · ${weekdayLabel(slot.weekday)} ${slot.starts_at}–${slot.ends_at}`,
   })));
 
+  async function downloadPlanTemplate() {
+    if (templatePending) return;
+    setTemplatePending(true);
+    setTemplateError("");
+    try {
+      let scheduleCourses = courses.data;
+      if (!scheduleCourses || courses.isError) {
+        const refreshed = await courses.refetch();
+        if (refreshed.error) throw refreshed.error;
+        scheduleCourses = refreshed.data;
+      }
+      if (!scheduleCourses?.length) {
+        setTemplateError("Belum ada course aktif yang dapat dipilih untuk pola jadwal.");
+        return;
+      }
+
+      const teachersByCourse = new Map<string, Awaited<ReturnType<typeof listScheduleCourseTeachers>>>();
+      const batchSize = 6;
+      for (let index = 0; index < scheduleCourses.length; index += batchSize) {
+        const batch = scheduleCourses.slice(index, index + batchSize);
+        const results = await Promise.all(
+          batch.map(async (course) => ({
+            courseId: course.id,
+            teachers: await listScheduleCourseTeachers(course.id),
+          })),
+        );
+        for (const result of results) teachersByCourse.set(result.courseId, result.teachers);
+      }
+
+      const eligibleCourses = scheduleCourses.filter(
+        (course) => (teachersByCourse.get(course.id)?.length ?? 0) > 0,
+      );
+      if (eligibleCourses.length === 0) {
+        setTemplateError("Belum ada course aktif dengan guru pengampu yang terdaftar.");
+        return;
+      }
+
+      const workbook = createScheduleTemplateWorkbook(eligibleCourses, teachersByCourse);
+      downloadBlob(workbook, "template-pola-jadwal-mingguan.xlsx");
+    } catch (error) {
+      setTemplateError(
+        getApiErrorMessage(error, "Template belum dapat disiapkan. Periksa koneksi, lalu coba lagi."),
+      );
+    } finally {
+      setTemplatePending(false);
+    }
+  }
+
   function openPlanForm(plan?: SchedulePlan) {
     setNotice("");
     setEditing(plan ?? null);
@@ -247,9 +304,11 @@ export function ScheduleManagementWorkspace() {
     event.preventDefault();
     if (isPlanPending || planDraft.slots.length === 0) return;
     const input = { ...planDraft, effective_until: planDraft.effective_until || undefined, slots: planDraft.slots };
-    const onSuccess = () => { setPlanDialog(false); setEditing(null); setNotice("Versi jadwal mingguan berhasil disimpan."); };
-    if (editing) updatePlan.mutate({ id: editing.id, input }, { onSuccess });
-    else createPlan.mutate(input, { onSuccess });
+    const courseName = activeCourses.find((course) => course.id === planDraft.course_id)?.name ?? "Course terpilih";
+    const onSuccess = () => { setPlanDialog(false); setEditing(null); setNotice("Versi jadwal mingguan berhasil disimpan."); notifySuccess(`Jadwal mingguan ${courseName} berhasil ${editing ? "diperbarui" : "ditambahkan"}.`); };
+    const onError = (error: Error) => notifyError(getApiErrorMessage(error, `Jadwal mingguan untuk ${courseName} belum dapat disimpan. Periksa guru, slot, masa berlaku, dan kemungkinan bentrok.`));
+    if (editing) updatePlan.mutate({ id: editing.id, input }, { onSuccess, onError });
+    else createPlan.mutate(input, { onSuccess, onError });
   }
 
   function submitOverride(event: FormEvent<HTMLFormElement>) {
@@ -262,7 +321,10 @@ export function ScheduleManagementWorkspace() {
       ...(overrideDraft.override_type === "rescheduled" ? { replacement_date: overrideDraft.replacement_date, replacement_starts_at: overrideDraft.replacement_starts_at, replacement_ends_at: overrideDraft.replacement_ends_at } : {}),
       ...(overrideDraft.override_type === "substitute" ? { substitute_teacher_id: overrideDraft.substitute_teacher_id } : {}),
     };
-    createOverride.mutate(input, { onSuccess: () => { setOverrideDialog(false); setOverrideDraft(emptyOverride()); setNotice("Perubahan jadwal tersimpan tanpa mengubah pola mingguan."); } });
+    createOverride.mutate(input, {
+      onSuccess: () => { setOverrideDialog(false); setOverrideDraft(emptyOverride()); setNotice("Perubahan jadwal tersimpan tanpa mengubah pola mingguan."); notifySuccess(`Perubahan jadwal ${formatDate(overrideDraft.original_date)} berhasil disimpan.`); },
+      onError: (error) => notifyError(getApiErrorMessage(error, `Perubahan jadwal ${formatDate(overrideDraft.original_date)} belum dapat disimpan. Periksa slot, tanggal pengganti, guru pengganti, dan alasannya.`)),
+    });
   }
 
   function openHolidayForm() {
@@ -282,14 +344,22 @@ export function ScheduleManagementWorkspace() {
   function submitHoliday(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (createHoliday.isPending) return;
-    createHoliday.mutate({ ...holidayDraft, name: holidayDraft.name.trim() }, { onSuccess: () => { setHolidayDialog(false); setHolidayDraft(emptyHoliday()); setNotice("Hari libur sekolah berhasil ditambahkan."); } });
+    createHoliday.mutate({ ...holidayDraft, name: holidayDraft.name.trim() }, {
+      onSuccess: () => { setHolidayDialog(false); setHolidayDraft(emptyHoliday()); setNotice("Hari libur sekolah berhasil ditambahkan."); notifySuccess(`Hari libur ${holidayDraft.name.trim()} berhasil ditambahkan.`); },
+      onError: (error) => notifyError(getApiErrorMessage(error, `Hari libur ${holidayDraft.name.trim() || "ini"} belum dapat ditambahkan. Periksa nama dan rentang tanggalnya.`)),
+    });
   }
 
   function confirmStatusChange() {
     if (!statusTarget) return;
     setStatusError("");
-    const onSuccess = () => { setStatusTarget(null); setNotice("Status jadwal berhasil diperbarui."); };
-    const onError = (error: Error) => setStatusError(getApiErrorMessage(error, "Status belum dapat diperbarui."));
+    const onSuccess = () => { notifySuccess(`Status ${statusTarget.label} berhasil diperbarui.`); setStatusTarget(null); setNotice("Status jadwal berhasil diperbarui."); };
+    const onError = (error: Error) => {
+      const label = statusTarget.label;
+      const message = getApiErrorMessage(error, `Status ${statusTarget.kind === "plan" ? "jadwal mingguan" : statusTarget.kind === "holiday" ? "hari libur" : "perubahan tanggal"} ${label} belum dapat diperbarui. Muat ulang daftar lalu coba lagi.`);
+      setStatusError(message);
+      notifyError(message);
+    };
     if (statusTarget.kind === "plan") setPlanActive.mutate({ id: statusTarget.id, is_active: false }, { onSuccess, onError });
     if (statusTarget.kind === "holiday") setHolidayActive.mutate({ id: statusTarget.id, is_active: false }, { onSuccess, onError });
     if (statusTarget.kind === "override") setOverrideStatus.mutate({ id: statusTarget.id, status: "cancelled" }, { onSuccess, onError });
@@ -312,7 +382,8 @@ export function ScheduleManagementWorkspace() {
         </div>
 
         {tab === "weekly" ? <section className={styles.section}>
-          <div className={styles.sectionHeading}><div><h2 className="section-title">Pola mengajar</h2><p className="section-description">Satu pola dapat berisi beberapa hari. Perubahan pola membuat versi baru agar jadwal sebelumnya tetap terbaca.</p></div><Button onClick={() => openPlanForm()}><Plus size={16} aria-hidden="true" />Tambah jadwal</Button></div>
+          <div className={styles.sectionHeading}><div><h2 className="section-title">Pola mengajar</h2><p className="section-description">Satu pola dapat berisi beberapa hari. Perubahan pola membuat versi baru agar jadwal sebelumnya tetap terbaca.</p></div><div className={styles.sectionHeadingActions}><Button type="button" variant="secondary" onClick={() => void downloadPlanTemplate()} disabled={templatePending || courses.isLoading}><Download size={16} aria-hidden="true" />{templatePending ? "Menyiapkan…" : "Template Excel"}</Button><Button onClick={() => openPlanForm()}><Plus size={16} aria-hidden="true" />Tambah jadwal</Button></div></div>
+          {templateError ? <p className="feedback-message feedback-message-error" role="alert">{templateError}</p> : null}
           <FilterBar
             search={
               <FilterSearch
@@ -407,7 +478,7 @@ export function ScheduleManagementWorkspace() {
           {overrides.isError ? <div className="p-5"><ErrorState label="Perubahan jadwal belum dapat dimuat. Periksa koneksi, lalu coba lagi." onRetry={() => void overrides.refetch()} /></div> : null}
           {!overrides.isLoading && !overrides.isError && (overrides.data?.length ?? 0) === 0 ? <EmptyState title="Belum ada perubahan tanggal" description="Jika ada kelas yang perlu dibatalkan, dipindah, atau diampu guru pengganti, catat di sini agar tampilan guru tetap konsisten." action={slotOptions.length ? <Button onClick={() => { setOverrideDraft(emptyOverride()); setOverrideDialog(true); }}><Plus size={15} aria-hidden="true" />Catat perubahan pertama</Button> : null} /> : null}
           {(overrides.data?.length ?? 0) > 0 && visibleOverrides.length === 0 ? <EmptyState title="Tidak ada perubahan sesuai filter" description="Ubah pencarian atau filter untuk melihat perubahan lain." /> : null}
-          {visibleOverrides.length > 0 ? <DataTableShell><DataTable caption="Daftar perubahan tanggal jadwal mengajar" className={styles.overrideTable}><thead><tr><th>Tanggal asal</th><th>Course & kelas</th><th>Jenis perubahan</th><th>Status</th><th className="action-column">Aksi</th></tr></thead><tbody>{visibleOverrides.map((item) => <tr key={item.id}><td><strong>{formatDate(item.original_date)}</strong><br /><span className="text-sm text-muted">{item.original_starts_at}–{item.original_ends_at}</span></td><td><strong>{item.course.subject_name}</strong><div className="mt-1 flex min-w-0 items-center gap-2 text-sm text-muted"><span>{item.course.class_group_name}</span><span aria-hidden="true">·</span><ProfileInitials name={item.teacher.full_name} className="size-8" /><span>{item.teacher.full_name}</span></div></td><td>{item.override_type === "cancelled" ? "Pertemuan dibatalkan" : item.override_type === "rescheduled" ? `Pindah ke ${formatDate(item.replacement_date ?? "")} · ${item.replacement_starts_at}–${item.replacement_ends_at}` : <span className="inline-flex items-center gap-2">Guru pengganti{item.substitute_teacher ? <><span aria-hidden="true">·</span><ProfileInitials name={item.substitute_teacher.full_name} className="size-8" /><span>{item.substitute_teacher.full_name}</span></> : " · —"}</span>}<br /><span className="text-sm text-muted">{item.reason}</span></td><td><StatusBadge tone={item.status === "active" ? "warning" : "neutral"}>{item.status === "active" ? "Berlaku" : "Dibatalkan"}</StatusBadge></td><td className="action-column"><div className="record-actions"><Button variant="secondary" onClick={() => setHistoryID(item.id)}><History size={15} aria-hidden="true" />Riwayat</Button>{item.status === "active" ? <Button variant="ghost" onClick={() => setStatusTarget({ kind: "override", id: item.id, label: item.course.subject_name })}><RotateCcw size={15} aria-hidden="true" />Batalkan penyesuaian</Button> : null}</div></td></tr>)}</tbody></DataTable></DataTableShell> : null}
+          {visibleOverrides.length > 0 ? <DataTableShell><DataTable caption="Daftar perubahan tanggal jadwal mengajar" className={styles.overrideTable}><thead><tr><th>Tanggal asal</th><th>Course & kelas</th><th>Jenis perubahan</th><th>Status</th><th className="action-column">Aksi</th></tr></thead><tbody>{visibleOverrides.map((item) => <tr key={item.id}><td><strong>{formatDate(item.original_date)}</strong><br /><span className="text-sm text-muted">{item.original_starts_at}–{item.original_ends_at}</span></td><td><strong>{item.course.subject_name}</strong><div className="mt-1 flex min-w-0 items-center gap-2 text-sm text-muted"><span>{item.course.class_group_name}</span><span aria-hidden="true">·</span><ProfileInitials name={item.teacher.full_name} className="size-8" /><span>{item.teacher.full_name}</span></div></td><td>{item.override_type === "cancelled" ? "Pertemuan dibatalkan" : item.override_type === "rescheduled" ? `Pindah ke ${formatDate(item.replacement_date ?? "")} · ${item.replacement_starts_at}–${item.replacement_ends_at}` : <span className="inline-flex items-center gap-2">Guru pengganti{item.substitute_teacher ? <><span aria-hidden="true">·</span><ProfileInitials name={item.substitute_teacher.full_name} className="size-8" /><span>{item.substitute_teacher.full_name}</span></> : " · —"}</span>}<br /><span className="text-sm text-muted">{item.reason}</span></td><td><StatusBadge tone={item.status === "active" ? "warning" : "neutral"}>{item.status === "active" ? "Berlaku" : "Dibatalkan"}</StatusBadge></td><td className="action-column"><div className="record-actions"><ActionButton icon={History} tone="success" label={`Lihat riwayat ${item.course.subject_name}`} onClick={() => setHistoryID(item.id)} />{item.status === "active" ? <ActionButton icon={RotateCcw} tone="warning" label={`Batalkan penyesuaian ${item.course.subject_name}`} onClick={() => setStatusTarget({ kind: "override", id: item.id, label: item.course.subject_name })} /> : null}</div></td></tr>)}</tbody></DataTable></DataTableShell> : null}
         </section> : null}
 
         {tab === "holidays" ? <section className={styles.section}>
@@ -450,7 +521,7 @@ export function ScheduleManagementWorkspace() {
           {holidays.isError ? <div className="p-5"><ErrorState label="Hari libur belum dapat dimuat. Periksa koneksi, lalu coba lagi." onRetry={() => void holidays.refetch()} /></div> : null}
           {holidays.isSuccess && (holidays.data?.length ?? 0) === 0 ? <EmptyState title="Belum ada hari libur" description="Hari libur sekolah yang ditambahkan akan tampil di sini." /> : null}
           {(holidays.data?.length ?? 0) > 0 && visibleHolidays.length === 0 ? <EmptyState title="Tidak ada hari libur sesuai filter" description="Ubah pencarian atau filter untuk melihat hari libur lain." /> : null}
-          {visibleHolidays.length > 0 ? <DataTableShell><DataTable caption="Daftar hari libur sekolah"><thead><tr><th>Hari libur</th><th>Rentang tanggal</th><th>Status</th><th className="action-column">Aksi</th></tr></thead><tbody>{visibleHolidays.map((holiday) => <tr key={holiday.id}><td className="font-semibold">{holiday.name}</td><td>{formatDate(holiday.starts_on)} – {formatDate(holiday.ends_on)}</td><td><StatusBadge tone={holiday.is_active ? "success" : "neutral"}>{holiday.is_active ? "Aktif" : "Nonaktif"}</StatusBadge></td><td className="action-column"><Button variant="ghost" onClick={() => setStatusTarget({ kind: "holiday", id: holiday.id, label: holiday.name })} disabled={!holiday.is_active}><PauseCircle size={15} aria-hidden="true" />{holiday.is_active ? "Nonaktifkan" : "Riwayat tersimpan"}</Button></td></tr>)}</tbody></DataTable></DataTableShell> : null}
+          {visibleHolidays.length > 0 ? <DataTableShell><DataTable caption="Daftar hari libur sekolah"><thead><tr><th>Hari libur</th><th>Rentang tanggal</th><th>Status</th><th className="action-column">Aksi</th></tr></thead><tbody>{visibleHolidays.map((holiday) => <tr key={holiday.id}><td className="font-semibold">{holiday.name}</td><td>{formatDate(holiday.starts_on)} – {formatDate(holiday.ends_on)}</td><td><StatusBadge tone={holiday.is_active ? "success" : "neutral"}>{holiday.is_active ? "Aktif" : "Nonaktif"}</StatusBadge></td><td className="action-column">{holiday.is_active ? <ActionButton icon={PauseCircle} tone="warning" label={`Nonaktifkan hari libur ${holiday.name}`} onClick={() => setStatusTarget({ kind: "holiday", id: holiday.id, label: holiday.name })} /> : <span className="text-xs text-muted">Riwayat tersimpan</span>}</td></tr>)}</tbody></DataTable></DataTableShell> : null}
         </section> : null}
 
         {planDialog ? <FormDialog id="schedule-plan-form-dialog" icon={CalendarDays} eyebrow={editing ? "Versi jadwal baru" : "Jadwal mingguan"} title={editing ? "Revisi pola mengajar" : "Tambah jadwal mengajar"} description="Slot disimpan mengikuti Course yang dipilih. Mengubah pola membuat periode baru dan mempertahankan riwayat lama." onClose={() => { if (!isPlanPending) setPlanDialog(false); }} dismissible={!isPlanPending} footer={<><Button variant="secondary" onClick={() => setPlanDialog(false)} disabled={isPlanPending}>Batal</Button><Button form="schedule-plan-form" type="submit" disabled={isPlanPending || courses.isLoading || courseTeachers.isLoading || !canSavePlan}><Save size={16} aria-hidden="true" />{isPlanPending ? "Menyimpan…" : "Simpan jadwal"}</Button></>}>
