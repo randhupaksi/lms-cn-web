@@ -1,4 +1,5 @@
 import { apiClient } from "@/services/api/client";
+import { downloadBlob } from "@/lib/download-blob";
 import type { ApiEnvelope, PaginatedEnvelope } from "@/types/api";
 import type { ExamResult } from "@/types/lms";
 export async function listExamResults(examId: string) {
@@ -21,12 +22,12 @@ export async function publishResults(examId: string) {
   >(`/results/exams/${examId}/publish`);
   return data.data;
 }
-export async function exportExamResults(examId: string) {
+export async function exportResultsReport(filter: Pick<ResultFilter, "exam_id" | "course_id" | "search">) {
   const { data } = await apiClient.get<Blob>("/results/export", {
-    params: { exam_id: examId },
+    params: filter,
     responseType: "blob",
   });
-  return data;
+  downloadBlob(data, "citra-negara-laporan-hasil-ujian.xlsx");
 }
 export async function listStudentResults(filter: { search?: string; page?: number; per_page?: number } = {}) {
   const { data } = await apiClient.get<PaginatedEnvelope<ExamResult>>("/student/results", {

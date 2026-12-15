@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { Route } from "next";
 import {
   Activity,
   CalendarClock,
+  ChartNoAxesCombined,
   Radar,
 } from "lucide-react";
 import { EmptyState, ErrorState } from "@/components/data-state";
@@ -26,9 +28,11 @@ import {
 } from "@/components/ui/skeleton-patterns";
 import { useAllCourses } from "@/features/academics";
 import { useExam, useExams } from "@/features/exams";
+import { TeacherResultsWorkspace } from "@/features/results/components/teacher-results-workspace";
 import { useExamMonitoring } from "@/features/monitoring/use-monitoring";
 import { usePageBreadcrumbTitle } from "@/components/app-shell";
 import { formatWibDateTime } from "@/lib/date-time";
+import { useAuth } from "@/providers/auth-provider";
 
 const PAGE_SIZE = 25;
 const statusLabels: Record<string, string> = {
@@ -53,10 +57,67 @@ export function MonitoringWorkspace({
   basePath: MonitoringBasePath;
   examId?: string;
 }) {
+  const { user } = useAuth();
+  const canOpenUnifiedAdminResults =
+    basePath === "/admin/monitoring" &&
+    ["admin", "superadmin", "principal"].includes(user?.role ?? "");
+
   return examId ? (
-    <MonitoringDetail examId={examId} />
+    <MonitoringDetail
+      examId={examId}
+      showResultsAction={canOpenUnifiedAdminResults}
+    />
+  ) : canOpenUnifiedAdminResults ? (
+    <AdminMonitoringOverview />
   ) : (
     <MonitoringExamList basePath={basePath} />
+  );
+}
+
+function AdminMonitoringOverview() {
+  const searchParams = useSearchParams();
+  const showResults = searchParams.get("view") === "results";
+  const resultsParams = new URLSearchParams();
+  resultsParams.set("view", "results");
+  for (const key of ["exam_id", "course_id", "search"]) {
+    const value = searchParams.get(key);
+    if (value) resultsParams.set(key, value);
+  }
+
+  return (
+    <div className="space-y-6">
+      <nav
+        className="flex flex-wrap gap-2"
+        aria-label="Bagian monitoring ujian"
+      >
+        <Link
+          className={showResults ? "button-secondary" : "button-primary"}
+          href="/admin/monitoring"
+          aria-current={showResults ? undefined : "page"}
+        >
+          Monitoring
+        </Link>
+        <Link
+          className={showResults ? "button-primary" : "button-secondary"}
+          href={`/admin/monitoring?${resultsParams.toString()}` as Route}
+          aria-current={showResults ? "page" : undefined}
+        >
+          Hasil ujian
+        </Link>
+      </nav>
+      {showResults ? (
+        <TeacherResultsWorkspace
+          audience="admin"
+          initialFilters={{
+            courseId: searchParams.get("course_id") ?? undefined,
+            examId: searchParams.get("exam_id") ?? undefined,
+            search: searchParams.get("search") ?? undefined,
+          }}
+        />
+      ) : (
+        <MonitoringExamList basePath="/admin/monitoring" />
+      )}
+    </div>
   );
 }
 
@@ -198,6 +259,7 @@ function MonitoringExamList({ basePath }: { basePath: MonitoringBasePath }) {
                       <ActionButton
                         icon={Radar}
                         label={`Lihat monitoring ${exam.title}`}
+                        tone="success"
                         onClick={() =>
                           router.push(`${basePath}/${exam.id}` as Route)
                         }
@@ -225,7 +287,13 @@ function MonitoringExamList({ basePath }: { basePath: MonitoringBasePath }) {
   );
 }
 
-function MonitoringDetail({ examId }: { examId: string }) {
+function MonitoringDetail({
+  examId,
+  showResultsAction,
+}: {
+  examId: string;
+  showResultsAction: boolean;
+}) {
   const exam = useExam(examId);
   const [participantSearch, setParticipantSearch] = useState("");
   const [participantPage, setParticipantPage] = useState(1);
@@ -290,6 +358,15 @@ function MonitoringDetail({ examId }: { examId: string }) {
             >
               {exam.data.status}
             </StatusBadge>
+            {showResultsAction ? (
+              <Link
+                className="button-secondary inline-flex items-center gap-2"
+                href={`/admin/monitoring?view=results&exam_id=${encodeURIComponent(examId)}&course_id=${encodeURIComponent(exam.data.course_id)}` as Route}
+              >
+                <ChartNoAxesCombined size={16} aria-hidden="true" />
+                Lihat hasil
+              </Link>
+            ) : null}
           </div>
 
           {monitoring.isLoading ? (

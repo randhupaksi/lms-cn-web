@@ -1,7 +1,9 @@
 "use client";
 import { FilterBar, FilterSearch } from "@/components/ui/filter-bar";
-import { useState } from "react";
-import { ChartNoAxesCombined } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import type { Route } from "next";
+import { ChartNoAxesCombined, FileSpreadsheet } from "lucide-react";
 import { AsyncFeedback } from "@/components/async-feedback";
 import { EmptyState, ErrorState } from "@/components/data-state";
 import { MetricGrid } from "@/components/metric-grid";
@@ -25,19 +27,75 @@ import { useAllCourses } from "@/features/academics";
 import { useExamAnalytics } from "@/features/analytics";
 import { useExams } from "@/features/exams";
 import { usePublishResults, useResults } from "@/features/results/use-results";
-import { exportExamResults } from "@/services/results.service";
+import { exportResultsReport } from "@/services/results.service";
+import { useToast } from "@/providers/toast-provider";
+import { getApiErrorMessage } from "@/lib/api-error";
 const PAGE_SIZE = 25;
 const resultStatus = {
   draft: { label: "Draft", tone: "neutral" as const },
   reviewed: { label: "Sudah ditinjau", tone: "warning" as const },
   published: { label: "Dipublikasikan", tone: "success" as const },
 };
-export function TeacherResultsWorkspace() {
+type InitialResultFilters = {
+  courseId?: string;
+  examId?: string;
+  search?: string;
+};
+
+export function LegacyResultsEntry() {
+  const { user } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const query = searchParams.toString();
+  const isSchoolAdmin = ["admin", "superadmin", "principal"].includes(
+    user?.role ?? "",
+  );
+
+  useEffect(() => {
+    if (!isSchoolAdmin) return;
+    const legacyParams = new URLSearchParams(query);
+    const destinationParams = new URLSearchParams({ view: "results" });
+    for (const key of ["exam_id", "course_id", "search"]) {
+      const value = legacyParams.get(key);
+      if (value) destinationParams.set(key, value);
+    }
+    router.replace(
+      `/admin/monitoring?${destinationParams.toString()}` as Route,
+    );
+  }, [isSchoolAdmin, query, router]);
+
+  if (isSchoolAdmin) {
+    return (
+      <p className="text-sm text-muted" role="status">
+        Membuka hasil ujian di Monitoring Ujian…
+      </p>
+    );
+  }
+
+  return (
+    <TeacherResultsWorkspace
+      initialFilters={{
+        courseId: searchParams.get("course_id") ?? undefined,
+        examId: searchParams.get("exam_id") ?? undefined,
+        search: searchParams.get("search") ?? undefined,
+      }}
+    />
+  );
+}
+
+export function TeacherResultsWorkspace({
+  audience = "teaching",
+  initialFilters,
+}: {
+  audience?: "teaching" | "admin";
+  initialFilters?: InitialResultFilters;
+}) {
+  const { success: notifySuccess, error: notifyError } = useToast();
   const canPublish = ["teacher", "curriculum"].includes(useAuth().user?.role ?? "");
   const courses = useAllCourses();
-  const [courseFilter, setCourseFilter] = useState("all");
-  const [examFilter, setExamFilter] = useState("all");
-  const [search, setSearch] = useState("");
+  const [courseFilter, setCourseFilter] = useState(initialFilters?.courseId ?? "all");
+  const [examFilter, setExamFilter] = useState(initialFilters?.examId ?? "all");
+  const [search, setSearch] = useState(initialFilters?.search ?? "");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
   const [summaryExam, setSummaryExam] = useState<{
@@ -63,7 +121,6 @@ export function TeacherResultsWorkspace() {
     isPending: boolean;
   }>({ error: null, isError: false, isSuccess: false, isPending: false });
   async function downloadExport() {
-    if (!selectedExam) return;
     setExportState({
       error: null,
       isError: false,
@@ -71,13 +128,11 @@ export function TeacherResultsWorkspace() {
       isPending: true,
     });
     try {
-      const blob = await exportExamResults(selectedExam);
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "hasil-ujian.csv";
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await exportResultsReport({
+        exam_id: selectedExam,
+        course_id: selectedCourse,
+        search,
+      });
       setExportState({
         error: null,
         isError: false,
@@ -113,9 +168,13 @@ export function TeacherResultsWorkspace() {
     <RoleBoundary allow={["superadmin", "principal", "curriculum", "teacher", "admin"]}>
       <div className="space-y-8">
         <PageHeader
-          eyebrow="Evaluasi · Hasil ujian"
+          eyebrow={audience === "admin" ? "Monitoring ujian · Hasil" : "Evaluasi · Hasil ujian"}
           title="Hasil ujian"
-          description="Tinjau nilai dan analisis jawaban siswa, lalu publikasikan hasil yang siap."
+          description={
+            audience === "admin"
+              ? "Tinjau rekap nilai dan analisis jawaban siswa, lalu ekspor laporan sesuai filter yang dipilih."
+              : "Tinjau nilai dan analisis jawaban siswa, lalu publikasikan hasil yang siap."
+          }
           icon={ChartNoAxesCombined}
         />
         <section className="space-y-4">
@@ -204,34 +263,47 @@ export function TeacherResultsWorkspace() {
           ) : null}
           {results.data ? (
             <>
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button
-                  variant="ghost"
-                  onClick={() => void downloadExport()}
-                  disabled={
-                    !selectedExam ||
-                    exportState.isPending ||
-                    !results.data.data.length
-                  }
-                >
-                  {exportState.isPending
-                    ? "Menyiapkan…"
-                    : "Unduh CSV ujian terpilih"}
-                </Button>
-                {canPublish && (
+              <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
+                <p className="text-sm text-muted">
+                  Ekspor mencakup seluruh halaman hasil yang cocok dengan pencarian, course, dan ujian pada filter di atas.
+                </p>
+                <div className="flex flex-wrap justify-end gap-2">
                   <Button
+                    variant="secondary"
+                    onClick={() => void downloadExport()}
                     disabled={
-                      !selectedExam ||
-                      publish.isPending ||
-                      !results.data.data.length
+                      results.isFetching ||
+                      exportState.isPending ||
+                      !results.data.meta.total
                     }
-                    onClick={() => publish.mutate()}
                   >
-                    {publish.isPending
-                      ? "Mempublikasikan…"
-                      : "Publikasikan hasil ujian terpilih"}
+                    <FileSpreadsheet size={16} aria-hidden="true" />
+                    {exportState.isPending ? "Menyiapkan laporan…" : "Ekspor laporan"}
                   </Button>
-                )}
+                  {canPublish && (
+                    <Button
+                      disabled={
+                        !selectedExam ||
+                        publish.isPending ||
+                        !results.data.data.length
+                      }
+                      onClick={() => publish.mutate(undefined, {
+                        onSuccess: () => {
+                          const examTitle = exams.data?.data.find((item) => item.id === selectedExam)?.title ?? "ujian terpilih";
+                          notifySuccess(`Hasil ${examTitle} berhasil dipublikasikan kepada siswa.`);
+                        },
+                        onError: (error) => {
+                          const examTitle = exams.data?.data.find((item) => item.id === selectedExam)?.title ?? "ujian terpilih";
+                          notifyError(getApiErrorMessage(error, `Hasil ${examTitle} belum dapat dipublikasikan. Periksa status penilaian dan jumlah hasil yang siap dibagikan.`));
+                        },
+                      })}
+                    >
+                      {publish.isPending
+                        ? "Mempublikasikan…"
+                        : "Publikasikan hasil ujian terpilih"}
+                    </Button>
+                  )}
+                </div>
               </div>
               <DataTableShell>
                 <AsyncFeedback
@@ -246,7 +318,7 @@ export function TeacherResultsWorkspace() {
                   isError={exportState.isError}
                   isSuccess={exportState.isSuccess}
                   errorMessage="File hasil belum dapat diunduh."
-                  successMessage="File hasil berhasil disiapkan."
+                  successMessage="Laporan hasil berhasil diunduh."
                 />
                 <DataTable
                   caption="Nilai siswa untuk ujian yang dipilih"
@@ -301,7 +373,7 @@ export function TeacherResultsWorkspace() {
                             <ActionButton
                               label="Lihat ringkasan ujian"
                               icon={ChartNoAxesCombined}
-                              tone="info"
+                              tone="success"
                               onClick={() =>
                                 openExamSummary(item.exam_id, item.exam_title)
                               }
