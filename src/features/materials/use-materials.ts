@@ -1,5 +1,11 @@
 "use client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { getNextMaterialPage } from "@/features/materials/lib/material-pagination";
 import * as service from "@/services/materials.service";
 
 const keys = { all: ["materials"] as const };
@@ -14,6 +20,22 @@ export function useMaterials(
     enabled,
   });
 }
+
+export function useInfiniteMaterials(
+  courseId?: string,
+  filter: Omit<service.MaterialFilter, "page"> = {},
+  enabled = true,
+) {
+  return useInfiniteQuery({
+    queryKey: [...keys.all, "teacher-list", courseId ?? "all", filter],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      service.listMaterials(courseId, { ...filter, page: pageParam }),
+    getNextPageParam: getNextMaterialPage,
+    enabled,
+  });
+}
+
 export function useSaveMaterial() {
   const client = useQueryClient();
   return useMutation({

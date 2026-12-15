@@ -23,6 +23,8 @@ import {
   FilterOptionsSkeleton,
   ReadingWorkspaceSkeleton,
 } from "@/components/ui/skeleton-patterns";
+import { useToast } from "@/providers/toast-provider";
+import { getApiErrorMessage } from "@/lib/api-error";
 
 const PAGE_SIZE = 25;
 const MaterialRichEditor = dynamic(
@@ -30,6 +32,7 @@ const MaterialRichEditor = dynamic(
   { ssr: false, loading: () => <div className="material-rich-editor-loading" aria-label="Memuat materi" /> },
 );
 export function StudentMaterialsWorkspace() {
+  const { success: notifySuccess, error: notifyError } = useToast();
   const courses = useAllCourses();
   const [courseFilter, setCourseFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -238,7 +241,10 @@ export function StudentMaterialsWorkspace() {
                 </p>
                 {!selected.completed_at ? (
                   <Button
-                    onClick={() => complete.mutate(selected.id)}
+                    onClick={() => complete.mutate(selected.id, {
+                      onSuccess: () => notifySuccess(`Materi “${selected.title}” ditandai selesai.`),
+                      onError: (error) => notifyError(getApiErrorMessage(error, `Materi “${selected.title}” belum dapat ditandai selesai. Periksa koneksi lalu coba lagi.`)),
+                    })}
                     disabled={complete.isPending}
                   >
                     <CheckCircle2 aria-hidden="true" size={16} />
