@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, type ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ChevronRight, KeyRound, LogOut, Menu } from "lucide-react";
+import { ChevronLeft, ChevronRight, KeyRound, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { BrandMark } from "@/components/brand-mark";
@@ -166,7 +166,9 @@ export function AppShell({
     );
   }
 
-  const items = navigation[user.role];
+  const items = navigation[user.role].filter(
+    ({ hiddenFromNavigation }) => !hiddenFromNavigation,
+  );
   const roleLabel = roleLabels[user.role];
   const breadcrumbItems = resolveBreadcrumbs(
     user.role,
@@ -361,7 +363,14 @@ export function AppShell({
               aria-expanded={sidebarExpanded}
               aria-controls="application-navigation"
             >
-              <Menu size={19} />
+              <ChevronLeft
+                size={19}
+                aria-hidden="true"
+                className={cn(
+                  "transition-transform duration-200 ease-out motion-reduce:transition-none",
+                  sidebarExpanded === false && "rotate-180",
+                )}
+              />
             </Button>
             <nav
               aria-label="Lokasi halaman"

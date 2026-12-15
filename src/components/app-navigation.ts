@@ -23,6 +23,7 @@ export type NavigationItem = {
   label: string;
   icon: typeof LayoutDashboard;
   group: string;
+  hiddenFromNavigation?: boolean;
 };
 
 export type BreadcrumbItem = {
@@ -87,6 +88,7 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
       label: "Hasil ujian",
       icon: GraduationCap,
       group: "Tata kelola",
+      hiddenFromNavigation: true,
     },
     {
       href: "/admin/audit",
@@ -123,7 +125,7 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
     { href: "/admin/schedules", label: "Jadwal mengajar", icon: CalendarDays, group: "Data akademik" },
     {
       href: "/admin/monitoring",
-      label: "Monitoring",
+      label: "Monitoring ujian",
       icon: Activity,
       group: "Operasional",
     },
@@ -138,6 +140,7 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
       label: "Hasil ujian",
       icon: GraduationCap,
       group: "Operasional",
+      hiddenFromNavigation: true,
     },
     {
       href: "/admin/audit",
@@ -201,6 +204,7 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
       label: "Hasil ujian",
       icon: GraduationCap,
       group: "Tata kelola",
+      hiddenFromNavigation: true,
     },
     {
       href: "/admin/audit",
@@ -242,8 +246,10 @@ export const navigation: Record<UserRole, NavigationItem[]> = {
       label: "Kelas binaan",
       icon: UsersRound,
       group: "Akademik",
+      hiddenFromNavigation: true,
     },
-    { href: "/teacher/schedule", label: "Jadwal mengajar", icon: CalendarDays, group: "Akademik" },
+    { href: "/teacher/schedule", label: "Jadwal mengajar", icon: CalendarDays, group: "Workspace" },
+    { href: "/teacher/classes" as Route, label: "Kelas yang diajar", icon: BookOpenCheck, group: "Workspace" },
 
     {
       href: "/teacher/materials",
@@ -353,6 +359,13 @@ const detailRoutes: {
   },
   {
     matches: (role, pathname) =>
+      role === "teacher" &&
+      /^\/teacher\/classes\/[^/]+\/(materials|assignments|exams)$/.test(pathname),
+    parentHref: "/teacher/classes" as Route,
+    fallback: "Detail course",
+  },
+  {
+    matches: (role, pathname) =>
       role === "student" && /^\/student\/receipts\/[^/]+$/.test(pathname),
     parentHref: "/student/exams",
     fallback: "Bukti pengumpulan",
@@ -410,6 +423,21 @@ export function resolveBreadcrumbs(
       return [...dashboardCrumb, { label: academicTitle, href: academicHref }, { label: "Guru & siswa course", current: true }];
     }
     return [...dashboardCrumb, { label: "Daftar course", current: true }];
+  }
+
+  if (
+    pathname === "/admin/monitoring" &&
+    context?.view === "results" &&
+    ["admin", "superadmin", "principal"].includes(role)
+  ) {
+    const monitoring = items.find(({ href }) => href === pathname);
+    if (monitoring) {
+      return [
+        ...(dashboard ? [dashboardLink!] : []),
+        { label: monitoring.label, href: monitoring.href },
+        { label: "Hasil ujian", current: true },
+      ];
+    }
   }
 
   const detailRoute = detailRoutes.find(({ matches }) =>
